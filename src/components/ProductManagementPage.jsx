@@ -249,18 +249,68 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
     setLowStockCount(count);
   }, [menuData]);
 
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+
+  const handleSort = (key) => {
+    setSortConfig(prev =>
+      prev.key === key
+        ? { key, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key, direction: 'asc' }
+    );
+    setCurrentPage(1);
+  };
+
   // Get only regular products (not combos)
   const regularProducts = menuData.filter(item => !item.isCombo);
 
   const filteredProducts = useMemo(() => {
-    return regularProducts.filter(item => {
+    const filtered = regularProducts.filter(item => {
       const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
                           (item.barcode && item.barcode.toLowerCase().includes(searchTerm.toLowerCase())) ||
                           (item.sku && item.sku.toLowerCase().includes(searchTerm.toLowerCase()));
       const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
       return matchesSearch && matchesCategory;
     });
-  }, [regularProducts, searchTerm, selectedCategory]);
+
+    if (!sortConfig.key) return filtered;
+
+    const getSortPrice = (p) => {
+      if (Array.isArray(p.sizes) && p.sizes.length > 0) {
+        return Math.min(...p.sizes.map(s => Number(s.price) || 0));
+      }
+      return Number(p.price) || 0;
+    };
+
+    return [...filtered].sort((a, b) => {
+      let cmp = 0;
+      if (sortConfig.key === 'name') {
+        cmp = String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+      } else if (sortConfig.key === 'category') {
+        cmp = String(a.category || '').localeCompare(String(b.category || ''), undefined, { numeric: true, sensitivity: 'base' });
+      } else if (sortConfig.key === 'price') {
+        cmp = getSortPrice(a) - getSortPrice(b);
+      } else if (sortConfig.key === 'barcode') {
+        const ab = a.barcode ? String(a.barcode).trim() : '';
+        const bb = b.barcode ? String(b.barcode).trim() : '';
+        if (!ab && !bb) return 0;
+        if (!ab) return 1;
+        if (!bb) return -1;
+        cmp = ab.localeCompare(bb, undefined, { numeric: true, sensitivity: 'base' });
+      } else if (sortConfig.key === 'stock') {
+        const aComp = (a.ingredient_count || 0) > 0;
+        const bComp = (b.ingredient_count || 0) > 0;
+        if (aComp && bComp) return 0;
+        if (aComp) return 1;
+        if (bComp) return -1;
+        cmp = (Number(a.stock_quantity) || 0) - (Number(b.stock_quantity) || 0);
+      } else if (sortConfig.key === 'status') {
+        const as = a.active !== false ? 1 : 0;
+        const bs = b.active !== false ? 1 : 0;
+        cmp = bs - as;
+      }
+      return sortConfig.direction === 'asc' ? cmp : -cmp;
+    });
+  }, [regularProducts, searchTerm, selectedCategory, sortConfig]);
 
   // Reset to first page when filters change
   useEffect(() => {
@@ -1158,12 +1208,31 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           title="Select all in current filter"
                         />
                       </th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Product</th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Category</th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Price</th>
-                      <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Barcode</th>
-                      <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Stock</th>
-                      <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Status</th>
+                      {[
+                        { key: 'name', label: 'Product', align: 'text-left' },
+                        { key: 'category', label: 'Category', align: 'text-left' },
+                        { key: 'price', label: 'Price', align: 'text-left' },
+                        { key: 'barcode', label: 'Barcode', align: 'text-left' },
+                        { key: 'stock', label: 'Stock', align: 'text-center' },
+                        { key: 'status', label: 'Status', align: 'text-center' }
+                      ].map(col => {
+                        const isActive = sortConfig.key === col.key;
+                        return (
+                          <th
+                            key={col.key}
+                            onClick={() => handleSort(col.key)}
+                            className={`${col.align} px-4 py-3 text-sm font-semibold text-gray-600 cursor-pointer select-none hover:bg-gray-100 hover:text-cyan-700 transition-colors whitespace-nowrap`}
+                            title={`Sort by ${col.label}`}
+                          >
+                            <span className="inline-flex items-center gap-1">
+                              {col.label}
+                              <span className={`text-[10px] ${isActive ? 'text-cyan-600' : 'text-gray-300'}`}>
+                                {isActive ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '⇅'}
+                              </span>
+                            </span>
+                          </th>
+                        );
+                      })}
                       <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Actions</th>
                     </tr>
                   </thead>
