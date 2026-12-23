@@ -11117,6 +11117,15 @@ function InventoryReportsSection({ dateRange, setDateRange, startDate, setStartD
   const [reportPayload, setReportPayload] = useState(null);
   const [reportLoading, setReportLoading] = useState(false);
   const [reportError, setReportError] = useState('');
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+
+  const handleSort = (col) => {
+    setSortConfig((prev) =>
+      prev.key === col
+        ? { key: col, direction: prev.direction === 'asc' ? 'desc' : 'asc' }
+        : { key: col, direction: 'asc' }
+    );
+  };
 
   const inventoryTabs = [
     { id: 'stock-status', label: 'Stock Status', icon: '📦' },
@@ -11183,6 +11192,10 @@ function InventoryReportsSection({ dateRange, setDateRange, startDate, setStartD
   };
 
   useEffect(() => {
+    setSortConfig({ key: null, direction: 'asc' });
+  }, [activeInventoryReport, inventoryType]);
+
+  useEffect(() => {
     fetchInventoryReport();
   }, [activeInventoryReport, inventoryType, dateRange, startDate, endDate]);
 
@@ -11239,20 +11252,65 @@ function InventoryReportsSection({ dateRange, setDateRange, startDate, setStartD
       return <div className="bg-white rounded-lg shadow-sm p-6 text-gray-600">No inventory report data available.</div>;
     }
     const columns = Object.keys(rows[0]);
+    const statusRank = { critical: 0, low: 1, normal: 2, high: 3 };
+    const isNumericLike = (v) =>
+      typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && /^-?\d+(\.\d+)?$/.test(v.trim()));
+
+    const sortedRows = sortConfig.key
+      ? [...rows].sort((a, b) => {
+          const av = a[sortConfig.key];
+          const bv = b[sortConfig.key];
+          const aEmpty = av === null || av === undefined || av === '';
+          const bEmpty = bv === null || bv === undefined || bv === '';
+          if (aEmpty && bEmpty) return 0;
+          if (aEmpty) return 1;
+          if (bEmpty) return -1;
+
+          let cmp = 0;
+          if (sortConfig.key === 'status') {
+            const ar = statusRank[String(av).toLowerCase()];
+            const br = statusRank[String(bv).toLowerCase()];
+            cmp = (ar !== undefined && br !== undefined) ? ar - br : String(av).localeCompare(String(bv));
+          } else if (isNumericLike(av) && isNumericLike(bv)) {
+            cmp = Number(av) - Number(bv);
+          } else if (/_at$|date/i.test(sortConfig.key)) {
+            const ad = Date.parse(av);
+            const bd = Date.parse(bv);
+            cmp = (!Number.isNaN(ad) && !Number.isNaN(bd)) ? ad - bd : String(av).localeCompare(String(bv));
+          } else {
+            cmp = String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' });
+          }
+          return sortConfig.direction === 'asc' ? cmp : -cmp;
+        })
+      : rows;
+
     return (
       <div className="bg-white rounded-lg shadow-sm overflow-auto">
         <table className="w-full min-w-[900px] font-data-table">
           <thead className="bg-gray-50 border-b border-gray-200">
             <tr>
-              {columns.map((col) => (
-                <th key={col} className="text-left px-3 py-2 text-xs font-semibold text-gray-600 uppercase">
-                  {col.replace(/_/g, ' ')}
-                </th>
-              ))}
+              {columns.map((col) => {
+                const isActive = sortConfig.key === col;
+                return (
+                  <th
+                    key={col}
+                    onClick={() => handleSort(col)}
+                    className="text-left px-3 py-2 text-xs font-semibold text-gray-600 uppercase cursor-pointer select-none hover:bg-gray-100 hover:text-cyan-700 transition-colors whitespace-nowrap"
+                    title={`Sort by ${col.replace(/_/g, ' ')}`}
+                  >
+                    <span className="inline-flex items-center gap-1">
+                      {col.replace(/_/g, ' ')}
+                      <span className={`text-[10px] ${isActive ? 'text-cyan-600' : 'text-gray-300'}`}>
+                        {isActive ? (sortConfig.direction === 'asc' ? '▲' : '▼') : '⇅'}
+                      </span>
+                    </span>
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
-            {rows.map((row, idx) => (
+            {sortedRows.map((row, idx) => (
               <tr key={`${activeInventoryReport}-${idx}`} className="hover:bg-gray-50">
                 {columns.map((col) => {
                   const value = row[col];
