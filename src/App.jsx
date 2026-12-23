@@ -11256,8 +11256,13 @@ function InventoryReportsSection({ dateRange, setDateRange, startDate, setStartD
               <tr key={`${activeInventoryReport}-${idx}`} className="hover:bg-gray-50">
                 {columns.map((col) => {
                   const value = row[col];
-                  const isMoney = /price|cost|value|amount|revenue/i.test(col);
-                  const display = isMoney && typeof value !== 'object' ? money(value) : fmt(value);
+                  const isId = /^id$|_id$/i.test(col);
+                  const isMoney = !isId && /price|cost|value|amount|revenue/i.test(col);
+                  const display = isId
+                    ? (value === null || value === undefined || value === '' ? '-' : String(value))
+                    : isMoney && typeof value !== 'object'
+                      ? money(value)
+                      : fmt(value);
                   return (
                     <td key={`${idx}-${col}`} className="px-3 py-2 text-sm text-gray-700 whitespace-nowrap">
                       {display}

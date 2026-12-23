@@ -3,7 +3,7 @@
  * Enables true offline startup by caching core app assets.
  */
 
-const CACHE_NAME = 'lumina-pos-assets-v2';
+const CACHE_NAME = 'lumina-pos-assets-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
@@ -43,6 +43,22 @@ self.addEventListener('fetch', (event) => {
   
   // Skip API requests and external scripts (they are handled by IndexedDB or live)
   if (event.request.url.includes('/api/')) return;
+
+  // Network-First for HTML / navigation requests so updates load immediately
+  if (event.request.mode === 'navigate' || event.request.url.endsWith('/index.html')) {
+    event.respondWith(
+      fetch(event.request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const copy = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
 
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) => {

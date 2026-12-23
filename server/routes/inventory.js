@@ -835,8 +835,8 @@ router.get('/reports/stock-status', async (req, res) => {
     if (type === 'product') {
       query = `
         SELECT 
-          id, name, category as unit, stock_quantity as current_stock, low_stock_threshold as reorder_level, 
-          'Retail' as supplier, price as cost_per_unit,
+          id::text as id, name, category as unit, stock_quantity as current_stock, low_stock_threshold as reorder_level, 
+          'Retail' as supplier, COALESCE(cost, 0) as cost_per_unit,
           (stock_quantity * COALESCE(cost, 0)) as stock_value,
           CASE 
             WHEN stock_quantity <= low_stock_threshold THEN 'Critical'
@@ -856,7 +856,7 @@ router.get('/reports/stock-status', async (req, res) => {
     } else {
       query = `
         SELECT 
-          id, name, unit, current_stock, reorder_level, supplier, cost_per_unit,
+          id::text as id, name, unit, current_stock, reorder_level, supplier, cost_per_unit,
           (current_stock * cost_per_unit) as stock_value,
           CASE 
             WHEN current_stock <= reorder_level THEN 'Critical'
@@ -1007,7 +1007,7 @@ router.get('/reports/abc-analysis', async (req, res) => {
     if (type === 'product') {
       query = `
         SELECT 
-          p.name, p.category as unit, p.stock_quantity as current_stock, p.price as cost_per_unit,
+          p.name, p.category as unit, p.stock_quantity as current_stock, COALESCE(p.cost, 0) as cost_per_unit,
           (p.stock_quantity * COALESCE(p.cost, 0)) as stock_value,
           COUNT(it.id) as usage_frequency
         FROM products p
@@ -1077,7 +1077,7 @@ router.get('/reports/turnover', async (req, res) => {
     if (type === 'product') {
       query = `
         SELECT 
-          p.id, p.name, p.category as unit, p.stock_quantity as current_stock, p.price as cost_per_unit,
+          p.id::text as id, p.name, p.category as unit, p.stock_quantity as current_stock, COALESCE(p.cost, 0) as cost_per_unit,
           (p.stock_quantity * COALESCE(p.cost, 0)) as current_value,
           SUM(CASE WHEN it.transaction_type = 'product_deduction' THEN ABS(it.quantity_change) ELSE 0 END) as total_used,
           COUNT(CASE WHEN it.transaction_type = 'product_deduction' THEN 1 END) as usage_count,
@@ -1098,7 +1098,7 @@ router.get('/reports/turnover', async (req, res) => {
     } else {
       query = `
         SELECT 
-          i.id, i.name, i.unit, i.current_stock, i.cost_per_unit,
+          i.id::text as id, i.name, i.unit, i.current_stock, i.cost_per_unit,
           (i.current_stock * i.cost_per_unit) as current_value,
           SUM(CASE WHEN it.transaction_type = 'order_deduction' THEN ABS(it.quantity_change) ELSE 0 END) as total_used,
           COUNT(CASE WHEN it.transaction_type = 'order_deduction' THEN 1 END) as usage_count,

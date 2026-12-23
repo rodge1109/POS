@@ -61,8 +61,16 @@ app.use(session({
   }
 }));
 
-// Serve built frontend with 7-day browser caching headers
-const staticOptions = { maxAge: '7d', etag: true };
+// Serve built frontend with 7-day caching for hashed assets, no-cache for index.html and sw.js
+const staticOptions = {
+  maxAge: '7d',
+  etag: true,
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('index.html') || filePath.endsWith('sw.js')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+  }
+};
 const distCandidates = [path.resolve(process.cwd(), 'dist'), path.resolve(__dirname, '../dist')];
 let staticPath = null;
 for (const p of distCandidates) { if (fs.existsSync(p)) { staticPath = p; break; } }
@@ -111,6 +119,7 @@ app.use((req, res, next) => {
   
   // Try to serve index.html for React routing
   if (staticPath && fs.existsSync(path.join(staticPath, 'index.html'))) {
+    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
     return res.sendFile(path.join(staticPath, 'index.html'));
   }
   
