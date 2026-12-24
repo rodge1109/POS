@@ -3,67 +3,91 @@ import pool from '../config/database.js';
 
 const router = express.Router();
 
-let ensured = false;
+let ensurePromise = null;
 const ensureModifiersTable = async () => {
-  if (ensured) return;
+  if (ensurePromise) return ensurePromise;
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS modifiers (
-      id SERIAL PRIMARY KEY,
-      name VARCHAR(120) NOT NULL,
-      type VARCHAR(30) NOT NULL DEFAULT 'addon',
-      price NUMERIC(10,2) NOT NULL DEFAULT 0,
-      active BOOLEAN NOT NULL DEFAULT true,
-      company_id UUID REFERENCES companies(id),
-      created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+  ensurePromise = (async () => {
+    try {
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS modifiers (
+          id SERIAL PRIMARY KEY,
+          name VARCHAR(120) NOT NULL,
+          type VARCHAR(30) NOT NULL DEFAULT 'addon',
+          price NUMERIC(10,2) NOT NULL DEFAULT 0,
+          active BOOLEAN NOT NULL DEFAULT true,
+          company_id UUID REFERENCES companies(id),
+          created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        )
+      `);
 
-  // Backward-compatible hardening for older deployments.
-  await pool.query(`ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS type VARCHAR(30) NOT NULL DEFAULT 'addon'`);
-  await pool.query(`ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS price NUMERIC(10,2) NOT NULL DEFAULT 0`);
-  await pool.query(`ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true`);
-  await pool.query(`ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS company_id UUID`);
-  await pool.query(`ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP`);
-  await pool.query(`ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP`);
+      // Backward-compatible hardening for older deployments (non-fatal if already applied or restricted)
+      const migrations = [
+        `ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS type VARCHAR(30) NOT NULL DEFAULT 'addon'`,
+        `ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS price NUMERIC(10,2) NOT NULL DEFAULT 0`,
+        `ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT true`,
+        `ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS company_id UUID`,
+        `ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP`,
+        `ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP`,
+        `UPDATE modifiers SET active = true WHERE active IS NULL`,
+        `UPDATE modifiers SET type = 'addon' WHERE type IS NULL OR type = ''`,
+        `UPDATE modifiers SET price = 0 WHERE price IS NULL`
+      ];
 
-  await pool.query(`UPDATE modifiers SET active = true WHERE active IS NULL`);
-  await pool.query(`UPDATE modifiers SET type = 'addon' WHERE type IS NULL OR type = ''`);
-  await pool.query(`UPDATE modifiers SET price = 0 WHERE price IS NULL`);
+      for (const sql of migrations) {
+        try {
+          await pool.query(sql);
+        } catch (err) {
+          console.warn('[modifiers] Non-fatal migration warning:', err.message);
+        }
+      }
 
-  // Add/repair constraints safely.
-  await pool.query(`
-    DO $$
-    BEGIN
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'modifiers_type_check'
-      ) THEN
-        ALTER TABLE modifiers
-        ADD CONSTRAINT modifiers_type_check CHECK (type IN ('addon', 'option'));
-      END IF;
-    END $$;
-  `);
+      // Add/repair constraints safely (ignore if existing rows conflict or constraint already exists)
+      try {
+        await pool.query(`
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_constraint
+              WHERE conname = 'modifiers_type_check'
+            ) THEN
+              ALTER TABLE modifiers
+              ADD CONSTRAINT modifiers_type_check CHECK (type IN ('addon', 'option'));
+            END IF;
+          EXCEPTION WHEN others THEN
+            NULL;
+          END $$;
+        `);
+      } catch (err) {
+        console.warn('[modifiers] Non-fatal constraint warning (type_check):', err.message);
+      }
 
-  await pool.query(`
-    DO $$
-    BEGIN
-      IF NOT EXISTS (
-        SELECT 1 FROM pg_constraint
-        WHERE conname = 'modifiers_company_name_unique'
-      ) THEN
-        ALTER TABLE modifiers
-        ADD CONSTRAINT modifiers_company_name_unique UNIQUE (company_id, name);
-      END IF;
-    EXCEPTION WHEN duplicate_table THEN
-      NULL;
-    WHEN duplicate_object THEN
-      NULL;
-    END $$;
-  `);
+      try {
+        await pool.query(`
+          DO $$
+          BEGIN
+            IF NOT EXISTS (
+              SELECT 1 FROM pg_constraint
+              WHERE conname = 'modifiers_company_name_unique'
+            ) THEN
+              ALTER TABLE modifiers
+              ADD CONSTRAINT modifiers_company_name_unique UNIQUE (company_id, name);
+            END IF;
+          EXCEPTION WHEN others THEN
+            NULL;
+          END $$;
+        `);
+      } catch (err) {
+        console.warn('[modifiers] Non-fatal constraint warning (company_name_unique):', err.message);
+      }
+    } catch (err) {
+      ensurePromise = null;
+      throw err;
+    }
+  })();
 
-  ensured = true;
+  return ensurePromise;
 };
 
 
@@ -73,14 +97,14 @@ router.get('/', async (req, res) => {
     const { all } = req.query;
     const result = await pool.query(
       all === 'true'
-        ? 'SELECT * FROM modifiers WHERE company_id = $1 OR company_id IS NULL ORDER BY name ASC'
-        : 'SELECT * FROM modifiers WHERE active = true AND (company_id = $1 OR company_id IS NULL) ORDER BY name ASC',
+        ? 'SELECT * FROM modifiers WHERE company_id::text = $1::text OR company_id IS NULL ORDER BY name ASC'
+        : 'SELECT * FROM modifiers WHERE active = true AND (company_id::text = $1::text OR company_id IS NULL) ORDER BY name ASC',
       [req.company_id]
     );
     res.json({ success: true, modifiers: result.rows });
   } catch (error) {
     console.error('Error fetching modifiers:', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch modifiers' });
+    res.status(500).json({ success: false, error: error.message || 'Failed to fetch modifiers' });
   }
 });
 
@@ -124,7 +148,7 @@ router.put('/:id', async (req, res) => {
     const { id } = req.params;
     const { name, type, price, active } = req.body || {};
 
-    const current = await pool.query('SELECT * FROM modifiers WHERE id = $1 AND company_id = $2', [id, req.company_id]);
+    const current = await pool.query('SELECT * FROM modifiers WHERE id = $1 AND company_id::text = $2::text', [id, req.company_id]);
     if (current.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Modifier not found' });
     }
@@ -148,7 +172,7 @@ router.put('/:id', async (req, res) => {
     const result = await pool.query(
       `UPDATE modifiers
        SET name = $1, type = $2, price = $3, active = $4, updated_at = CURRENT_TIMESTAMP
-       WHERE id = $5 AND company_id = $6
+       WHERE id = $5 AND company_id::text = $6::text
        RETURNING *`,
       [nextName, nextType, nextPrice, nextActive, id, req.company_id]
     );
@@ -166,7 +190,7 @@ router.delete('/:id', async (req, res) => {
   try {
     await ensureModifiersTable();
     const { id } = req.params;
-    const result = await pool.query('DELETE FROM modifiers WHERE id = $1 AND company_id = $2 RETURNING id', [id, req.company_id]);
+    const result = await pool.query('DELETE FROM modifiers WHERE id = $1 AND company_id::text = $2::text RETURNING id', [id, req.company_id]);
     if (result.rows.length === 0) {
       return res.status(404).json({ success: false, error: 'Modifier not found' });
     }

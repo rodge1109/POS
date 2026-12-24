@@ -204,24 +204,26 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
     }
   };
 
-  const fetchModifiers = async () => {
+  const fetchModifiers = async ({ silent = false } = {}) => {
     try {
       const response = await fetchWithAuth(`${API_URL}/modifiers?all=true`);
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (response.ok && data.success) {
         setModifiers(data.modifiers || []);
       } else {
-        throw new Error(data.error || 'Failed to load modifiers');
+        throw new Error(data.error || `Failed to load modifiers (${response.status})`);
       }
     } catch (error) {
       console.error('Error fetching modifiers:', error);
-      alert('Unable to load modifiers from server.');
+      if (!silent) {
+        alert(`Unable to load modifiers from server: ${error.message}`);
+      }
     }
   };
 
   useEffect(() => {
     fetchCombos();
-    fetchModifiers();
+    fetchModifiers({ silent: true });
   }, []);
 
   useEffect(() => {
