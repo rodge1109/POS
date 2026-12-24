@@ -2992,6 +2992,68 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
   const [timeframe, setTimeframe] = useState('week'); // Default: Week
   const [rawOrders, setRawOrders] = useState([]);
   const [orders, setOrders] = useState([]);
+  const [inventorySummary, setInventorySummary] = useState(null);
+  const [inventoryLoading, setInventoryLoading] = useState(true);
+  const [inventoryAlertTab, setInventoryAlertTab] = useState('critical'); // 'critical' | 'nearing' | 'out'
+
+  // Fetch live inventory status (both products and ingredients) for the dashboard
+  useEffect(() => {
+    let cancelled = false;
+    const fetchInventoryHealth = async () => {
+      try {
+        setInventoryLoading(true);
+        const [prodRes, ingRes] = await Promise.all([
+          fetchWithAuth(`${API_URL}/inventory/reports/stock-status?type=product`),
+          fetchWithAuth(`${API_URL}/inventory/reports/stock-status?type=ingredient`)
+        ]);
+        const prodJson = prodRes.ok ? await prodRes.json().catch(() => ({})) : {};
+        const ingJson = ingRes.ok ? await ingRes.json().catch(() => ({})) : {};
+
+        const prodRows = (prodJson?.success && Array.isArray(prodJson?.report?.data))
+          ? prodJson.report.data.map(r => ({ ...r, itemType: 'Product' }))
+          : [];
+        const ingRows = (ingJson?.success && Array.isArray(ingJson?.report?.data))
+          ? ingJson.report.data.map(r => ({ ...r, itemType: 'Ingredient' }))
+          : [];
+
+        const allItems = [...prodRows, ...ingRows];
+        const toN = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
+
+        const outOfStock = allItems.filter(i => toN(i.current_stock) <= 0);
+        const critical = allItems.filter(i => i.status === 'Critical');
+        const nearing = allItems.filter(i => i.status === 'Low');
+        const healthy = allItems.filter(i => i.status === 'Normal' || i.status === 'High');
+
+        const totalValue = allItems.reduce((sum, i) => sum + Math.max(0, toN(i.stock_value)), 0);
+        const sortByUrgency = (list) => [...list].sort((a, b) => {
+          const ar = toN(a.current_stock) / Math.max(toN(a.reorder_level), 1);
+          const br = toN(b.current_stock) / Math.max(toN(b.reorder_level), 1);
+          return ar - br;
+        });
+
+        if (!cancelled) {
+          setInventorySummary({
+            totalItems: allItems.length,
+            productCount: prodRows.length,
+            ingredientCount: ingRows.length,
+            totalValue,
+            outOfStock: sortByUrgency(outOfStock),
+            critical: sortByUrgency(critical),
+            nearing: sortByUrgency(nearing),
+            healthyCount: healthy.length,
+            criticalProducts: critical.filter(i => i.itemType === 'Product').length,
+            criticalIngredients: critical.filter(i => i.itemType === 'Ingredient').length
+          });
+        }
+      } catch (err) {
+        console.warn('[DASHBOARD] Inventory status fetch failed:', err);
+      } finally {
+        if (!cancelled) setInventoryLoading(false);
+      }
+    };
+    fetchInventoryHealth();
+    return () => { cancelled = true; };
+  }, []);
 
   // Conversion rate logic using props
   const formatCurrency = (amount) => {
@@ -3489,6 +3551,213 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                 <h3 className="text-3xl font-bold text-gray-900 mb-2">{metrics?.avgOrderSize || 0}</h3>
                 <p className="text-orange-600 text-sm font-semibold">📍 Items per Sale</p>
               </div>
+            </div>
+
+            {/* Inventory Status & Low Stock Monitor */}
+            <div className="bg-gray-100 rounded-xl p-6 border border-gray-300 mb-8">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                    📦 Inventory Status
+                  </h3>
+                  <p className="text-gray-500 text-xs mt-0.5">
+                    Live stock health across products & raw materials
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage('inventory-reorder')}
+                    className="px-3 py-1.5 bg-red-600 text-white rounded-lg text-xs font-bold hover:bg-red-700 transition-colors shadow-sm"
+                  >
+                    Restock List
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage('reports-inventory')}
+                    className="px-3 py-1.5 bg-cyan-600 text-white rounded-lg text-xs font-bold hover:bg-cyan-700 transition-colors shadow-sm"
+                  >
+                    Stock Status Report
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentPage('products')}
+                    className="px-3 py-1.5 bg-white text-gray-700 border border-gray-300 rounded-lg text-xs font-bold hover:bg-gray-50 transition-colors"
+                  >
+                    Manage Products
+                  </button>
+                </div>
+              </div>
+
+              {inventoryLoading ? (
+                <div className="py-6 text-center text-sm text-gray-500">Loading inventory status...</div>
+              ) : !inventorySummary ? (
+                <div className="py-6 text-center text-sm text-gray-500">Unable to load inventory status.</div>
+              ) : (
+                <>
+                  {/* Inventory KPI Row */}
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                    <button
+                      type="button"
+                      onClick={() => setInventoryAlertTab('critical')}
+                      className={`text-left rounded-xl p-4 border transition-all ${
+                        inventoryAlertTab === 'critical'
+                          ? 'bg-red-50 border-red-400 ring-2 ring-red-200'
+                          : 'bg-white border-gray-200 hover:border-red-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-bold uppercase text-red-700">Low / Critical</span>
+                        <span>🚨</span>
+                      </div>
+                      <p className="text-2xl font-bold text-red-600">{inventorySummary.critical.length.toLocaleString()}</p>
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        {inventorySummary.criticalProducts} products · {inventorySummary.criticalIngredients} ingredients
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setInventoryAlertTab('nearing')}
+                      className={`text-left rounded-xl p-4 border transition-all ${
+                        inventoryAlertTab === 'nearing'
+                          ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-200'
+                          : 'bg-white border-gray-200 hover:border-amber-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-bold uppercase text-amber-700">Nearing Reorder</span>
+                        <span>⏳</span>
+                      </div>
+                      <p className="text-2xl font-bold text-amber-600">{inventorySummary.nearing.length.toLocaleString()}</p>
+                      <p className="text-[11px] text-gray-500 mt-1">Within 1.5× reorder level</p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setInventoryAlertTab('out')}
+                      className={`text-left rounded-xl p-4 border transition-all ${
+                        inventoryAlertTab === 'out'
+                          ? 'bg-rose-50 border-rose-400 ring-2 ring-rose-200'
+                          : 'bg-white border-gray-200 hover:border-rose-300'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-bold uppercase text-rose-700">Out of Stock</span>
+                        <span>⛔</span>
+                      </div>
+                      <p className="text-2xl font-bold text-rose-600">{inventorySummary.outOfStock.length.toLocaleString()}</p>
+                      <p className="text-[11px] text-gray-500 mt-1">At or below 0 stock</p>
+                    </button>
+
+                    <div className="bg-white rounded-xl p-4 border border-gray-200">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-xs font-bold uppercase text-emerald-700">Inventory Value</span>
+                        <span>💎</span>
+                      </div>
+                      <p className="text-2xl font-bold text-gray-900">{formatCurrency(inventorySummary.totalValue)}</p>
+                      <p className="text-[11px] text-gray-500 mt-1">
+                        {inventorySummary.totalItems.toLocaleString()} items ({inventorySummary.healthyCount.toLocaleString()} healthy)
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Top Urgent Items Preview Table */}
+                  {(() => {
+                    const activeList =
+                      inventoryAlertTab === 'out'
+                        ? inventorySummary.outOfStock
+                        : inventoryAlertTab === 'nearing'
+                          ? inventorySummary.nearing
+                          : inventorySummary.critical;
+                    const labelMap = {
+                      critical: 'Critical / Low Stock Items',
+                      nearing: 'Items Nearing Reorder Level',
+                      out: 'Out of Stock Items'
+                    };
+                    const previewRows = activeList.slice(0, 8);
+
+                    return (
+                      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+                        <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+                          <span className="text-xs font-bold uppercase tracking-wide text-gray-700">
+                            {labelMap[inventoryAlertTab]} ({activeList.length.toLocaleString()})
+                          </span>
+                          {activeList.length > 8 && (
+                            <button
+                              type="button"
+                              onClick={() => setCurrentPage('reports-inventory')}
+                              className="text-xs font-bold text-cyan-600 hover:text-cyan-700"
+                            >
+                              View all {activeList.length.toLocaleString()} →
+                            </button>
+                          )}
+                        </div>
+                        {previewRows.length === 0 ? (
+                          <div className="p-6 text-center text-sm text-emerald-700 font-medium">
+                            ✅ No items in this alert category!
+                          </div>
+                        ) : (
+                          <div className="overflow-x-auto">
+                            <table className="w-full text-xs font-data-table">
+                              <thead className="bg-gray-50/70 border-b border-gray-100 text-gray-500 uppercase text-[10px]">
+                                <tr>
+                                  <th className="text-left px-4 py-2">Item</th>
+                                  <th className="text-left px-3 py-2">Type</th>
+                                  <th className="text-right px-3 py-2">Current Stock</th>
+                                  <th className="text-right px-3 py-2">Reorder Level</th>
+                                  <th className="text-right px-3 py-2">Suggested Reorder</th>
+                                  <th className="text-center px-3 py-2">Status</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-gray-100">
+                                {previewRows.map((item) => {
+                                  const cur = Number(item.current_stock || 0);
+                                  const reord = Number(item.reorder_level || 0);
+                                  const sug = Number(item.suggested_reorder_qty || 0);
+                                  const badgeClass =
+                                    cur <= 0
+                                      ? 'bg-rose-100 text-rose-700'
+                                      : item.status === 'Critical'
+                                        ? 'bg-red-100 text-red-700'
+                                        : 'bg-amber-100 text-amber-800';
+                                  const badgeText =
+                                    cur <= 0 ? 'Out of Stock' : item.status === 'Critical' ? 'Critical' : 'Nearing Reorder';
+                                  return (
+                                    <tr key={`${item.itemType}-${item.id}`} className="hover:bg-gray-50">
+                                      <td className="px-4 py-2 font-semibold text-gray-800">
+                                        {item.name}
+                                        {item.unit && <span className="ml-1.5 text-[10px] text-gray-400 font-normal">({item.unit})</span>}
+                                      </td>
+                                      <td className="px-3 py-2">
+                                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${item.itemType === 'Product' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700'}`}>
+                                          {item.itemType}
+                                        </span>
+                                      </td>
+                                      <td className={`px-3 py-2 text-right font-bold ${cur <= 0 ? 'text-rose-600' : cur <= reord ? 'text-red-600' : 'text-amber-600'}`}>
+                                        {cur.toLocaleString()}
+                                      </td>
+                                      <td className="px-3 py-2 text-right text-gray-600">{reord.toLocaleString()}</td>
+                                      <td className="px-3 py-2 text-right font-semibold text-cyan-700">
+                                        {sug > 0 ? `+${sug.toLocaleString()}` : '—'}
+                                      </td>
+                                      <td className="px-3 py-2 text-center">
+                                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}`}>
+                                          {badgeText}
+                                        </span>
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
             </div>
 
             {/* Professional Charts Section */}
