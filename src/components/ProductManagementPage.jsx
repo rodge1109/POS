@@ -243,10 +243,25 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
     setSelectedProductIds(prev => prev.filter(id => validIds.has(String(id))));
   }, [menuData]);
 
-  // Calculate low stock count from products
+  const [nearingReorderCount, setNearingReorderCount] = useState(0);
+  const [stockFilter, setStockFilter] = useState('all');
+
+  // Calculate low stock and nearing reorder counts from non-composite products
   useEffect(() => {
-    const count = menuData.filter(p => !p.isCombo && p.stock_quantity <= p.low_stock_threshold).length;
-    setLowStockCount(count);
+    let low = 0;
+    let nearing = 0;
+    menuData.forEach(p => {
+      if (p.isCombo || (p.ingredient_count || 0) > 0) return;
+      const stock = Number(p.stock_quantity || 0);
+      const threshold = Number(p.low_stock_threshold ?? 10);
+      if (stock <= threshold) {
+        low += 1;
+      } else if (stock <= threshold * 1.5) {
+        nearing += 1;
+      }
+    });
+    setLowStockCount(low);
+    setNearingReorderCount(nearing);
   }, [menuData]);
 
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
@@ -269,7 +284,26 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           (item.barcode && item.barcode.toLowerCase().includes(searchTerm.toLowerCase())) ||
                           (item.sku && item.sku.toLowerCase().includes(searchTerm.toLowerCase()));
       const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
-      return matchesSearch && matchesCategory;
+
+      let matchesStock = true;
+      if (stockFilter !== 'all') {
+        const isComposite = (item.ingredient_count || 0) > 0;
+        const stock = Number(item.stock_quantity || 0);
+        const threshold = Number(item.low_stock_threshold ?? 10);
+        if (stockFilter === 'low') {
+          matchesStock = !isComposite && stock <= threshold;
+        } else if (stockFilter === 'nearing') {
+          matchesStock = !isComposite && stock > threshold && stock <= threshold * 1.5;
+        } else if (stockFilter === 'low_and_nearing') {
+          matchesStock = !isComposite && stock <= threshold * 1.5;
+        } else if (stockFilter === 'out') {
+          matchesStock = !isComposite && stock <= 0;
+        } else if (stockFilter === 'healthy') {
+          matchesStock = isComposite || stock > threshold * 1.5;
+        }
+      }
+
+      return matchesSearch && matchesCategory && matchesStock;
     });
 
     if (!sortConfig.key) return filtered;
@@ -310,12 +344,12 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
       }
       return sortConfig.direction === 'asc' ? cmp : -cmp;
     });
-  }, [regularProducts, searchTerm, selectedCategory, sortConfig]);
+  }, [regularProducts, searchTerm, selectedCategory, stockFilter, sortConfig]);
 
   // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, selectedCategory]);
+  }, [searchTerm, selectedCategory, stockFilter]);
 
   const paginatedProducts = useMemo(() => {
     const startIndex = (currentPage - 1) * itemsPerPage;
@@ -1046,12 +1080,43 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
         {/* Header with Tabs */}
         <div className="bg-white rounded-lg shadow-sm p-4 mb-4">
           <div className="flex flex-col sm:flex-row gap-4 items-center justify-between mb-4">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 flex-wrap">
               <h1 className="text-2xl font-bold text-gray-800">Product Management</h1>
               {lowStockCount > 0 && (
-                <span className="bg-red-100 text-red-700 px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('products');
+                    setStockFilter(prev => prev === 'low' ? 'all' : 'low');
+                  }}
+                  title={stockFilter === 'low' ? 'Click to clear Low Stock filter' : 'Click to filter Low Stock items'}
+                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 transition-all cursor-pointer ${
+                    stockFilter === 'low'
+                      ? 'bg-red-600 text-white ring-2 ring-red-300 shadow-sm'
+                      : 'bg-red-100 text-red-700 hover:bg-red-200'
+                  }`}
+                >
                   ⚠️ {lowStockCount} Low Stock
-                </span>
+                  {stockFilter === 'low' && <span className="ml-1 text-xs">✕</span>}
+                </button>
+              )}
+              {nearingReorderCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('products');
+                    setStockFilter(prev => prev === 'nearing' ? 'all' : 'nearing');
+                  }}
+                  title={stockFilter === 'nearing' ? 'Click to clear Nearing Reorder filter' : 'Click to filter items nearing reorder level'}
+                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 transition-all cursor-pointer ${
+                    stockFilter === 'nearing'
+                      ? 'bg-amber-500 text-white ring-2 ring-amber-300 shadow-sm'
+                      : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                  }`}
+                >
+                  ⏳ {nearingReorderCount} Nearing Reorder
+                  {stockFilter === 'nearing' && <span className="ml-1 text-xs">✕</span>}
+                </button>
               )}
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -1190,6 +1255,20 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                 {categories.map(cat => (
                   <option key={cat} value={cat}>{cat}</option>
                 ))}
+              </select>
+              <select
+                value={stockFilter}
+                onChange={(e) => setStockFilter(e.target.value)}
+                className={`px-4 py-2 border rounded-lg focus:outline-none focus:border-cyan-500 ${
+                  stockFilter !== 'all' ? 'border-cyan-500 bg-cyan-50 text-cyan-800 font-medium' : 'border-gray-300'
+                }`}
+              >
+                <option value="all">All Stock Levels</option>
+                <option value="low">Low Stock (≤ Reorder)</option>
+                <option value="nearing">Nearing Reorder (≤ 1.5×)</option>
+                <option value="low_and_nearing">Low & Nearing Reorder</option>
+                <option value="out">Out of Stock (≤ 0)</option>
+                <option value="healthy">Healthy Stock</option>
               </select>
             </div>
 
