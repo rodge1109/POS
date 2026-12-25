@@ -1,6 +1,7 @@
 // POS AI Owner Assistant — Gemini Interactions API with read-only function calling.
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
+import pool from '../config/database.js';
 import { TOOL_DECLARATIONS, runTool, POS_PAGES } from '../services/assistantTools.js';
 
 const router = express.Router();
@@ -25,18 +26,55 @@ const modelOrder = () => {
 };
 
 // Optional knowledge base (Gemini File Search) for "how do I...?" questions. Create it with:
-//   node server/scripts/setup_assistant_kb.js   then set GEMINI_FILE_SEARCH_STORE in .env
-const FILE_SEARCH_STORE = process.env.GEMINI_FILE_SEARCH_STORE || '';
+//   node server/scripts/setup_assistant_kb.js
+const DEFAULT_FILE_SEARCH_STORE = 'fileSearchStores/posassistantknowledgebase-vwwqlzh132hg';
 
-let client = null;
-const getClient = () => {
-  if (!process.env.GEMINI_API_KEY) return null;
-  if (!client) client = new GoogleGenAI({
-    apiKey: process.env.GEMINI_API_KEY,
-    // One attempt per model: our own fallback chain handles 503/429 immediately instead of the SDK's slow backoff.
-    httpOptions: { retryOptions: { attempts: 1 }, timeout: 30000 },
-  });
-  return client;
+const clientsByKey = new Map();
+const getClientForKey = (apiKey) => {
+  if (!apiKey) return null;
+  if (!clientsByKey.has(apiKey)) {
+    clientsByKey.set(apiKey, new GoogleGenAI({
+      apiKey,
+      // One attempt per model: our own fallback chain handles 503/429 immediately instead of the SDK's slow backoff.
+      httpOptions: { retryOptions: { attempts: 1 }, timeout: 30000 },
+    }));
+  }
+  return clientsByKey.get(apiKey);
+};
+
+// Resolve Gemini API key & File Search store from env first, then Supabase system_settings (so Render env vars aren't required).
+const resolveAssistantConfig = async (companyId) => {
+  let apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  let fileSearchStore = (process.env.GEMINI_FILE_SEARCH_STORE || '').trim();
+
+  if (!apiKey || !fileSearchStore) {
+    try {
+      const res = await pool.query(
+        `SELECT key, value, company_id FROM system_settings
+         WHERE key IN ('agent_gemini_api_key', 'gemini_api_key', 'gemini_file_search_store')
+           AND value IS NOT NULL AND TRIM(value) <> ''
+         ORDER BY CASE WHEN company_id::text = $1::text THEN 0 ELSE 1 END`,
+        [companyId]
+      );
+      for (const row of res.rows) {
+        const val = String(row.value || '').trim();
+        if (!val) continue;
+        if (!apiKey && (row.key === 'agent_gemini_api_key' || row.key === 'gemini_api_key')) {
+          apiKey = val;
+        }
+        if (!fileSearchStore && row.key === 'gemini_file_search_store') {
+          fileSearchStore = val;
+        }
+      }
+    } catch (err) {
+      console.warn('[assistant] Could not read Gemini config from system_settings:', err.message);
+    }
+  }
+
+  return {
+    apiKey,
+    fileSearchStore: fileSearchStore || DEFAULT_FILE_SEARCH_STORE,
+  };
 };
 
 const buildSystemPrompt = (user, currentPage) => `You are "POS AI", a helpful assistant for the owner/manager of a restaurant/retail business using this POS system.
@@ -65,8 +103,14 @@ router.post('/chat', async (req, res) => {
     const companyId = req.company_id;
     if (!companyId) return res.status(400).json({ success: false, error: 'No company context found' });
 
-    const ai = getClient();
-    if (!ai) return res.status(503).json({ success: false, error: 'GEMINI_API_KEY is not configured on the server.' });
+    const { apiKey, fileSearchStore } = await resolveAssistantConfig(companyId);
+    const ai = getClientForKey(apiKey);
+    if (!ai) {
+      return res.status(503).json({
+        success: false,
+        error: 'Gemini API key is not configured. Save your Gemini API Key in Settings → AI Agent (or set GEMINI_API_KEY in Render).'
+      });
+    }
 
     const message = String(req.body?.message || '').trim().slice(0, 2000);
     if (!message) return res.status(400).json({ success: false, error: 'Message is required' });
@@ -77,7 +121,7 @@ router.post('/chat', async (req, res) => {
       system_instruction: buildSystemPrompt(req.user, currentPage),
       tools: [
         ...TOOL_DECLARATIONS,
-        ...(FILE_SEARCH_STORE ? [{ type: 'file_search', file_search_store_names: [FILE_SEARCH_STORE] }] : []),
+        ...(fileSearchStore ? [{ type: 'file_search', file_search_store_names: [fileSearchStore] }] : []),
       ],
     };
 
