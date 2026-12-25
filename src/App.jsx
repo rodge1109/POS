@@ -2421,8 +2421,8 @@ export default function App() {
         {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
       </button>
 
-      {/* AI Owner Assistant — admin & manager only */}
-      {currentPage !== 'home' && employee && ['admin', 'manager'].includes(String(employee.role || '').toLowerCase()) && (
+      {/* AI Owner Assistant — admin & manager only, hidden on POS terminal & home */}
+      {!['home', 'pos'].includes(currentPage) && employee && ['admin', 'manager'].includes(String(employee.role || '').toLowerCase()) && (
         <PosAiAssistant
           employee={employee}
           currentPage={currentPage}
