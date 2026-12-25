@@ -1,0 +1,322 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Sparkles, X, ArrowRight, RotateCcw, Mic, Volume2, VolumeX, AlertCircle, ExternalLink, Database } from 'lucide-react';
+import { API_URL } from '../utils/apiConfig';
+import { speak, getTtsSettings } from '../utils/tts';
+
+const QUICK_PROMPTS = [
+  { label: '💰 Sales Today', query: 'What are my sales today?' },
+  { label: '📦 Low Stock', query: 'What items are low on stock?' },
+  { label: '🏆 Top Sellers', query: 'What are my top 5 best sellers this week?' },
+  { label: '🧾 Cash Drawer', query: 'How much cash should be in the drawer for the open shift?' },
+  { label: '🔎 Find a Report', query: 'Where can I find the profit report?' },
+];
+
+const TOOL_LABELS = {
+  get_sales_summary: 'Live sales',
+  get_top_products: 'Top products',
+  get_low_stock: 'Stock levels',
+  get_active_shift: 'Shift cash',
+  get_recent_orders: 'Recent orders',
+  find_page: 'POS pages',
+  file_search: 'Knowledge base',
+};
+
+const VOICE_KEY = 'pos_ai_voice_replies';
+const SpeechRecognition = typeof window !== 'undefined' ? (window.SpeechRecognition || window.webkitSpeechRecognition) : null;
+
+/** Lightweight markdown: **bold**, `code`, *em*, bullets, numbered lists (ported from BPLO AI) */
+function renderMessageContent(text) {
+  if (!text) return null;
+  const formatInline = (str) => str.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g).map((tok, i) => {
+    if (tok.startsWith('**') && tok.endsWith('**')) return <strong key={i} className="font-semibold text-slate-900">{tok.slice(2, -2)}</strong>;
+    if (tok.startsWith('`') && tok.endsWith('`')) return <code key={i} className="px-1 py-0.5 rounded bg-slate-200/80 font-mono text-[11px] text-cyan-900">{tok.slice(1, -1)}</code>;
+    if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) return <em key={i}>{tok.slice(1, -1)}</em>;
+    return <React.Fragment key={i}>{tok}</React.Fragment>;
+  });
+  return (
+    <div className="space-y-1.5 leading-relaxed">
+      {text.split('\n').map((line, idx) => {
+        const t = line.trim();
+        if (!t) return <div key={idx} className="h-1" />;
+        if (/^[-•*]\s+/.test(t)) return (
+          <div key={idx} className="flex items-start gap-1.5 pl-1">
+            <span className="text-cyan-600 font-bold mt-0.5">•</span>
+            <span className="flex-1">{formatInline(t.replace(/^[-•*]\s+/, ''))}</span>
+          </div>
+        );
+        const n = t.match(/^(\d+[.)])\s+(.*)$/);
+        if (n) return (
+          <div key={idx} className="flex items-start gap-1.5 pl-1">
+            <span className="text-cyan-600 font-bold shrink-0">{n[1]}</span>
+            <span className="flex-1">{formatInline(n[2])}</span>
+          </div>
+        );
+        if (/^#{1,4}\s+/.test(t)) return <p key={idx} className="font-semibold text-slate-900">{formatInline(t.replace(/^#+\s+/, ''))}</p>;
+        return <p key={idx}>{formatInline(t)}</p>;
+      })}
+    </div>
+  );
+}
+
+// Strip markdown/emoji so TTS reads cleanly.
+const toSpeech = (text) => text
+  .replace(/\*\*|`|#+\s/g, '')
+  .replace(/^[-•*]\s+/gm, '')
+  .replace(/₱/g, ' pesos ')
+  .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
+
+export default function PosAiAssistant({ employee, currentPage, onNavigate }) {
+  const firstName = (employee?.name || '').split(' ')[0] || 'Boss';
+  const welcome = () => ({
+    id: 'welcome-' + Date.now(),
+    role: 'assistant',
+    text: `Hi ${firstName}! 👋 I'm your **POS AI Assistant**.\n\nAsk me (type or tap 🎤) about **sales right now**, **low stock**, **best sellers**, **cash drawer**, or **where to find a report**. English, Tagalog, or Bisaya okay!`,
+  });
+
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [isSending, setIsSending] = useState(false);
+  const [interactionId, setInteractionId] = useState(null);
+  const [messages, setMessages] = useState(() => [welcome()]);
+  const [voiceReplies, setVoiceReplies] = useState(() => localStorage.getItem(VOICE_KEY) === 'true');
+  const [isListening, setIsListening] = useState(false);
+  const [error, setError] = useState('');
+
+  const messagesEndRef = useRef(null);
+  const inputRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => inputRef.current?.focus(), 150);
+    }
+  }, [messages, isOpen]);
+
+  useEffect(() => () => {
+    recognitionRef.current?.abort?.();
+    window.speechSynthesis?.cancel();
+  }, []);
+
+  const toggleVoiceReplies = () => {
+    const next = !voiceReplies;
+    setVoiceReplies(next);
+    localStorage.setItem(VOICE_KEY, String(next));
+    if (!next) window.speechSynthesis?.cancel();
+  };
+
+  const handleReset = () => {
+    window.speechSynthesis?.cancel();
+    setInteractionId(null);
+    setError('');
+    setMessages([welcome()]);
+  };
+
+  const sendMessage = async (textOverride, fromVoice = false) => {
+    const trimmed = (typeof textOverride === 'string' ? textOverride : input).trim();
+    if (!trimmed || isSending) return;
+    setMessages(prev => [...prev, { id: 'u-' + Date.now(), role: 'user', text: trimmed }]);
+    if (typeof textOverride !== 'string') setInput('');
+    setIsSending(true);
+    setError('');
+    window.speechSynthesis?.cancel();
+
+    try {
+      const token = localStorage.getItem('auth_token');
+      const res = await fetch(`${API_URL}/assistant/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ message: trimmed, previousInteractionId: interactionId || undefined, currentPage }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || `Request failed (${res.status})`);
+
+      setInteractionId(data.interactionId || null);
+      setMessages(prev => [...prev, {
+        id: 'a-' + Date.now(),
+        role: 'assistant',
+        text: data.reply,
+        navigate: data.navigate || null,
+        usedTools: Array.isArray(data.usedTools) ? data.usedTools : [],
+        sources: Array.isArray(data.sources) ? data.sources : [],
+      }]);
+      // Speak reply if voice replies are on, or if the question was asked by voice.
+      if (voiceReplies || fromVoice) speak(toSpeech(data.reply), null, true);
+    } catch (err) {
+      setError(err.message || 'AI Assistant is unavailable.');
+      setMessages(prev => [...prev, {
+        id: 'a-' + Date.now(), role: 'assistant', isError: true,
+        text: "Sorry, I can't reach the AI right now. You can still check **Dashboard** for today's sales or **Inventory Stock** for low stock.",
+      }]);
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const toggleListening = () => {
+    if (!SpeechRecognition) {
+      setError('Voice input is not supported in this browser. Try Chrome or Edge.');
+      return;
+    }
+    if (isListening) { recognitionRef.current?.stop(); return; }
+    window.speechSynthesis?.cancel();
+    const rec = new SpeechRecognition();
+    rec.lang = getTtsSettings().lang === 'fil' ? 'fil-PH' : 'en-PH';
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    let finalText = '';
+    rec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += t; else interim += t;
+      }
+      setInput(finalText + interim);
+    };
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed') setError('Microphone permission denied.');
+      else if (e.error !== 'no-speech' && e.error !== 'aborted') setError(`Voice error: ${e.error}`);
+    };
+    rec.onend = () => {
+      setIsListening(false);
+      if (finalText.trim()) { setInput(''); sendMessage(finalText.trim(), true); }
+    };
+    recognitionRef.current = rec;
+    setError('');
+    setIsListening(true);
+    rec.start();
+  };
+
+  return (
+    <div className="no-print fixed bottom-36 right-4 md:bottom-6 md:right-6 z-40 flex flex-col items-end">
+      {isOpen && (
+        <div className="mb-3 w-[calc(100vw-2rem)] sm:w-[400px] h-[580px] max-h-[80vh] bg-white rounded-2xl shadow-[0_12px_40px_rgba(15,23,42,0.18)] flex flex-col overflow-hidden border border-slate-100">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-cyan-600 to-sky-600 px-5 py-4 flex items-center justify-between gap-2 shrink-0 text-white">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                <Sparkles className="w-4 h-4" />
+              </div>
+              <div className="min-w-0 leading-tight">
+                <h3 className="font-bold text-sm truncate">POS AI Assistant</h3>
+                <p className="text-[11px] text-cyan-50/90 truncate mt-0.5">Live data • Owner & Manager</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button type="button" onClick={toggleVoiceReplies}
+                className={`p-2 rounded-full transition-colors ${voiceReplies ? 'bg-white/25' : 'hover:bg-white/15'}`}
+                title={voiceReplies ? 'Voice replies ON' : 'Voice replies OFF'}>
+                {voiceReplies ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              </button>
+              <button type="button" onClick={handleReset} className="p-2 rounded-full hover:bg-white/15 transition-colors" title="New conversation">
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button type="button" onClick={() => setIsOpen(false)} className="p-2 rounded-full hover:bg-white/15 transition-colors" title="Close">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Messages */}
+          <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 bg-white">
+            {messages.map(msg => msg.role === 'user' ? (
+              <div key={msg.id} className="flex justify-end">
+                <div className="max-w-[82%] rounded-2xl rounded-br-sm px-4 py-2.5 text-[13px] bg-cyan-600 text-white">
+                  <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                </div>
+              </div>
+            ) : (
+              <div key={msg.id} className={`w-full text-[13px] leading-relaxed ${msg.isError ? 'text-amber-800' : 'text-slate-800'}`}>
+                {msg.usedTools?.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {msg.usedTools.map(t => (
+                      <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-50 text-cyan-800">
+                        <Database className="w-3 h-3" />{TOOL_LABELS[t] || t}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {renderMessageContent(msg.text)}
+                {msg.sources?.length > 0 && (
+                  <div className="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
+                    <span className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Sources:</span>
+                    {msg.sources.map(s => (
+                      <span key={s} className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-cyan-50 text-cyan-800">{s}</span>
+                    ))}
+                  </div>
+                )}
+                {msg.navigate && onNavigate && (
+                  <button type="button" onClick={() => { onNavigate(msg.navigate.page); setIsOpen(false); }}
+                    className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold transition-colors active:scale-95">
+                    Go to {msg.navigate.title} <ExternalLink className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            ))}
+
+            {isSending && (
+              <div className="flex items-center gap-1.5 py-1">
+                {[0, 150, 300].map(d => <span key={d} className="w-2 h-2 rounded-full bg-cyan-600 animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          {error && (
+            <div className="mx-5 mb-2 px-3 py-1.5 rounded-lg bg-amber-50 text-[11px] text-amber-800 flex items-center gap-1.5 shrink-0">
+              <AlertCircle className="w-3 h-3 shrink-0 text-amber-600" /><span className="truncate">{error}</span>
+            </div>
+          )}
+
+          {/* Composer */}
+          <div className="px-5 pt-2 pb-4 bg-white space-y-2.5 shrink-0 border-t border-slate-50">
+            {messages.length <= 1 && !isSending && (
+              <div className="flex flex-wrap gap-1.5">
+                {QUICK_PROMPTS.map(q => (
+                  <button key={q.label} type="button" onClick={() => sendMessage(q.query)}
+                    className="px-3 py-1.5 rounded-full bg-cyan-50 hover:bg-cyan-100 text-cyan-800 text-xs font-semibold transition-all active:scale-95">
+                    {q.label}
+                  </button>
+                ))}
+              </div>
+            )}
+            <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }}
+              className={`flex items-center gap-2 rounded-xl border bg-white px-3 py-2 transition-colors ${isListening ? 'border-red-400' : 'border-slate-300 focus-within:border-cyan-600'}`}>
+              <button type="button" onClick={toggleListening} disabled={isSending}
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
+                title={isListening ? 'Stop listening' : 'Tap to speak'}>
+                <Mic className="w-4 h-4" />
+              </button>
+              <input ref={inputRef} type="text" value={input} onChange={e => setInput(e.target.value)}
+                placeholder={isListening ? 'Listening… speak now' : 'Ask about sales, stock, reports…'}
+                disabled={isSending}
+                className="flex-1 border-0 shadow-none ring-0 bg-transparent p-0 text-[13px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0" />
+              <button type="submit" disabled={isSending || !input.trim()}
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${input.trim() && !isSending ? 'bg-cyan-600 hover:bg-cyan-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`}
+                title="Send">
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </form>
+            <p className="text-[10.5px] text-slate-400 text-center leading-snug">
+              Read-only assistant using live POS data. Double-check before making decisions.
+            </p>
+          </div>
+        </div>
+      )}
+
+      <button type="button" onClick={() => setIsOpen(o => !o)}
+        className="flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-cyan-600 to-sky-600 hover:from-cyan-700 hover:to-sky-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-lg shadow-cyan-900/25 border-2 border-white transition-all"
+        title="Ask POS AI">
+        {isOpen ? (<><X className="w-5 h-5" /><span className="hidden sm:inline">Close</span></>) : (
+          <>
+            <div className="relative">
+              <Sparkles className="w-5 h-5" />
+              <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-300 border-2 border-cyan-600" />
+            </div>
+            <span className="hidden sm:inline">Ask POS AI</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
+}

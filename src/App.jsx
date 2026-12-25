@@ -1,5 +1,8 @@
 import React, { useState, createContext, useContext, useEffect, useRef, useMemo, useCallback, Suspense, lazy } from 'react';
 import { ShoppingCart, Plus, Minus, Trash2, ChevronRight, ChevronDown, Check, Shield, Box, X, Search, User, UtensilsCrossed, ShoppingBag, Truck, LayoutGrid, ArrowLeft, Receipt, Edit3, TrendingUp, ClipboardList, ClipboardCheck, Package, BarChart2, Settings, AlertTriangle, Clock, Activity, Layout, Zap, FileText, PieChart, Upload, Printer, Mail, Calculator, WifiOff, Wifi, Maximize, Minimize, Menu, Download, Mic, Lock, Key, AlertCircle, CheckCircle } from 'lucide-react';
+import { speak, phrases } from './utils/tts';
+import VoiceAnnouncementSettings from './components/VoiceAnnouncementSettings';
+import PosAiAssistant from './components/PosAiAssistant';
 
 
 // ─── Offline DB (IndexedDB) — loaded dynamically so a failure never crashes the app ───
@@ -2417,6 +2420,15 @@ export default function App() {
       >
         {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
       </button>
+
+      {/* AI Owner Assistant — admin & manager only */}
+      {currentPage !== 'home' && employee && ['admin', 'manager'].includes(String(employee.role || '').toLowerCase()) && (
+        <PosAiAssistant
+          employee={employee}
+          currentPage={currentPage}
+          onNavigate={setCurrentPage}
+        />
+      )}
 
     </CartContext.Provider>
   );
@@ -6959,6 +6971,8 @@ function POSPage({
                 playTone(1100, 0.18, 0.15);
                 playTone(1320, 0.36, 0.3);
               } catch (e) { /* audio not available */ }
+              // Voice announcement (after chime)
+              setTimeout(() => speak(phrases.orderReady(order.order_number, order.customer_name), 'ready'), 700);
               // Auto-dismiss after 8 seconds
               setTimeout(() => setShowReadyAlert(false), 8000);
               break;
@@ -7883,6 +7897,7 @@ function POSPage({
         setShowPaymentModal(false);
         setShowSuccessOverlay(true);
         setIsProcessingPayment(false);
+        speak(phrases.paid(total, change, paymentMethod), 'checkout');
         if (onRefreshShift) onRefreshShift();
 
         // Auto-print receipt if Bluetooth is connected or per system config
@@ -11943,12 +11958,14 @@ function KitchenDisplayPage() {
             .map(o => o.id)
         );
         if (lastOrderIdsRef.current !== null) {
-          let hasNew = false;
+          let newCount = 0;
           currentNewIds.forEach(id => {
-            if (!lastOrderIdsRef.current.has(id)) hasNew = true;
+            if (!lastOrderIdsRef.current.has(id)) newCount++;
           });
+          const hasNew = newCount > 0;
           if (hasNew) {
             playNewOrderSound();
+            setTimeout(() => speak(phrases.newOrder(newCount), 'kitchen'), 800);
             document.title = '** NEW ORDER ** Kitchen';
             setTimeout(() => { document.title = 'Kitchen Display'; }, 4000);
           }
@@ -17216,6 +17233,9 @@ function SettingsPage({
                 </div>
               </div>
             </div>
+
+            {/* Voice Announcements (TTS) */}
+            <VoiceAnnouncementSettings />
 
             {/* Inventory Settings */}
             <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">

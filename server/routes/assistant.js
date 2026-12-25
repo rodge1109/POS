@@ -1,0 +1,167 @@
+// POS AI Owner Assistant — Gemini Interactions API with read-only function calling.
+import express from 'express';
+import { GoogleGenAI } from '@google/genai';
+import { TOOL_DECLARATIONS, runTool, POS_PAGES } from '../services/assistantTools.js';
+
+const router = express.Router();
+// Primary model first; if Google reports it overloaded (503/429), fall back to the next one.
+const MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-4-hydrogen', process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite'])];
+const ALLOWED_ROLES = ['admin', 'manager'];
+const MAX_TOOL_ROUNDS = 5;
+
+// Transient failures worth retrying on another model. No status = network/SDK retry failure.
+const isTransient = (err) => {
+  const s = err?.status ?? err?.statusCode;
+  return s === undefined || [408, 429, 500, 502, 503, 504].includes(s);
+};
+
+// A model that just failed is skipped for a while so users don't wait on it every request.
+const COOLDOWN_MS = 2 * 60 * 1000;
+const downUntil = new Map();
+const modelOrder = () => {
+  const now = Date.now();
+  const healthy = MODELS.filter(m => (downUntil.get(m) || 0) <= now);
+  return [...healthy, ...MODELS.filter(m => !healthy.includes(m))];
+};
+
+// Optional knowledge base (Gemini File Search) for "how do I...?" questions. Create it with:
+//   node server/scripts/setup_assistant_kb.js   then set GEMINI_FILE_SEARCH_STORE in .env
+const FILE_SEARCH_STORE = process.env.GEMINI_FILE_SEARCH_STORE || '';
+
+let client = null;
+const getClient = () => {
+  if (!process.env.GEMINI_API_KEY) return null;
+  if (!client) client = new GoogleGenAI({
+    apiKey: process.env.GEMINI_API_KEY,
+    // One attempt per model: our own fallback chain handles 503/429 immediately instead of the SDK's slow backoff.
+    httpOptions: { retryOptions: { attempts: 1 }, timeout: 30000 },
+  });
+  return client;
+};
+
+const buildSystemPrompt = (user, currentPage) => `You are "POS AI", a helpful assistant for the owner/manager of a restaurant/retail business using this POS system.
+User: ${user?.name || user?.username || 'Owner'} (role: ${user?.role}). They are currently on page "${currentPage || 'unknown'}".
+Current date/time (Asia/Manila): ${new Date().toLocaleString('en-PH', { timeZone: 'Asia/Manila' })}.
+
+Rules:
+- ALWAYS use the tools to get numbers. Never invent or estimate sales, stock, or order figures.
+- Format money as Philippine pesos, e.g. ₱1,250.00.
+- Keep answers short and scannable: use **bold** for key numbers and "- " bullet lists.
+- Reply in the same language the user uses (English, Tagalog, Cebuano, or Taglish).
+- When the user asks where to find something, call find_page, explain briefly, and end your reply with a line exactly like: [[NAVIGATE:page-key]] using the best page key. Only one such line.
+- You are read-only: you cannot change prices, stock, orders, or settings. If asked, explain where in the POS they can do it (and include [[NAVIGATE:...]]).
+- If a tool returns an error or empty data, say so plainly.
+- For "how do I..." / feature-usage questions, use the file_search knowledge base when available and answer only from it; if it has nothing relevant, say you're not sure rather than guessing.`;
+
+const NAV_RE = /\[\[NAVIGATE:([a-z0-9-]+)\]\]/i;
+const VALID_PAGES = new Set(POS_PAGES.map(p => p.page));
+
+router.post('/chat', async (req, res) => {
+  try {
+    const role = String(req.user?.role || '').toLowerCase();
+    if (!ALLOWED_ROLES.includes(role)) {
+      return res.status(403).json({ success: false, error: 'AI Assistant is available to admins and managers only.' });
+    }
+    const companyId = req.company_id;
+    if (!companyId) return res.status(400).json({ success: false, error: 'No company context found' });
+
+    const ai = getClient();
+    if (!ai) return res.status(503).json({ success: false, error: 'GEMINI_API_KEY is not configured on the server.' });
+
+    const message = String(req.body?.message || '').trim().slice(0, 2000);
+    if (!message) return res.status(400).json({ success: false, error: 'Message is required' });
+    const previousId = req.body?.previousInteractionId || undefined;
+    const currentPage = String(req.body?.currentPage || '').slice(0, 60);
+
+    const base = {
+      system_instruction: buildSystemPrompt(req.user, currentPage),
+      tools: [
+        ...TOOL_DECLARATIONS,
+        ...(FILE_SEARCH_STORE ? [{ type: 'file_search', file_search_store_names: [FILE_SEARCH_STORE] }] : []),
+      ],
+    };
+
+    // Tries models in order on transient errors; once one works, the rest of this request sticks with it.
+    const order = modelOrder();
+    let modelIdx = 0;
+    const create = async (params) => {
+      let lastErr;
+      for (; modelIdx < order.length; modelIdx++) {
+        const model = order[modelIdx];
+        try {
+          return await ai.interactions.create({ ...base, ...params, model });
+        } catch (err) {
+          lastErr = err;
+          if (!isTransient(err)) throw err;
+          downUntil.set(model, Date.now() + COOLDOWN_MS);
+          console.warn(`[assistant] ${model} unavailable (${err.status ?? 'network'}): trying next model`);
+        }
+      }
+      throw lastErr;
+    };
+
+    let interaction;
+    try {
+      interaction = await create({ input: message, previous_interaction_id: previousId });
+    } catch (err) {
+      // Expired/invalid previous interaction → start a fresh conversation.
+      if (!previousId || isTransient(err)) throw err;
+      interaction = await create({ input: message });
+    }
+
+    const usedTools = [];
+    for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
+      const calls = (interaction.steps || []).filter(s => s.type === 'function_call');
+      if (!calls.length) break;
+      const results = [];
+      for (const call of calls) {
+        usedTools.push(call.name);
+        const result = await runTool(call.name, call.arguments, companyId);
+        results.push({
+          type: 'function_result',
+          name: call.name,
+          call_id: call.id,
+          result: [{ type: 'text', text: JSON.stringify(result) }],
+        });
+      }
+      interaction = await create({ input: results, previous_interaction_id: interaction.id });
+    }
+
+    let reply = interaction.output_text || '';
+    let navigate = null;
+    const m = reply.match(NAV_RE);
+    if (m) {
+      if (VALID_PAGES.has(m[1])) navigate = { page: m[1], title: POS_PAGES.find(p => p.page === m[1]).title };
+      reply = reply.replace(NAV_RE, '').trim();
+    }
+
+    // Knowledge-base citations (File Search) from the final answer.
+    const sources = new Set();
+    for (const step of interaction.steps || []) {
+      if (step.type === 'file_search_call') usedTools.push('file_search');
+      if (step.type !== 'model_output') continue;
+      for (const block of step.content || []) {
+        for (const a of block.annotations || []) {
+          if (a.type === 'file_citation' && a.file_name) sources.add(a.file_name);
+        }
+      }
+    }
+
+    res.json({
+      success: true,
+      reply: reply || "Sorry, I couldn't come up with an answer. Please try rephrasing.",
+      interactionId: interaction.id,
+      navigate,
+      usedTools: [...new Set(usedTools)],
+      sources: [...sources],
+    });
+  } catch (error) {
+    console.error('[assistant] chat error:', error?.status ?? '', error?.message || error);
+    if (isTransient(error)) {
+      return res.status(503).json({ success: false, error: 'The AI is busy right now. Please try again in a moment.' });
+    }
+    res.status(500).json({ success: false, error: 'AI Assistant is temporarily unavailable.' });
+  }
+});
+
+export default router;
