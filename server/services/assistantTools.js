@@ -75,6 +75,20 @@ export const TOOL_DECLARATIONS = [
   },
   {
     type: 'function',
+    name: 'search_products',
+    description: 'Search the live product catalog and ingredients by name, category, SKU, or barcode. Use this whenever the user asks if a specific product/item is available, its price, cost, sizes, or current stock level.',
+    parameters: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'Product/ingredient name, category, SKU, or barcode (partial match supported, e.g. "Cerelac", "Burger", "Coke")' },
+        include_inactive: { type: 'boolean', description: 'Include inactive/archived products (default false)' },
+        limit: { type: 'integer', description: '1-25, default 10' },
+      },
+      required: ['query'],
+    },
+  },
+  {
+    type: 'function',
     name: 'get_low_stock',
     description: 'Products and ingredients at or below their low-stock / reorder level.',
     parameters: { type: 'object', properties: {} },
@@ -141,6 +155,67 @@ const tools = {
       [companyId, clampLimit(limit)]
     );
     return { period, products: rows };
+  },
+
+  async search_products(companyId, { query = '', include_inactive = false, limit } = {}) {
+    const q = String(query || '').trim();
+    if (!q) return { error: 'Search query is required' };
+    const pattern = `%${q}%`;
+    const maxRows = clampLimit(limit, 10, 25);
+
+    const activeSql = include_inactive ? '' : 'AND COALESCE(p.active, true) = true';
+    const [prodRes, ingRes] = await Promise.all([
+      pool.query(
+        `SELECT p.id, p.name, p.category, p.price::float AS price, COALESCE(p.cost, 0)::float AS cost,
+                p.stock_quantity::float AS stock_quantity, p.low_stock_threshold::float AS low_stock_threshold,
+                p.sku, p.barcode, COALESCE(p.active, true) AS active
+           FROM products p
+          WHERE p.company_id::text = $1::text ${activeSql}
+            AND (p.name ILIKE $2 OR COALESCE(p.category,'') ILIKE $2 OR COALESCE(p.sku,'') ILIKE $2 OR COALESCE(p.barcode,'') ILIKE $2)
+          ORDER BY CASE WHEN LOWER(p.name) = LOWER($3) THEN 0 WHEN LOWER(p.name) LIKE LOWER($3) || '%' THEN 1 ELSE 2 END, p.name ASC
+          LIMIT $4`,
+        [companyId, pattern, q, maxRows]
+      ),
+      pool.query(
+        `SELECT id, name, unit, current_stock::float AS current_stock, reorder_level::float AS reorder_level,
+                COALESCE(cost_per_unit, 0)::float AS cost_per_unit, supplier
+           FROM ingredients
+          WHERE company_id::text = $1::text AND name ILIKE $2
+          ORDER BY name ASC LIMIT $3`,
+        [companyId, pattern, maxRows]
+      ).catch(() => ({ rows: [] })),
+    ]);
+
+    const products = prodRes.rows;
+    if (products.length > 0) {
+      const ids = products.map(p => String(p.id));
+      const sizesRes = await pool.query(
+        `SELECT product_id, size_name, price::float AS price, COALESCE(cost, 0)::float AS cost
+           FROM product_sizes
+          WHERE company_id::text = $1::text AND product_id::text = ANY($2::text[])
+          ORDER BY price ASC`,
+        [companyId, ids]
+      ).catch(() => ({ rows: [] }));
+
+      const sizesByProd = new Map();
+      for (const s of sizesRes.rows) {
+        const key = String(s.product_id);
+        if (!sizesByProd.has(key)) sizesByProd.set(key, []);
+        sizesByProd.get(key).push({ size_name: s.size_name, price: s.price, cost: s.cost });
+      }
+      for (const p of products) {
+        const sz = sizesByProd.get(String(p.id));
+        if (sz && sz.length > 0) p.sizes = sz;
+      }
+    }
+
+    return {
+      query: q,
+      products,
+      ingredients: ingRes.rows,
+      total_matches: products.length + ingRes.rows.length,
+      currency: 'PHP',
+    };
   },
 
   async get_low_stock(companyId) {
