@@ -197,6 +197,20 @@ function ChangeAdminPasswordModal({ isOpen, onClose, fetchWithAuth, API_URL }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [companyPin, setCompanyPin] = useState('');
+  const [copiedPin, setCopiedPin] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    fetchWithAuth(`${API_URL}/auth/company-info`)
+      .then(r => r.json())
+      .then(data => {
+        if (data?.success && data?.company?.login_pin) {
+          setCompanyPin(String(data.company.login_pin));
+        }
+      })
+      .catch(() => {});
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -260,6 +274,25 @@ function ChangeAdminPasswordModal({ isOpen, onClose, fetchWithAuth, API_URL }) {
               <p className="text-xs text-gray-500">Update your administrator portal login credentials</p>
             </div>
           </div>
+          {companyPin && (
+            <div className="mb-4 p-3.5 bg-cyan-50 border border-cyan-200 rounded-2xl flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-700">6-Digit Store / Company PIN</p>
+                <p className="text-xl font-black font-mono tracking-[0.25em] text-cyan-900 mt-0.5">{companyPin}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(companyPin);
+                  setCopiedPin(true);
+                  setTimeout(() => setCopiedPin(false), 2000);
+                }}
+                className="px-3 py-1.5 bg-cyan-600 text-white rounded-xl text-xs font-bold hover:bg-cyan-700 transition-colors"
+              >
+                {copiedPin ? 'Copied!' : 'Copy'}
+              </button>
+            </div>
+          )}
           <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-xl text-gray-400 hover:text-gray-600 transition-colors">
             <X className="w-5 h-5" />
           </button>
@@ -6050,14 +6083,30 @@ function EmployeeLoginPage({ onLogin, onBack, onAction, isOnline }) {
 }
 
 function CompanyRegistrationPage({ onSuccess, onBack }) {
-  const [formData, setFormData] = useState({ companyName: '', ownerName: '', email: '', password: '', pin: '' });
+  const [formData, setFormData] = useState({ companyName: '', ownerName: '', email: '', password: '', pin: '', loginPin: '' });
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [registeredInfo, setRegisteredInfo] = useState(null);
+  const [copiedPin, setCopiedPin] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
     setError('');
+
+    if (!/^\d{4}$/.test(formData.pin.trim())) {
+      setError('Owner POS PIN must be exactly 4 digits.');
+      return;
+    }
+    if (formData.loginPin.trim() && !/^\d{6}$/.test(formData.loginPin.trim())) {
+      setError('Company PIN must be exactly 6 digits (or leave blank to auto-generate).');
+      return;
+    }
+    if (formData.password.length < 6) {
+      setError('Portal password must be at least 6 characters.');
+      return;
+    }
+
+    setIsLoading(true);
     try {
       const response = await fetchWithAuth(`${API_URL}/auth/register-company`, {
         method: 'POST',
@@ -6069,9 +6118,16 @@ function CompanyRegistrationPage({ onSuccess, onBack }) {
         localStorage.setItem('auth_employee', JSON.stringify(data.employee));
         if (data.employee.company_id) {
           localStorage.setItem('active_company_id', data.employee.company_id);
-          localStorage.setItem('active_company_name', data.employee.company_name || '');
+          localStorage.setItem('active_company_name', data.company_name || data.employee.company_name || formData.companyName);
         }
-        onSuccess(data.employee, data.token);
+        setRegisteredInfo({
+          companyName: data.company_name || formData.companyName,
+          companyPin: data.company_pin,
+          ownerEmail: data.employee.username || formData.email,
+          ownerPin: formData.pin,
+          employee: data.employee,
+          token: data.token
+        });
       } else {
         setError(data.error || 'Registration failed');
       }
@@ -6081,6 +6137,56 @@ function CompanyRegistrationPage({ onSuccess, onBack }) {
       setIsLoading(false);
     }
   };
+
+  if (registeredInfo) {
+    return (
+      <div className="fixed inset-0 bg-gray-100 flex items-center justify-center z-[110] animate-fadeIn p-4 md:p-8 overflow-y-auto">
+        <div className="bg-white w-full max-w-xl md:rounded-[2.5rem] shadow-2xl overflow-hidden flex flex-col border border-gray-100 my-auto p-8 md:p-12 text-center space-y-6">
+          <div>
+            <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl font-black">✓</div>
+            <h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Store Created!</h2>
+            <p className="text-xs font-bold text-gray-500 mt-1">{registeredInfo.companyName}</p>
+          </div>
+
+          <div className="bg-cyan-50 border-2 border-cyan-200 rounded-2xl p-6 space-y-2">
+            <p className="text-[11px] font-black uppercase tracking-[0.2em] text-cyan-700">Your 6-Digit Company PIN</p>
+            <p className="text-4xl font-black font-mono tracking-[0.3em] text-cyan-900">{registeredInfo.companyPin}</p>
+            <p className="text-xs text-cyan-800">Save this PIN — staff need it to connect any POS device to your store.</p>
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard?.writeText(String(registeredInfo.companyPin));
+                setCopiedPin(true);
+                setTimeout(() => setCopiedPin(false), 2000);
+              }}
+              className="mt-2 px-4 py-2 bg-cyan-600 text-white rounded-xl text-xs font-bold hover:bg-cyan-700 transition-colors"
+            >
+              {copiedPin ? '✓ Copied Company PIN' : 'Copy 6-Digit Company PIN'}
+            </button>
+          </div>
+
+          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-left text-xs space-y-1.5 text-gray-700">
+            <div className="flex justify-between">
+              <span className="font-bold text-gray-500">Admin Portal Email:</span>
+              <span className="font-bold text-gray-900">{registeredInfo.ownerEmail}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="font-bold text-gray-500">Owner POS PIN (4-digit):</span>
+              <span className="font-mono font-bold text-gray-900">{registeredInfo.ownerPin}</span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onSuccess(registeredInfo.employee, registeredInfo.token)}
+            className="w-full py-4 bg-cyan-600 text-white rounded-2xl font-black uppercase text-xs hover:bg-cyan-700 transition-all shadow-xl shadow-cyan-600/20 active:scale-95"
+          >
+            Continue to Dashboard →
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-gray-100 flex items-center justify-center z-[110] animate-fadeIn p-4 md:p-8 overflow-y-auto">
@@ -6092,18 +6198,21 @@ function CompanyRegistrationPage({ onSuccess, onBack }) {
         </div>
         <form onSubmit={handleSubmit} className="px-8 md:px-12 pb-12 space-y-6">
           <div className="space-y-4">
-            <input required type="text" placeholder="Company Name" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, companyName: e.target.value })} />
+            <input required type="text" placeholder="Company / Store Name" value={formData.companyName} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, companyName: e.target.value })} />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input required type="text" placeholder="Owner Name" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, ownerName: e.target.value })} />
-              <input required type="text" maxLength={4} placeholder="Store PIN (4-digit)" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-center font-black focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, pin: e.target.value })} />
+              <input required type="text" placeholder="Owner Name" value={formData.ownerName} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, ownerName: e.target.value })} />
+              <input required type="text" inputMode="numeric" maxLength={4} placeholder="Owner POS PIN (4 digits)" value={formData.pin} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-center font-black focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '') })} />
             </div>
-            <input required type="email" placeholder="Management Email" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, email: e.target.value })} />
-            <input required type="password" placeholder="Portal Password" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, password: e.target.value })} />
+            <div>
+              <input type="text" inputMode="numeric" maxLength={6} placeholder="Company PIN (6 digits, optional — auto-generated if blank)" value={formData.loginPin} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, loginPin: e.target.value.replace(/\D/g, '') })} />
+            </div>
+            <input required type="email" placeholder="Management Email" value={formData.email} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, email: e.target.value })} />
+            <input required type="password" minLength={6} placeholder="Portal Password (min 6 characters)" value={formData.password} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, password: e.target.value })} />
           </div>
           {error && <div className="bg-red-50 text-red-500 text-[10px] font-black uppercase p-4 rounded-2xl text-center border border-red-100">{error}</div>}
           <div className="pt-4 flex flex-col gap-4">
             <button type="submit" disabled={isLoading} className="w-full py-4 bg-cyan-600 text-white rounded-2xl font-black uppercase text-xs hover:bg-cyan-700 transition-all shadow-xl shadow-cyan-600/20 active:scale-95">
-              {isLoading ? 'Creating Store...' : 'Launch Restaurant'}
+              {isLoading ? 'Creating Store...' : 'Launch Store'}
             </button>
             <button type="button" onClick={onBack} className="w-full text-[9px] font-black text-gray-400 uppercase tracking-widest hover:text-red-500 transition-colors">Cancel Registration</button>
           </div>

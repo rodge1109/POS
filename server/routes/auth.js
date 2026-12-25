@@ -121,35 +121,74 @@ router.post('/login', async (req, res) => {
 router.post('/register-company', async (req, res) => {
   const client = await pool.connect();
   try {
-    const { companyName, ownerName, email, password, pin } = req.body;
+    const { companyName, ownerName, email, password, pin, loginPin: requestedLoginPin } = req.body;
 
     if (!companyName || !ownerName || !email || !password || !pin) {
-      return res.status(400).json({ success: false, error: 'All fields are required' });
+      return res.status(400).json({ success: false, error: 'All required fields must be filled out' });
     }
+
+    const cleanCompanyName = String(companyName).trim();
+    const cleanOwnerName = String(ownerName).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanPin = String(pin).trim();
+    const cleanPassword = String(password);
+
+    if (!/^\d{4}$/.test(cleanPin)) {
+      return res.status(400).json({ success: false, error: 'Owner POS PIN must be exactly 4 digits' });
+    }
+
+    if (cleanPassword.length < 6) {
+      return res.status(400).json({ success: false, error: 'Portal password must be at least 6 characters long' });
+    }
+
+    let loginPin = requestedLoginPin ? String(requestedLoginPin).trim() : '';
+    if (loginPin) {
+      if (!/^\d{6}$/.test(loginPin)) {
+        return res.status(400).json({ success: false, error: 'Company PIN must be exactly 6 digits' });
+      }
+      const existingCompanyPin = await client.query(
+        'SELECT id FROM companies WHERE login_pin::text = $1',
+        [loginPin]
+      );
+      if (existingCompanyPin.rows.length > 0) {
+        return res.status(409).json({ success: false, error: 'This 6-digit Company PIN is already taken. Please choose another or leave blank to auto-generate.' });
+      }
+    } else {
+      // Auto-generate a unique 6-digit Company PIN
+      for (let attempt = 0; attempt < 10; attempt++) {
+        const candidate = Math.floor(100000 + Math.random() * 900000).toString();
+        const check = await client.query('SELECT id FROM companies WHERE login_pin::text = $1', [candidate]);
+        if (check.rows.length === 0) {
+          loginPin = candidate;
+          break;
+        }
+      }
+      if (!loginPin) {
+        return res.status(500).json({ success: false, error: 'Unable to generate a unique Company PIN. Please try again.' });
+      }
+    }
+
+    const hashedPassword = await bcrypt.hash(cleanPassword, 10);
 
     await client.query('BEGIN');
 
     // 1. Create Company
-    // Generate a default login PIN (6 digits) or use provided
-    const loginPin = req.body.loginPin || Math.floor(100000 + Math.random() * 900000).toString();
-    
     const companyResult = await client.query(
       'INSERT INTO companies (name, login_pin) VALUES ($1, $2) RETURNING id',
-      [companyName, loginPin]
+      [cleanCompanyName, loginPin]
     );
     const companyId = companyResult.rows[0].id;
 
-    // 2. Create Admin Employee
-    // Note: In a real app we would use bcrypt for password_hash
+    // 2. Create Admin Employee with bcrypt-hashed password
     const employeeResult = await client.query(
       `INSERT INTO employees (username, name, email, role, pin, password_hash, company_id) 
        VALUES ($1, $2, $3, 'admin', $4, $5, $6) RETURNING id`,
-      [email.toLowerCase(), ownerName, email.toLowerCase(), pin, password, companyId]
+      [cleanEmail, cleanOwnerName, cleanEmail, cleanPin, hashedPassword, companyId]
     );
 
     // 3. Create Default Settings for the company
     const defaultSettings = [
-      { key: 'store_name', value: companyName },
+      { key: 'store_name', value: cleanCompanyName },
       { key: 'tax_rate', value: '12' },
       { key: 'currency', value: 'PHP' }
     ];
@@ -165,10 +204,11 @@ router.post('/register-company', async (req, res) => {
 
     const employee = {
       id: employeeResult.rows[0].id,
-      username: email.toLowerCase(),
-      name: ownerName,
+      username: cleanEmail,
+      name: cleanOwnerName,
       role: 'admin',
-      company_id: companyId
+      company_id: companyId,
+      company_name: cleanCompanyName
     };
 
     const token = jwt.sign(
@@ -180,6 +220,8 @@ router.post('/register-company', async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Company registered successfully',
+      company_pin: loginPin,
+      company_name: cleanCompanyName,
       employee,
       token
     });
@@ -322,6 +364,26 @@ export const verifyToken = (req, res, next) => {
     res.status(401).json({ success: false, error: 'Invalid or expired token' });
   }
 };
+
+// GET /api/auth/company-info - Get current store name & 6-digit Company PIN (admin only)
+router.get('/company-info', verifyToken, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ success: false, error: 'Admin access required' });
+    }
+    const result = await pool.query(
+      'SELECT id, name, login_pin FROM companies WHERE id = $1',
+      [req.company_id]
+    );
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Company not found' });
+    }
+    res.json({ success: true, company: result.rows[0] });
+  } catch (error) {
+    console.error('Error fetching company info:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch company info' });
+  }
+});
 
 // POST /api/auth/change-password - Change PIN (requires token)
 router.post('/change-password', verifyToken, async (req, res) => {
