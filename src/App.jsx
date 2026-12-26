@@ -17856,79 +17856,152 @@ function SettingsPage({
           </div>
         )}
         {currentView === 'settings-migration' && (
-          <div className="bg-white rounded-3xl shadow-xl overflow-hidden animate-fadeIn">
-            <div className="bg-[#0A0F0D] p-10 text-white relative">
-              <div className="absolute top-0 right-0 w-64 h-64 bg-cyan-500/10 rounded-full blur-[100px] -mr-32 -mt-32"></div>
-              <h3 className="text-[28px] font-black uppercase tracking-tight mb-2">Migration Assistant</h3>
-              <p className="text-gray-400 font-bold uppercase tracking-widest text-[10px]">Bring your existing business data from QuickBooks, Xero, or Excel</p>
+          <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-6 animate-fadeIn">
+            {/* Header Card (matches AI Assistant & Agent Setup) */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+                  <Upload className="w-6 h-6" />
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-gray-900">Data Migration Tools</h2>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    Import existing Customers, Suppliers, Chart of Accounts, Products, or Raw Materials via CSV
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold self-start sm:self-center ${
+                  activeTool
+                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
+                    : 'bg-gray-100 text-gray-600 border border-gray-200'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${activeTool ? 'bg-cyan-500' : 'bg-gray-400'}`} />
+                {activeTool
+                  ? `Importing: ${activeTool === 'coa' ? 'Chart of Accounts' : activeTool === 'raw' ? 'Raw Materials' : activeTool.charAt(0).toUpperCase() + activeTool.slice(1)}`
+                  : 'Select a Data Type'}
+              </span>
             </div>
-            <div className="p-10">
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-                {[
-                  { id: 'customers', name: 'Customers', icon: User, color: 'text-blue-600', bg: 'bg-blue-50' },
-                  { id: 'suppliers', name: 'Suppliers', icon: Truck, color: 'text-orange-600', bg: 'bg-orange-50' },
-                  { id: 'coa', name: 'Chart of Accounts', icon: Calculator, color: 'text-emerald-600', bg: 'bg-emerald-50' },
-                  { id: 'products', name: 'Products & Services', icon: Package, color: 'text-purple-600', bg: 'bg-purple-50' },
-                  { id: 'raw', name: 'Raw Materials', icon: Box, color: 'text-cyan-600', bg: 'bg-cyan-50' }
-                ].map((tool) => (
-                  <button
-                    key={tool.id}
-                    onClick={() => {
-                      setActiveTool(tool.id);
-                      setUploadStatus({ type: '', msg: '' });
-                      setSelectedFile(null);
-                    }}
-                    className={`flex flex-col items-center justify-center p-8 rounded-[2.5rem] bg-white border-2 transition-all group active:scale-95 ${activeTool === tool.id ? 'border-cyan-500 shadow-xl scale-105' : 'border-gray-100 hover:border-cyan-500'}`}
-                  >
-                    <div className={`w-20 h-20 ${tool.bg} rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform relative`}>
-                      <tool.icon className={`w-10 h-10 ${tool.color}`} />
-                      <div className="absolute -bottom-1.5 w-4 h-4 bg-inherit rotate-45 border-r border-b border-gray-100 group-hover:border-cyan-500 transition-colors"></div>
-                    </div>
-                    <span className="text-[11px] font-black text-center text-gray-800 uppercase tracking-wider">{tool.name}</span>
-                  </button>
-                ))}
+
+            {/* Feedback Alert */}
+            {uploadStatus.msg && (
+              <div
+                className={`px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2.5 border ${
+                  uploadStatus.type === 'error'
+                    ? 'bg-red-50 border-red-200 text-red-700'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                }`}
+              >
+                {uploadStatus.type === 'error' ? (
+                  <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
+                ) : (
+                  <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+                )}
+                <span>{uploadStatus.msg}</span>
+              </div>
+            )}
+
+            {/* Category Picker Card */}
+            <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+              <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide">
+                  1. Choose What to Import
+                </h3>
+                <span className="text-[11px] font-semibold text-gray-500">
+                  CSV format · QuickBooks, Xero & Excel compatible
+                </span>
               </div>
 
-              {activeTool ? (
-                <div className="mt-12 p-10 bg-white border-2 border-cyan-100 rounded-[3rem] shadow-xl animate-fadeIn">
-                  <div className="flex justify-between items-start mb-8">
-                    <div>
-                      <h4 className="text-xl font-black text-gray-900 uppercase tracking-tight mb-2">
-                        {migrationTemplates[activeTool]?.columns ? 'Import ' + activeTool.charAt(0).toUpperCase() + activeTool.slice(1) : 'Select a tool'}
-                      </h4>
-                      <p className="text-gray-500 font-bold text-xs">{migrationTemplates[activeTool]?.description}</p>
-                    </div>
-                    <button onClick={() => setActiveTool(null)} className="text-gray-400 hover:text-red-500">
-                      <X className="w-6 h-6" />
+              <div className="p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                {[
+                  { id: 'products', name: 'Products', sub: 'Menu & stock', icon: Package, color: 'text-purple-600', bg: 'bg-purple-50' },
+                  { id: 'raw', name: 'Raw Materials', sub: 'Ingredients', icon: Box, color: 'text-cyan-600', bg: 'bg-cyan-50' },
+                  { id: 'customers', name: 'Customers', sub: 'Contacts & loyalty', icon: User, color: 'text-blue-600', bg: 'bg-blue-50' },
+                  { id: 'suppliers', name: 'Suppliers', sub: 'Vendors', icon: Truck, color: 'text-orange-600', bg: 'bg-orange-50' },
+                  { id: 'coa', name: 'Chart of Accounts', sub: 'Opening balances', icon: Calculator, color: 'text-emerald-600', bg: 'bg-emerald-50' }
+                ].map((tool) => {
+                  const isSelected = activeTool === tool.id;
+                  return (
+                    <button
+                      key={tool.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTool(tool.id);
+                        setUploadStatus({ type: '', msg: '' });
+                        setSelectedFile(null);
+                      }}
+                      className={`flex flex-col items-center text-center p-4 rounded-xl border transition-all ${
+                        isSelected
+                          ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-sm'
+                          : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
+                      }`}
+                    >
+                      <div className={`w-11 h-11 ${tool.bg} rounded-xl flex items-center justify-center mb-2.5`}>
+                        <tool.icon className={`w-5 h-5 ${tool.color}`} />
+                      </div>
+                      <span className="text-xs font-bold text-gray-800">{tool.name}</span>
+                      <span className="text-[11px] text-gray-500 mt-0.5">{tool.sub}</span>
                     </button>
-                  </div>
+                  );
+                })}
+              </div>
+            </div>
 
-                  <div className="bg-gray-50 rounded-2xl p-6 mb-8 border border-gray-100">
-                    <div className="flex justify-between items-center mb-4">
-                      <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Header Mapping Requirements</p>
+            {/* Import Workspace Card */}
+            {activeTool ? (
+              <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide">
+                      2. Prepare & Upload — {activeTool === 'coa' ? 'Chart of Accounts' : activeTool === 'raw' ? 'Raw Materials' : activeTool.charAt(0).toUpperCase() + activeTool.slice(1)}
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-0.5">{migrationTemplates[activeTool]?.description}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveTool(null);
+                      setSelectedFile(null);
+                      setUploadStatus({ type: '', msg: '' });
+                    }}
+                    className="p-1.5 text-gray-400 hover:text-gray-700 rounded-lg hover:bg-gray-200/60 transition-colors"
+                    title="Close"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div className="p-6 space-y-5">
+                  {/* Required Columns + Template Download */}
+                  <div className="bg-gray-50 rounded-xl p-4 border border-gray-200">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <span className="text-xs font-bold text-gray-700 uppercase tracking-wide">
+                        Expected CSV Columns
+                      </span>
                       <button
+                        type="button"
                         onClick={() => downloadTemplate(activeTool)}
-                        className="text-[10px] font-black text-cyan-600 uppercase tracking-widest hover:underline flex items-center gap-1"
+                        className="px-3 py-1.5 bg-white border border-gray-300 hover:border-cyan-500 hover:text-cyan-700 text-gray-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
                       >
-                        <FileText size={12} />
-                        Download Template
+                        <FileText size={14} />
+                        Download CSV Template
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {migrationTemplates[activeTool]?.columns.map(col => (
-                        <span key={col} className="px-3 py-1 bg-white border border-gray-200 rounded-lg text-[10px] font-bold text-gray-600">{col}</span>
+                        <span
+                          key={col}
+                          className="px-2.5 py-1 bg-white border border-gray-200 rounded-lg text-xs font-mono font-medium text-gray-700"
+                        >
+                          {col}
+                        </span>
                       ))}
                     </div>
                   </div>
 
-                  {uploadStatus.msg && (
-                    <div className={`p-4 rounded-xl mb-6 flex items-center gap-3 ${uploadStatus.type === 'error' ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-600 border border-green-100'}`}>
-                      {uploadStatus.type === 'error' ? <AlertTriangle className="w-4 h-4" /> : <CheckCircle size={16} />}
-                      <span className="text-xs font-bold">{uploadStatus.msg}</span>
-                    </div>
-                  )}
-
-                  <div className="flex flex-col sm:flex-row gap-4">
+                  {/* File Picker + Run Button */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                     <div className="relative flex-1">
                       <input
                         type="file"
@@ -17936,41 +18009,61 @@ function SettingsPage({
                         onChange={handleFileSelect}
                         className="absolute inset-0 opacity-0 cursor-pointer z-10"
                       />
-                      <div className="w-full bg-white border-2 border-dashed border-gray-200 py-4 px-6 rounded-2xl flex items-center justify-between group hover:border-cyan-400 transition-colors">
-                        <span className="text-xs font-bold text-gray-400">{selectedFile ? selectedFile.name : 'Select CSV/Excel File...'}</span>
-                        <Upload className="w-5 h-5 text-gray-300 group-hover:text-cyan-500 transition-colors" />
+                      <div
+                        className={`w-full border-2 border-dashed rounded-xl py-3 px-4 flex items-center justify-between transition-colors ${
+                          selectedFile
+                            ? 'border-cyan-400 bg-cyan-50/40'
+                            : 'border-gray-300 bg-gray-50 hover:border-cyan-400 hover:bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Upload className={`w-4 h-4 shrink-0 ${selectedFile ? 'text-cyan-600' : 'text-gray-400'}`} />
+                          <span className={`text-sm truncate ${selectedFile ? 'font-semibold text-gray-900' : 'text-gray-500'}`}>
+                            {selectedFile
+                              ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
+                              : 'Click to select a .csv file...'}
+                          </span>
+                        </div>
+                        {selectedFile && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedFile(null);
+                              setUploadStatus({ type: '', msg: '' });
+                            }}
+                            className="relative z-20 p-1 text-gray-400 hover:text-red-500"
+                            title="Clear file"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        )}
                       </div>
                     </div>
+
                     <button
+                      type="button"
                       onClick={triggerMigration}
                       disabled={uploadLoading || !selectedFile}
-                      className="bg-cyan-600 text-white px-10 py-4 rounded-2xl font-black text-xs uppercase tracking-[0.2em] shadow-xl shadow-cyan-600/20 hover:bg-cyan-700 transition-all disabled:opacity-50 flex items-center justify-center gap-3 min-w-[200px]"
+                      className="px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-sm rounded-xl shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shrink-0"
                     >
                       {uploadLoading ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                      RUN MIGRATION
+                      {uploadLoading ? 'Importing...' : 'Run Migration'}
                     </button>
                   </div>
                 </div>
-              ) : (
-                <div className="mt-12 p-10 bg-gray-50 rounded-[2.5rem] border-2 border-dashed border-gray-200 flex flex-col items-center text-center">
-                  <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center shadow-lg mb-6 ring-8 ring-white/50">
-                    <Upload className="w-8 h-8 text-cyan-600" />
-                  </div>
-                  <h4 className="text-lg font-black text-gray-900 uppercase tracking-tight mb-2">Import CSV or Excel</h4>
-                  <p className="text-gray-500 font-bold text-xs max-w-md mx-auto leading-relaxed">
-                    Select a category above to download our standard CSV migration template. Lumina automatically maps headings from QuickBooks and Xero.
-                  </p>
-                  <div className="flex gap-4 mt-8">
-                    <button className="px-6 py-3 bg-white border border-gray-200 rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-gray-100 transition-all shadow-sm">
-                      Download Template
-                    </button>
-                    <button className="px-6 py-3 bg-cyan-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-cyan-700 transition-all shadow-lg">
-                      See Instructions
-                    </button>
-                  </div>
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl border border-dashed border-gray-300 p-8 text-center">
+                <div className="w-12 h-12 mx-auto mb-3 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                  <FileText className="w-6 h-6" />
                 </div>
-              )}
-            </div>
+                <h4 className="text-sm font-bold text-gray-800">Select a category above to get started</h4>
+                <p className="text-xs text-gray-500 max-w-md mx-auto mt-1">
+                  Pick Products, Raw Materials, Customers, Suppliers, or Chart of Accounts to download its CSV template and upload your data.
+                </p>
+              </div>
+            )}
           </div>
         )}
         {currentView === 'settings-agent' && (
