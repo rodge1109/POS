@@ -133,3 +133,4 @@ This guide covers step-by-step instructions for day-to-day operations in the Lum
 3. Switch between 5 reports: **Stock Status**, **Movement**, **Valuation**, **ABC Analysis**, and **Turnover**.
 4. Click any column header (such as **STATUS**, **CURRENT STOCK**, or **SUGGESTED REORDER QTY**) to sort the table.
 5. Click **Print Report** to print.
+

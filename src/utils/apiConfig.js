@@ -1,6 +1,6 @@
 /**
  * Centralized API Base URL Configuration
- * Supports environment variable overrides with a safe automatic fallback.
+ * Supports environment variable overrides with a safe automatic fallback to relative '/api'.
  */
 
 const getApiBaseUrl = () => {
@@ -8,13 +8,6 @@ const getApiBaseUrl = () => {
   if (envUrl && envUrl.trim() !== '') {
     return envUrl.trim().replace(/\/+$/, '');
   }
-
-  // Safe automatic fallback
-  if (typeof window !== 'undefined' && window.location && window.location.origin) {
-    // If running on a non-standard port or hostname, default to relative '/api'
-    return `${window.location.origin}/api`;
-  }
-
   return '/api';
 };
 
