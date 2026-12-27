@@ -1523,6 +1523,11 @@ export default function App() {
     setCartItems([]);
   };
 
+  // Replace entire cart atomically (used for Hold/Recall)
+  const replaceCart = (items) => {
+    setCartItems(Array.isArray(items) ? items.map(i => ({ ...i })) : []);
+  };
+
   const addToCart = (item, selectedSize = null) => {
     // For items with sizes, we need size info
     if (item.sizes && !selectedSize) {
@@ -1547,25 +1552,26 @@ export default function App() {
       Array.isArray(mods) ? [...mods].map(m => m.id).sort((a, b) => a - b).join(',') : '';
 
     const itemModKey = modFingerprint(item.selectedModifiers);
+    const targetSize = item.selectedSize || (selectedSize?.name || null);
 
-    // Find existing item by id + size + exact same modifiers
-    const existingItem = cartItems.find(i =>
-      i.id === item.id &&
-      (i.selectedSize || null) === (item.selectedSize || (selectedSize?.name || null)) &&
-      modFingerprint(i.selectedModifiers) === itemModKey
-    );
+    setCartItems(prev => {
+      const existingItem = prev.find(i =>
+        i.id === item.id &&
+        (i.selectedSize || null) === targetSize &&
+        modFingerprint(i.selectedModifiers) === itemModKey
+      );
 
-    if (existingItem) {
-      setCartItems(cartItems.map(i =>
-        (i.id === item.id &&
-          (i.selectedSize || null) === (item.selectedSize || (selectedSize?.name || null)) &&
-          modFingerprint(i.selectedModifiers) === itemModKey)
-          ? { ...i, quantity: i.quantity + 1 }
-          : i
-      ));
-    } else {
-      setCartItems([...cartItems, { ...cartItem, quantity: 1 }]);
-    }
+      if (existingItem) {
+        return prev.map(i =>
+          (i.id === item.id &&
+            (i.selectedSize || null) === targetSize &&
+            modFingerprint(i.selectedModifiers) === itemModKey)
+            ? { ...i, quantity: i.quantity + 1 }
+            : i
+        );
+      }
+      return [...prev, { ...cartItem, quantity: 1 }];
+    });
 
     // Close modal if it was open
     setShowSizeModal(false);
@@ -1573,16 +1579,16 @@ export default function App() {
   };
 
   const removeFromCart = (id, selectedSize = null) => {
-    setCartItems(cartItems.filter(item =>
+    setCartItems(prev => prev.filter(item =>
       !(item.id === id && (!selectedSize || item.selectedSize === selectedSize))
     ));
   };
 
   const updateQuantity = (id, newQuantity, selectedSize = null) => {
-    if (newQuantity === 0) {
+    if (newQuantity <= 0) {
       removeFromCart(id, selectedSize);
     } else {
-      setCartItems(cartItems.map(item =>
+      setCartItems(prev => prev.map(item =>
         (item.id === id && (!selectedSize || item.selectedSize === selectedSize))
           ? { ...item, quantity: newQuantity }
           : item
@@ -1614,7 +1620,8 @@ export default function App() {
     setItemNotes,
     getTotalItems,
     getTotalPrice,
-    clearCart
+    clearCart,
+    replaceCart
   };
 
   return (
@@ -6778,7 +6785,7 @@ function POSPage({
   isOnline, setIsOnline, pendingOrderCount, setPendingOrderCount, isSyncing, syncOfflineOrders, forceOffline,
   setCurrentPage, triggerPrint, onOpenCashDrawer, isListening, toggleVoiceSearch
 }) {
-  const { cartItems, addToCart, removeFromCart, updateQuantity, setItemNotes, getTotalPrice, clearCart } = useCart();
+  const { cartItems, addToCart, removeFromCart, updateQuantity, setItemNotes, getTotalPrice, clearCart, replaceCart } = useCart();
   const [terminalMode, setTerminalMode] = useState(() => {
     try {
       return localStorage.getItem('pos_terminal_mode') === 'scanner' ? 'scanner' : 'standard';
@@ -8047,6 +8054,7 @@ function POSPage({
             updateQuantity={updateQuantity}
             removeFromCart={removeFromCart}
             clearCart={clearCart}
+            replaceCart={replaceCart}
             subtotal={getTotalPrice()}
             discountAmount={discountAmount}
             tax={tax}

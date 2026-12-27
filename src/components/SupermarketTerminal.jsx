@@ -27,6 +27,7 @@ export default function SupermarketTerminal({
   updateQuantity,
   removeFromCart,
   clearCart,
+  replaceCart,
   subtotal = 0,
   discountAmount = 0,
   tax = 0,
@@ -354,18 +355,19 @@ export default function SupermarketTerminal({
     if (cartItems.length > 0 && !window.confirm('Replace current cart with this held order?')) {
       return;
     }
-    clearCart();
     resetDiscount?.();
-    // Restore items one by one
-    held.items.forEach((item, idx) => {
-      const qty = Number(item.quantity) || 1;
-      setTimeout(() => {
-        addToCart(item, item.selectedSize || null);
+    if (typeof replaceCart === 'function') {
+      replaceCart(held.items);
+    } else {
+      clearCart();
+      held.items.forEach((item) => {
+        const qty = Number(item.quantity) || 1;
+        addToCart(item, item.selectedSize ? { name: item.selectedSize, id: item.size_id, price: item.price } : null);
         if (qty > 1) {
-          setTimeout(() => updateQuantity(item.id, qty, item.selectedSize || null), 20);
+          updateQuantity(item.id, qty, item.selectedSize || null);
         }
-      }, idx * 25);
-    });
+      });
+    }
     if (held.discountType) {
       setDiscountType(held.discountType);
       if (held.customDiscountPercent) setCustomDiscountPercent(held.customDiscountPercent);
