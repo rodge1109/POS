@@ -85,6 +85,9 @@ export default function SupermarketTerminal({
   const [priceCheckInput, setPriceCheckInput] = useState('');
   const [priceCheckItem, setPriceCheckItem] = useState(null);
 
+  const [sizePickerState, setSizePickerState] = useState(null); // { product, qty } | null
+  const [sizeCursor, setSizeCursor] = useState(0);
+
   const barcodeRef = useRef(null);
   const searchInputRef = useRef(null);
   const qtyInputRef = useRef(null);
@@ -105,10 +108,10 @@ export default function SupermarketTerminal({
 
   // Keep barcode input focused on mount and whenever all sub-modals close
   useEffect(() => {
-    if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal) {
+    if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal && !sizePickerState) {
       focusBarcode();
     }
-  }, [showSearchModal, showQtyModal, showDiscountModal, showHoldModal, showPriceCheckModal]);
+  }, [showSearchModal, showQtyModal, showDiscountModal, showHoldModal, showPriceCheckModal, sizePickerState]);
 
   // Keep selectedIndex within bounds
   useEffect(() => {
@@ -165,12 +168,43 @@ export default function SupermarketTerminal({
       .slice(0, 80);
   }, [activeProducts, searchQuery]);
 
+  // Confirm size selection from Supermarket Mode size picker
+  const handleSelectSize = (product, sizeObj, qty = 1) => {
+    const sizeName = sizeObj.name || sizeObj.size_name || 'Standard';
+    const sizePrice = Number(sizeObj.price ?? product.price ?? 0);
+    const { sizes: _sizes, ...itemBase } = product;
+    const cartEntry = {
+      ...itemBase,
+      price: sizePrice,
+      selectedSize: sizeName,
+      size_id: sizeObj.id || null,
+    };
+
+    const existingIdx = cartItems.findIndex(
+      (c) => String(c.id) === String(product.id) && (c.selectedSize || null) === sizeName
+    );
+    if (existingIdx >= 0) {
+      const existing = cartItems[existingIdx];
+      updateQuantity(existing.id, (existing.quantity || 1) + qty, existing.selectedSize);
+      setSelectedIndex(existingIdx);
+    } else {
+      addToCart(cartEntry, null);
+      if (qty > 1) {
+        setTimeout(() => updateQuantity(product.id, qty, sizeName), 20);
+      }
+      setSelectedIndex(cartItems.length);
+    }
+    setSizePickerState(null);
+    showToast(`Added ${product.name} (${sizeName}) × ${qty}`, 'ok');
+    focusBarcode();
+  };
+
   // Add item (optionally with multiplier qty)
   const addItemWithQty = (product, qty = 1) => {
     const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
-    if (hasSizes && openItemPicker) {
-      openItemPicker(product);
-      showToast(`Select size/option for ${product.name}`, 'ok');
+    if (hasSizes) {
+      setSizeCursor(0);
+      setSizePickerState({ product, qty });
       return;
     }
 
@@ -424,6 +458,7 @@ export default function SupermarketTerminal({
     setShowDiscountModal(false);
     setShowHoldModal(false);
     setShowPriceCheckModal(false);
+    setSizePickerState(null);
   };
 
   // Global keyboard shortcuts (Industry Standard F1-F10 + F12 alias)
@@ -493,7 +528,7 @@ export default function SupermarketTerminal({
         return;
       }
       if (e.key === 'Escape') {
-        if (showSearchModal || showQtyModal || showDiscountModal || showHoldModal || showPriceCheckModal) {
+        if (showSearchModal || showQtyModal || showDiscountModal || showHoldModal || showPriceCheckModal || sizePickerState) {
           e.preventDefault();
           closeAllModals();
           focusBarcode();
@@ -501,8 +536,37 @@ export default function SupermarketTerminal({
         return;
       }
 
+      // Keyboard selection inside Size Picker modal (1-9, ↑/↓, Enter)
+      if (sizePickerState) {
+        const sizes = sizePickerState.product.sizes || [];
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setSizeCursor((c) => Math.min(sizes.length - 1, c + 1));
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setSizeCursor((c) => Math.max(0, c - 1));
+          return;
+        }
+        if (e.key === 'Enter' && sizes[sizeCursor]) {
+          e.preventDefault();
+          handleSelectSize(sizePickerState.product, sizes[sizeCursor], sizePickerState.qty);
+          return;
+        }
+        if (/^[1-9]$/.test(e.key)) {
+          const idx = parseInt(e.key, 10) - 1;
+          if (sizes[idx]) {
+            e.preventDefault();
+            handleSelectSize(sizePickerState.product, sizes[idx], sizePickerState.qty);
+          }
+          return;
+        }
+        return;
+      }
+
       // Navigation inside main cart grid when no modal is open
-      if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal) {
+      if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal && !sizePickerState) {
         if (e.key === 'ArrowDown' && cartItems.length > 0) {
           e.preventDefault();
           setSelectedIndex((prev) => Math.min(cartItems.length - 1, prev + 1));
@@ -1265,6 +1329,63 @@ export default function SupermarketTerminal({
                   Scan an item to check its price and stock without adding it to the cart.
                 </p>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Size Variant Picker Modal (KDS Dark, keyboard 1-9 / ↑↓ + Enter) */}
+      {sizePickerState && (
+        <div className="fixed inset-0 z-[125] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#131C2B] rounded-xl shadow-2xl border border-cyan-500/70 w-full max-w-md overflow-hidden">
+            <div className="px-5 py-3 bg-cyan-600 text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-wide">Select Size / Variant</h3>
+                <p className="text-[11px] text-cyan-100 truncate">
+                  {sizePickerState.product.name}
+                  {sizePickerState.qty > 1 ? ` × ${sizePickerState.qty}` : ''}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setSizePickerState(null); focusBarcode(); }}
+                className="text-cyan-100 hover:text-white p-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-4 space-y-2">
+              {(sizePickerState.product.sizes || []).map((sz, i) => {
+                const label = sz.name || sz.size_name || `Option ${i + 1}`;
+                const active = i === sizeCursor;
+                return (
+                  <button
+                    key={sz.id || label || i}
+                    type="button"
+                    onMouseEnter={() => setSizeCursor(i)}
+                    onClick={() => handleSelectSize(sizePickerState.product, sz, sizePickerState.qty)}
+                    className={`w-full px-4 py-3 rounded-lg border flex items-center justify-between transition-colors ${
+                      active
+                        ? 'bg-cyan-500/25 border-cyan-400 text-white'
+                        : 'bg-[#162032] border-slate-700 text-slate-200 hover:border-cyan-500'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5 font-bold text-sm">
+                      <kbd className="px-1.5 py-0.5 rounded bg-[#0B1220] border border-cyan-500/50 font-mono text-xs text-cyan-300">
+                        {i + 1}
+                      </kbd>
+                      <span>{label}</span>
+                    </span>
+                    <span className="font-mono font-black text-base text-cyan-300">
+                      {formatMoney(sz.price)}
+                    </span>
+                  </button>
+                );
+              })}
+              <p className="text-[11px] text-slate-400 text-center pt-2">
+                Press <kbd className="px-1 py-0.5 bg-[#0B1220] border border-slate-700 rounded font-mono text-cyan-300">1-{Math.min(9, (sizePickerState.product.sizes || []).length)}</kbd> or <kbd className="px-1 py-0.5 bg-[#0B1220] border border-slate-700 rounded font-mono text-cyan-300">↑/↓ + Enter</kbd> · <kbd className="px-1 py-0.5 bg-[#0B1220] border border-slate-700 rounded font-mono text-cyan-300">Esc</kbd> to cancel
+              </p>
             </div>
           </div>
         </div>
