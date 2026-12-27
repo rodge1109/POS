@@ -3,6 +3,7 @@ import { ShoppingCart, Plus, Minus, Trash2, ChevronRight, ChevronDown, Check, Sh
 import { speak, phrases } from './utils/tts';
 import VoiceAnnouncementSettings from './components/VoiceAnnouncementSettings';
 import PosAiAssistant from './components/PosAiAssistant';
+import SupermarketTerminal from './components/SupermarketTerminal';
 
 
 // ─── Offline DB (IndexedDB) — loaded dynamically so a failure never crashes the app ───
@@ -881,6 +882,21 @@ export default function App() {
     };
     checkPreviousDevices();
   }, []);
+
+  const openCashDrawer = async () => {
+    if (!btCharacteristic) {
+      return { ok: false, message: 'No Bluetooth printer connected. Connect one in Settings → Printers to open the cash drawer.' };
+    }
+    try {
+      // Standard ESC/POS cash drawer kick pulse (Pin 2)
+      const kickCmd = new Uint8Array([0x1B, 0x70, 0x00, 0x19, 0xFA]);
+      await btCharacteristic.writeValue(kickCmd);
+      return { ok: true, message: 'Cash drawer kick pulse sent.' };
+    } catch (err) {
+      console.error('Cash drawer kick failed:', err);
+      return { ok: false, message: `Cash drawer error: ${err.message}` };
+    }
+  };
 
   const printViaBluetooth = async (order, config = sysConfig) => {
     if (!btCharacteristic) return false;
@@ -1778,6 +1794,7 @@ export default function App() {
                   forceOffline={forceOffline}
                   setCurrentPage={setCurrentPage}
                   triggerPrint={triggerPrint}
+                  onOpenCashDrawer={openCashDrawer}
                   onEndShift={openShiftEndModal}
                   onStartShift={openShiftStartModal}
                   isListening={isListening}
@@ -6759,9 +6776,20 @@ function POSPage({
   showTableView, setShowTableView,
   categories, taxRate, currencySymbol, formatMoney, lastOrderData, setLastOrderData, sysConfig, setPrintMode,
   isOnline, setIsOnline, pendingOrderCount, setPendingOrderCount, isSyncing, syncOfflineOrders, forceOffline,
-  setCurrentPage, triggerPrint, isListening, toggleVoiceSearch
+  setCurrentPage, triggerPrint, onOpenCashDrawer, isListening, toggleVoiceSearch
 }) {
   const { cartItems, addToCart, removeFromCart, updateQuantity, setItemNotes, getTotalPrice, clearCart } = useCart();
+  const [terminalMode, setTerminalMode] = useState(() => {
+    try {
+      return localStorage.getItem('pos_terminal_mode') === 'scanner' ? 'scanner' : 'standard';
+    } catch {
+      return 'standard';
+    }
+  });
+  const switchTerminalMode = (mode) => {
+    setTerminalMode(mode);
+    try { localStorage.setItem('pos_terminal_mode', mode); } catch { /* ignore */ }
+  };
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState('cash');
@@ -8010,6 +8038,37 @@ function POSPage({
   return (
     <>
       <div className="bg-white h-full flex flex-col overflow-hidden">
+        {terminalMode === 'scanner' ? (
+          <SupermarketTerminal
+            menuData={menuData}
+            cartItems={cartItems}
+            addToCart={addToCart}
+            openItemPicker={openItemPicker}
+            updateQuantity={updateQuantity}
+            removeFromCart={removeFromCart}
+            clearCart={clearCart}
+            subtotal={getTotalPrice()}
+            discountAmount={discountAmount}
+            tax={tax}
+            taxRate={taxRate}
+            total={total}
+            discountType={discountType}
+            setDiscountType={setDiscountType}
+            customDiscountPercent={customDiscountPercent}
+            setCustomDiscountPercent={setCustomDiscountPercent}
+            customDiscountAmount={customDiscountAmount}
+            setCustomDiscountAmount={setCustomDiscountAmount}
+            resetDiscount={resetDiscount}
+            formatMoney={formatMoney}
+            currentShift={currentShift}
+            onStartShift={onStartShift}
+            onOpenPayment={() => setShowPaymentModal(true)}
+            onOpenCashDrawer={onOpenCashDrawer}
+            startCameraScanner={startScanner}
+            onSwitchToStandard={() => switchTerminalMode('standard')}
+            isOnline={isOnline}
+          />
+        ) : (
         <div className="flex flex-row h-full overflow-hidden">
           {/* Left Panel - Menu Items */}
           <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden border-r border-gray-200">
@@ -8050,6 +8109,15 @@ function POSPage({
                 <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7h2M4 17h2m12 0h2m-2-10h2M7 4h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zm5 3.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
                 </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchTerminalMode('scanner')}
+                className="px-2.5 py-1.5 md:px-3 md:py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-md transition-colors text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+                title="Switch to Supermarket / Scanner Grid-List UI (F1-F9 shortcuts)"
+              >
+                <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="hidden sm:inline">Scanner UI</span>
               </button>
               <button
                 type="button"
@@ -8666,6 +8734,7 @@ function POSPage({
             )}
           </div>
         </div>
+        )}
 
         {showPaymentModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm md:p-6 lg:p-10 font-dashboard">
