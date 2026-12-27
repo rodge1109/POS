@@ -2778,7 +2778,7 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
 
 
   return (
-    <aside className="hidden md:flex fixed top-14 md:top-16 left-0 bottom-0 w-[50px] hover:w-64 bg-white/95 backdrop-blur-md border-r border-gray-100 z-[60] flex-col transition-all duration-300 group overflow-hidden">
+    <aside className="hidden md:flex fixed top-14 md:top-16 left-0 bottom-0 w-[50px] hover:w-64 bg-[#111827] border-r border-slate-800 z-[60] flex-col transition-all duration-300 group overflow-hidden shadow-xl">
       <div className="flex-1 px-1.5 group-hover:px-4 space-y-2 overflow-y-auto pt-6 scrollbar-hide">
         {navItems.map((item) => {
           // Permission logic:
@@ -2802,8 +2802,8 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
               <button
                 onClick={() => item.sub ? toggleMenu(item.id) : setCurrentPage(item.id)}
                 className={`w-full flex items-center justify-center group-hover:justify-start gap-4 h-10 group-hover:h-12 rounded-xl transition-all ${isActive
-                  ? 'bg-cyan-600 text-white shadow-lg'
-                  : 'text-gray-500 hover:bg-cyan-50 hover:text-cyan-600'
+                  ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-950/60 border border-cyan-400/40'
+                  : 'text-slate-400 hover:bg-[#162032] hover:text-cyan-300'
                   }`}
               >
                 <item.icon className="w-5 h-5 shrink-0 ml-0 group-hover:ml-1" />
@@ -2822,7 +2822,7 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
                     <button
                       key={s.id}
                       onClick={() => setCurrentPage(s.id)}
-                      className={`block w-full text-left px-3 py-1.5 text-[10px] font-bold rounded-lg transition-all ${currentPage === s.id ? 'text-cyan-600 bg-cyan-50' : 'text-gray-400 hover:text-cyan-600 hover:bg-gray-50'}`}
+                      className={`block w-full text-left px-3 py-1.5 text-[10px] font-bold rounded-lg transition-all ${currentPage === s.id ? 'text-cyan-300 bg-cyan-500/20' : 'text-slate-400 hover:text-cyan-300 hover:bg-[#162032]'}`}
                     >
                       • {s.label}
                     </button>
@@ -2834,14 +2834,14 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
         })}
       </div>
 
-      <div className="p-1 group-hover:p-4 mt-auto border-t border-gray-50 bg-gray-50/50">
+      <div className="p-1 group-hover:p-4 mt-auto border-t border-slate-800 bg-[#0F172A]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 group-hover:w-10 group-hover:h-10 rounded-xl bg-cyan-600 flex flex-shrink-0 items-center justify-center text-white font-black text-xs shadow-inner">
+          <div className="w-8 h-8 group-hover:w-10 group-hover:h-10 rounded-xl bg-cyan-600 border border-cyan-400/40 flex flex-shrink-0 items-center justify-center text-white font-black text-xs shadow-inner">
             {employee ? employee.name[0] : '?'}
           </div>
           <div className="hidden group-hover:block overflow-hidden transition-all duration-300">
-            <p className="font-bold text-gray-900 text-xs truncate max-w-[140px]">{employee ? employee.name : 'Guest User'}</p>
-            <p className="font-black text-[9px] text-cyan-600 uppercase tracking-widest leading-none mt-1">LUMINA PRO</p>
+            <p className="font-bold text-white text-xs truncate max-w-[140px]">{employee ? employee.name : 'Guest User'}</p>
+            <p className="font-black text-[9px] text-cyan-400 uppercase tracking-widest leading-none mt-1">LUMINA PRO</p>
           </div>
         </div>
       </div>
