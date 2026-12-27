@@ -940,7 +940,7 @@ export default function SupermarketTerminal({
       {/* F1: Text-Only Product Search Grid Modal (KDS Dark) */}
       {showSearchModal && (
         <div className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#131C2B] rounded-xl shadow-2xl border border-cyan-500/60 w-full max-w-3xl max-h-[82vh] flex flex-col overflow-hidden">
+          <div className="bg-[#131C2B] rounded-xl shadow-2xl border border-cyan-500/60 w-full max-w-3xl h-[80vh] flex flex-col overflow-hidden">
             <div className="px-5 py-3 bg-cyan-600 text-white flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
                 <kbd className="px-2 py-0.5 bg-cyan-800 text-white rounded text-xs font-mono font-bold">F1</kbd>
