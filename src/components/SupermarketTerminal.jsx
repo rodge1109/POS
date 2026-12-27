@@ -683,7 +683,7 @@ export default function SupermarketTerminal({
                         }}
                         className={`cursor-pointer transition-colors ${
                           isSelected
-                            ? 'bg-cyan-500/20 ring-1 ring-inset ring-cyan-400'
+                            ? 'bg-cyan-500/20'
                             : idx % 2 === 1
                             ? 'bg-[#162032] hover:bg-[#1B2840]'
                             : 'bg-[#131C2B] hover:bg-[#1B2840]'
@@ -704,9 +704,6 @@ export default function SupermarketTerminal({
                               </span>
                             )}
                           </div>
-                          {item.category && (
-                            <span className="text-[11px] text-slate-400">{item.category}</span>
-                          )}
                         </td>
                         <td className="px-3 py-2.5 text-right font-mono text-slate-200">
                           {formatMoney(unitPrice)}
