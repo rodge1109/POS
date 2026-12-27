@@ -8064,6 +8064,13 @@ function POSPage({
             onStartShift={onStartShift}
             onOpenPayment={() => setShowPaymentModal(true)}
             onOpenCashDrawer={onOpenCashDrawer}
+            lastOrderData={lastOrderData}
+            onReprintLastReceipt={() => {
+              if (!lastOrderData) return { ok: false, message: 'No recent order to reprint yet.' };
+              setPrintMode('receipt');
+              triggerPrint(lastOrderData);
+              return { ok: true, message: `Reprinting receipt #${lastOrderData.orderNumber || ''}...` };
+            }}
             startCameraScanner={startScanner}
             onSwitchToStandard={() => switchTerminalMode('standard')}
             isOnline={isOnline}

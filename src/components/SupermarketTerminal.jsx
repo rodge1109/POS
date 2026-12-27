@@ -14,6 +14,9 @@ import {
   AlertTriangle,
   Plus,
   Minus,
+  PauseCircle,
+  Tag,
+  Printer,
 } from 'lucide-react';
 
 export default function SupermarketTerminal({
@@ -41,6 +44,8 @@ export default function SupermarketTerminal({
   onStartShift,
   onOpenPayment,
   onOpenCashDrawer,
+  lastOrderData,
+  onReprintLastReceipt,
   startCameraScanner,
   onSwitchToStandard,
   isOnline,
@@ -48,6 +53,21 @@ export default function SupermarketTerminal({
   const [scanInput, setScanInput] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [toast, setToast] = useState(null); // { type: 'ok' | 'warn' | 'err', text: string }
+
+  // Held / Parked orders (persisted in localStorage)
+  const [heldOrders, setHeldOrders] = useState(() => {
+    try {
+      const raw = localStorage.getItem('pos_held_orders');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const saveHeldOrders = (next) => {
+    setHeldOrders(next);
+    try { localStorage.setItem('pos_held_orders', JSON.stringify(next)); } catch { /* ignore */ }
+  };
 
   // Modals
   const [showSearchModal, setShowSearchModal] = useState(false);
@@ -58,10 +78,15 @@ export default function SupermarketTerminal({
   const [qtyValue, setQtyValue] = useState('1');
 
   const [showDiscountModal, setShowDiscountModal] = useState(false);
+  const [showHoldModal, setShowHoldModal] = useState(false);
+  const [showPriceCheckModal, setShowPriceCheckModal] = useState(false);
+  const [priceCheckInput, setPriceCheckInput] = useState('');
+  const [priceCheckItem, setPriceCheckItem] = useState(null);
 
   const barcodeRef = useRef(null);
   const searchInputRef = useRef(null);
   const qtyInputRef = useRef(null);
+  const priceCheckInputRef = useRef(null);
   const toastTimerRef = useRef(null);
 
   const showToast = (text, type = 'ok') => {
@@ -78,10 +103,10 @@ export default function SupermarketTerminal({
 
   // Keep barcode input focused on mount and whenever all sub-modals close
   useEffect(() => {
-    if (!showSearchModal && !showQtyModal && !showDiscountModal) {
+    if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal) {
       focusBarcode();
     }
-  }, [showSearchModal, showQtyModal, showDiscountModal]);
+  }, [showSearchModal, showQtyModal, showDiscountModal, showHoldModal, showPriceCheckModal]);
 
   // Keep selectedIndex within bounds
   useEffect(() => {
@@ -108,6 +133,15 @@ export default function SupermarketTerminal({
       }, 30);
     }
   }, [showQtyModal]);
+
+  useEffect(() => {
+    if (showPriceCheckModal) {
+      setTimeout(() => {
+        priceCheckInputRef.current?.focus();
+        priceCheckInputRef.current?.select();
+      }, 30);
+    }
+  }, [showPriceCheckModal]);
 
   // Filtered products for F1 text-only search grid
   const activeProducts = useMemo(
@@ -293,36 +327,136 @@ export default function SupermarketTerminal({
     onOpenPayment();
   };
 
-  // Global keyboard shortcuts for Supermarket / Scanner Mode
+  const handleHoldCurrentOrder = () => {
+    if (cartItems.length === 0) {
+      showToast('No items to hold.', 'warn');
+      return;
+    }
+    const entry = {
+      id: Date.now(),
+      heldAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      items: cartItems.map((i) => ({ ...i })),
+      total,
+      itemCount: cartItems.reduce((s, i) => s + (Number(i.quantity) || 1), 0),
+      discountType,
+      customDiscountPercent,
+      customDiscountAmount,
+    };
+    saveHeldOrders([entry, ...heldOrders]);
+    clearCart();
+    resetDiscount?.();
+    setShowHoldModal(false);
+    showToast(`Order parked (${entry.itemCount} items). Press F5 anytime to recall.`, 'ok');
+    focusBarcode();
+  };
+
+  const handleRecallOrder = (held) => {
+    if (cartItems.length > 0 && !window.confirm('Replace current cart with this held order?')) {
+      return;
+    }
+    clearCart();
+    resetDiscount?.();
+    // Restore items one by one
+    held.items.forEach((item, idx) => {
+      const qty = Number(item.quantity) || 1;
+      setTimeout(() => {
+        addToCart(item, item.selectedSize || null);
+        if (qty > 1) {
+          setTimeout(() => updateQuantity(item.id, qty, item.selectedSize || null), 20);
+        }
+      }, idx * 25);
+    });
+    if (held.discountType) {
+      setDiscountType(held.discountType);
+      if (held.customDiscountPercent) setCustomDiscountPercent(held.customDiscountPercent);
+      if (held.customDiscountAmount) setCustomDiscountAmount(held.customDiscountAmount);
+    }
+    saveHeldOrders(heldOrders.filter((h) => h.id !== held.id));
+    setShowHoldModal(false);
+    showToast(`Recalled held order (${held.itemCount} items).`, 'ok');
+    focusBarcode();
+  };
+
+  const handleDeleteHeldOrder = (id) => {
+    saveHeldOrders(heldOrders.filter((h) => h.id !== id));
+  };
+
+  const handlePriceCheckSubmit = (e) => {
+    e.preventDefault();
+    const q = priceCheckInput.trim().toLowerCase();
+    if (!q) return;
+    const match =
+      activeProducts.find(
+        (p) =>
+          (p.barcode && String(p.barcode).trim().toLowerCase() === q) ||
+          (p.sku && String(p.sku).trim().toLowerCase() === q)
+      ) ||
+      activeProducts.find((p) => p.name && p.name.toLowerCase().includes(q));
+    if (match) {
+      setPriceCheckItem(match);
+    } else {
+      setPriceCheckItem({ notFound: true, query: priceCheckInput.trim() });
+    }
+    setPriceCheckInput('');
+    setTimeout(() => priceCheckInputRef.current?.focus(), 30);
+  };
+
+  const handleReprint = () => {
+    if (!onReprintLastReceipt) {
+      showToast('Reprint is not configured.', 'warn');
+      return;
+    }
+    const res = onReprintLastReceipt();
+    if (res?.ok) {
+      showToast(res.message || 'Reprinting last receipt...', 'ok');
+    } else {
+      showToast(res?.message || 'No recent receipt available to reprint.', 'warn');
+    }
+    focusBarcode();
+  };
+
+  const closeAllModals = () => {
+    setShowSearchModal(false);
+    setShowQtyModal(false);
+    setShowDiscountModal(false);
+    setShowHoldModal(false);
+    setShowPriceCheckModal(false);
+  };
+
+  // Global keyboard shortcuts (Industry Standard F1-F10 + F12 alias)
   useEffect(() => {
     const onKeyDown = (e) => {
-      // Function keys F1-F12 always intercepted in Scanner Mode
       if (e.key === 'F1') {
         e.preventDefault();
-        setShowQtyModal(false);
-        setShowDiscountModal(false);
+        closeAllModals();
         setShowSearchModal(true);
         return;
       }
       if (e.key === 'F2') {
         e.preventDefault();
-        setShowSearchModal(false);
-        setShowDiscountModal(false);
+        closeAllModals();
         openEditQtyForSelected();
         return;
       }
       if (e.key === 'F3') {
         e.preventDefault();
-        if (!showSearchModal && !showQtyModal && !showDiscountModal) {
+        if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal) {
           handleVoidSelected();
         }
         return;
       }
       if (e.key === 'F4') {
         e.preventDefault();
-        setShowSearchModal(false);
-        setShowQtyModal(false);
-        setShowDiscountModal((v) => !v);
+        const next = !showDiscountModal;
+        closeAllModals();
+        setShowDiscountModal(next);
+        return;
+      }
+      if (e.key === 'F5') {
+        e.preventDefault();
+        const next = !showHoldModal;
+        closeAllModals();
+        setShowHoldModal(next);
         return;
       }
       if (e.key === 'F6') {
@@ -330,32 +464,42 @@ export default function SupermarketTerminal({
         handleOpenDrawer();
         return;
       }
+      if (e.key === 'F7') {
+        e.preventDefault();
+        const next = !showPriceCheckModal;
+        closeAllModals();
+        setPriceCheckItem(null);
+        setPriceCheckInput('');
+        setShowPriceCheckModal(next);
+        return;
+      }
       if (e.key === 'F8') {
         e.preventDefault();
         handleClearOrder();
         return;
       }
-      if (e.key === 'F9' || e.key === 'F12') {
+      if (e.key === 'F9') {
         e.preventDefault();
-        setShowSearchModal(false);
-        setShowQtyModal(false);
-        setShowDiscountModal(false);
+        handleReprint();
+        return;
+      }
+      if (e.key === 'F10' || e.key === 'F12') {
+        e.preventDefault();
+        closeAllModals();
         handleCharge();
         return;
       }
       if (e.key === 'Escape') {
-        if (showSearchModal || showQtyModal || showDiscountModal) {
+        if (showSearchModal || showQtyModal || showDiscountModal || showHoldModal || showPriceCheckModal) {
           e.preventDefault();
-          setShowSearchModal(false);
-          setShowQtyModal(false);
-          setShowDiscountModal(false);
+          closeAllModals();
           focusBarcode();
         }
         return;
       }
 
       // Navigation inside main cart grid when no modal is open
-      if (!showSearchModal && !showQtyModal && !showDiscountModal) {
+      if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal) {
         if (e.key === 'ArrowDown' && cartItems.length > 0) {
           e.preventDefault();
           setSelectedIndex((prev) => Math.min(cartItems.length - 1, prev + 1));
@@ -381,13 +525,16 @@ export default function SupermarketTerminal({
   const totalUnits = cartItems.reduce((sum, i) => sum + (Number(i.quantity) || 0), 0);
 
   const shortcuts = [
-    { key: 'F1', label: 'Search Product', icon: Search, onClick: () => setShowSearchModal(true), accent: 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100' },
-    { key: 'F2', label: 'Edit Qty', icon: Edit3, onClick: openEditQtyForSelected, accent: 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100' },
-    { key: 'F3', label: 'Void Item', icon: Trash2, onClick: handleVoidSelected, accent: 'bg-white text-red-700 border-red-200 hover:bg-red-50' },
-    { key: 'F4', label: 'Discount', icon: Percent, onClick: () => setShowDiscountModal(true), accent: 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50' },
-    { key: 'F6', label: 'Open Drawer', icon: Inbox, onClick: handleOpenDrawer, accent: 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50' },
-    { key: 'F8', label: 'Clear Order', icon: X, onClick: handleClearOrder, accent: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100' },
-    { key: 'F9', label: 'Charge / Pay', icon: CreditCard, onClick: handleCharge, accent: 'bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700' },
+    { key: 'F1', label: 'Search', icon: Search, onClick: () => { closeAllModals(); setShowSearchModal(true); }, accent: 'bg-cyan-50 text-cyan-800 border-cyan-200 hover:bg-cyan-100' },
+    { key: 'F2', label: 'Edit Qty', icon: Edit3, onClick: () => { closeAllModals(); openEditQtyForSelected(); }, accent: 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100' },
+    { key: 'F3', label: 'Void Line', icon: Trash2, onClick: handleVoidSelected, accent: 'bg-white text-red-700 border-red-200 hover:bg-red-50' },
+    { key: 'F4', label: 'Discount', icon: Percent, onClick: () => { closeAllModals(); setShowDiscountModal(true); }, accent: 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50' },
+    { key: 'F5', label: heldOrders.length > 0 ? `Hold (${heldOrders.length})` : 'Hold/Recall', icon: PauseCircle, onClick: () => { closeAllModals(); setShowHoldModal(true); }, accent: heldOrders.length > 0 ? 'bg-amber-100 text-amber-900 border-amber-300 hover:bg-amber-200' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-100' },
+    { key: 'F6', label: 'Drawer', icon: Inbox, onClick: handleOpenDrawer, accent: 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50' },
+    { key: 'F7', label: 'Price Check', icon: Tag, onClick: () => { closeAllModals(); setPriceCheckItem(null); setPriceCheckInput(''); setShowPriceCheckModal(true); }, accent: 'bg-white text-purple-800 border-purple-200 hover:bg-purple-50' },
+    { key: 'F8', label: 'Clear All', icon: X, onClick: handleClearOrder, accent: 'bg-white text-gray-700 border-gray-300 hover:bg-gray-100' },
+    { key: 'F9', label: 'Reprint', icon: Printer, onClick: handleReprint, accent: 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100' },
+    { key: 'F10', label: 'Pay / Charge', icon: CreditCard, onClick: handleCharge, accent: 'bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700' },
   ];
 
   return (
@@ -678,14 +825,14 @@ export default function SupermarketTerminal({
             >
               <CreditCard className="w-5 h-5" />
               <span>CHARGE {formatMoney(total)}</span>
-              <kbd className="ml-1 px-1.5 py-0.5 text-[11px] bg-emerald-700 rounded font-mono">F9</kbd>
+              <kbd className="ml-1 px-1.5 py-0.5 text-[11px] bg-emerald-700 rounded font-mono">F10</kbd>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Bottom Function Key Shortcut Bar */}
-      <div className="bg-gray-200 border-t border-gray-300 px-2 py-2 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 shrink-0">
+      {/* Bottom Function Key Shortcut Bar (F1-F10) */}
+      <div className="bg-gray-200 border-t border-gray-300 px-2 py-2 grid grid-cols-2 sm:grid-cols-5 lg:grid-cols-10 gap-1.5 shrink-0">
         {shortcuts.map((sc) => {
           const Icon = sc.icon;
           return (
@@ -693,12 +840,12 @@ export default function SupermarketTerminal({
               key={sc.key}
               type="button"
               onClick={sc.onClick}
-              className={`px-2.5 py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm ${sc.accent}`}
+              className={`px-2 py-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1 transition-colors shadow-sm ${sc.accent}`}
             >
-              <kbd className="px-1.5 py-0.5 rounded bg-black/10 font-mono text-[10px] font-black">
+              <kbd className="px-1 py-0.5 rounded bg-black/10 font-mono text-[10px] font-black shrink-0">
                 {sc.key}
               </kbd>
-              <Icon className="w-3.5 h-3.5 shrink-0 hidden sm:inline" />
+              <Icon className="w-3.5 h-3.5 shrink-0 hidden xl:inline" />
               <span className="truncate">{sc.label}</span>
             </button>
           );
@@ -946,6 +1093,152 @@ export default function SupermarketTerminal({
             >
               Done (Esc)
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* F5: Hold / Recall Order Modal */}
+      {showHoldModal && (
+        <div className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <kbd className="px-2 py-0.5 bg-amber-500 text-white rounded text-xs font-mono font-bold">F5</kbd>
+                <h3 className="text-base font-bold text-gray-900">Hold / Recall Order</h3>
+              </div>
+              <button type="button" onClick={() => setShowHoldModal(false)} className="text-gray-400 hover:text-gray-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 overflow-auto">
+              <button
+                type="button"
+                onClick={handleHoldCurrentOrder}
+                disabled={cartItems.length === 0}
+                className="w-full py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <PauseCircle className="w-4 h-4" />
+                Hold Current Order ({cartItems.length} lines · {formatMoney(total)})
+              </button>
+
+              <div>
+                <p className="text-xs font-bold uppercase text-gray-500 mb-2">
+                  Parked Orders ({heldOrders.length})
+                </p>
+                {heldOrders.length === 0 ? (
+                  <div className="py-8 text-center text-xs text-gray-400 border border-dashed border-gray-200 rounded-xl">
+                    No held orders right now.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {heldOrders.map((h) => (
+                      <div key={h.id} className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-gray-900">
+                            {h.itemCount} item(s) · <span className="font-mono text-cyan-700">{formatMoney(h.total)}</span>
+                          </p>
+                          <p className="text-[11px] text-gray-500 truncate">
+                            Held at {h.heldAt} — {h.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleRecallOrder(h)}
+                            className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-lg"
+                          >
+                            Recall
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteHeldOrder(h.id)}
+                            className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50"
+                            title="Discard held order"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* F7: Price Check Modal */}
+      {showPriceCheckModal && (
+        <div className="fixed inset-0 z-[120] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <kbd className="px-2 py-0.5 bg-purple-600 text-white rounded text-xs font-mono font-bold">F7</kbd>
+                <h3 className="text-base font-bold text-gray-900">Price Check</h3>
+              </div>
+              <button type="button" onClick={() => setShowPriceCheckModal(false)} className="text-gray-400 hover:text-gray-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePriceCheckSubmit} className="flex gap-2">
+              <input
+                ref={priceCheckInputRef}
+                type="text"
+                value={priceCheckInput}
+                onChange={(e) => setPriceCheckInput(e.target.value)}
+                placeholder="Scan barcode or type item name + Enter..."
+                className="flex-1 px-3.5 py-2.5 bg-gray-50 border-2 border-purple-400 rounded-xl text-sm font-mono focus:bg-white focus:outline-none"
+              />
+              <button type="submit" className="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl">
+                Check
+              </button>
+            </form>
+
+            {priceCheckItem ? (
+              priceCheckItem.notFound ? (
+                <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-center text-sm font-semibold text-red-700">
+                  Item not found: "{priceCheckItem.query}"
+                </div>
+              ) : (
+                <div className="p-5 bg-slate-900 text-white rounded-2xl space-y-2">
+                  <p className="text-xs text-slate-400 font-mono">{priceCheckItem.barcode || priceCheckItem.sku || 'No barcode'} · {priceCheckItem.category || 'General'}</p>
+                  <p className="text-lg font-bold">{priceCheckItem.name}</p>
+                  {Array.isArray(priceCheckItem.sizes) && priceCheckItem.sizes.length > 0 ? (
+                    <div className="space-y-1 pt-1">
+                      {priceCheckItem.sizes.map((s) => (
+                        <div key={s.name || s.size_name} className="flex justify-between text-sm">
+                          <span className="text-slate-300">{s.name || s.size_name}</span>
+                          <span className="font-mono font-bold text-emerald-400">{formatMoney(s.price)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-3xl font-black font-mono text-emerald-400">{formatMoney(priceCheckItem.price)}</p>
+                  )}
+                  <p className="text-xs text-slate-400 pt-1">
+                    Stock: <span className="font-bold text-white">{(priceCheckItem.ingredient_count || 0) > 0 ? 'Composite / Recipe' : Number(priceCheckItem.stock_quantity ?? 0)}</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addItemWithQty(priceCheckItem, 1);
+                      setShowPriceCheckModal(false);
+                      focusBarcode();
+                    }}
+                    className="mt-2 w-full py-2 bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold rounded-xl"
+                  >
+                    + Add to Current Order
+                  </button>
+                </div>
+              )
+            ) : (
+              <p className="text-xs text-gray-400 text-center py-4">
+                Scan an item to check its price and stock without adding it to the cart.
+              </p>
+            )}
           </div>
         </div>
       )}
