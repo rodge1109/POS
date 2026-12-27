@@ -43,6 +43,7 @@ export default function SupermarketTerminal({
   formatMoney,
   currentShift,
   onStartShift,
+  onEndShift,
   onOpenPayment,
   onOpenCashDrawer,
   lastOrderData,
@@ -547,7 +548,7 @@ export default function SupermarketTerminal({
           <span className="text-sm font-black tracking-wider text-white">POS</span>
           <span className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-400">
             <span className="w-2 h-2 rounded-full bg-cyan-400" />
-            SCANNER
+            SUPERMARKET MODE
           </span>
         </div>
 
@@ -580,15 +581,24 @@ export default function SupermarketTerminal({
           </button>
         </form>
 
-        {/* Right Controls: Shift + Online + Mode Toggle */}
+        {/* Right Controls: Start/End Shift + Online + Mode Toggle */}
         <div className="flex items-center gap-2">
           {!currentShift && onStartShift && (
             <button
               type="button"
               onClick={onStartShift}
-              className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-lg transition-colors"
+              className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black rounded-lg transition-colors whitespace-nowrap"
             >
-              START SHIFT
+              Start Shift
+            </button>
+          )}
+          {currentShift && onEndShift && (
+            <button
+              type="button"
+              onClick={onEndShift}
+              className="px-3 py-2 bg-red-600/90 hover:bg-red-500 text-white border border-red-400/50 text-xs font-black rounded-lg transition-colors whitespace-nowrap"
+            >
+              End Shift
             </button>
           )}
           <span

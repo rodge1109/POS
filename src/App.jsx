@@ -8070,6 +8070,7 @@ function POSPage({
             formatMoney={formatMoney}
             currentShift={currentShift}
             onStartShift={onStartShift}
+            onEndShift={onEndShift}
             onOpenPayment={() => setShowPaymentModal(true)}
             onOpenCashDrawer={onOpenCashDrawer}
             lastOrderData={lastOrderData}
@@ -8129,10 +8130,10 @@ function POSPage({
                 type="button"
                 onClick={() => switchTerminalMode('scanner')}
                 className="px-2.5 py-1.5 md:px-3 md:py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-md transition-colors text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
-                title="Switch to Supermarket / Scanner Grid-List UI (F1-F9 shortcuts)"
+                title="Switch to Supermarket Mode (Grid-List + F1-F10 shortcuts)"
               >
                 <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="hidden sm:inline">Scanner UI</span>
+                <span className="hidden sm:inline">Supermarket Mode</span>
               </button>
               <button
                 type="button"
