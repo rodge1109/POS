@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import { Line, Bar, Doughnut } from 'react-chartjs-2';
 import { LayoutGrid, Package, TrendingUp, AlertTriangle, RefreshCw } from 'lucide-react';
 
@@ -24,6 +24,53 @@ export default function SupermarketDashboard({
   onSwitchToStandard,
 }) {
   const symbol = currency === 'PHP' ? '₱' : '$';
+  const [hoveredCatIdx, setHoveredCatIdx] = useState(null);
+
+  const modernCategoryChart = useMemo(() => {
+    const labels = revenueByCategory?.labels || [];
+    const values = revenueByCategory?.datasets?.[0]?.data || [];
+    const pairs = labels
+      .map((label, i) => ({ label: String(label || 'Uncategorized'), value: Number(values[i]) || 0 }))
+      .filter((p) => p.value > 0)
+      .sort((a, b) => b.value - a.value);
+
+    const totalRev = pairs.reduce((s, p) => s + p.value, 0);
+    if (pairs.length === 0 || totalRev <= 0) return null;
+
+    const MAX_SLICES = 5;
+    const top = pairs.slice(0, MAX_SLICES);
+    const rest = pairs.slice(MAX_SLICES);
+    if (rest.length > 0) {
+      const othersVal = rest.reduce((s, p) => s + p.value, 0);
+      top.push({ label: `Others (${rest.length})`, value: othersVal });
+    }
+
+    const palette = ['#06B6D4', '#6366F1', '#10B981', '#F59E0B', '#F43F5E', '#64748B'];
+    const items = top.map((item, idx) => ({
+      ...item,
+      color: palette[idx % palette.length],
+      pct: totalRev > 0 ? (item.value / totalRev) * 100 : 0,
+    }));
+
+    return {
+      totalRev,
+      totalCategories: pairs.length,
+      items,
+      chartData: {
+        labels: items.map((i) => i.label),
+        datasets: [
+          {
+            data: items.map((i) => i.value),
+            backgroundColor: items.map((i) => i.color),
+            borderColor: '#131C2B',
+            borderWidth: 3,
+            borderRadius: 6,
+            hoverOffset: 6,
+          },
+        ],
+      },
+    };
+  }, [revenueByCategory]);
 
   const darkAxisOptions = {
     grid: { color: 'rgba(148, 163, 184, 0.12)' },
@@ -420,29 +467,122 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg flex flex-col">
+            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
               <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
                 🎯 Revenue by Category
               </span>
+              {modernCategoryChart && (
+                <span className="text-[11px] text-slate-400 font-semibold">
+                  Top {Math.min(5, modernCategoryChart.totalCategories)} of {modernCategoryChart.totalCategories}
+                </span>
+              )}
             </div>
-            <div className="p-5">
-              {revenueByCategory && (
-                <Doughnut
-                  data={revenueByCategory}
-                  options={{
-                    responsive: true,
-                    plugins: {
-                      legend: { position: 'bottom', labels: { color: '#CBD5E1', padding: 12, usePointStyle: true, font: { size: 11 } } },
-                      tooltip: {
-                        backgroundColor: '#0B1220',
-                        borderColor: '#06B6D4',
-                        borderWidth: 1,
-                        callbacks: { label: (ctx) => `${ctx.label}: ${symbol}${ctx.parsed.toLocaleString()}` },
-                      },
-                    },
-                  }}
-                />
+            <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+              {!modernCategoryChart ? (
+                <div className="py-12 text-center text-xs text-slate-500">No category revenue for this period.</div>
+              ) : (
+                <>
+                  {/* Thin Modern Ring with Center KPI */}
+                  <div className="relative h-48 w-48 mx-auto">
+                    <Doughnut
+                      data={modernCategoryChart.chartData}
+                      options={{
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '74%',
+                        onHover: (_event, elements) => {
+                          setHoveredCatIdx(elements && elements.length > 0 ? elements[0].index : null);
+                        },
+                        plugins: {
+                          legend: { display: false },
+                          tooltip: {
+                            backgroundColor: '#0B1220',
+                            borderColor: '#06B6D4',
+                            borderWidth: 1,
+                            padding: 10,
+                            callbacks: {
+                              label: (ctx) => {
+                                const val = Number(ctx.parsed) || 0;
+                                const pct = ((val / modernCategoryChart.totalRev) * 100).toFixed(1);
+                                return ` ${symbol}${val.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (${pct}%)`;
+                              },
+                            },
+                          },
+                        },
+                      }}
+                    />
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-3">
+                      {hoveredCatIdx !== null && modernCategoryChart.items[hoveredCatIdx] ? (
+                        <>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-cyan-300 truncate max-w-[115px]">
+                            {modernCategoryChart.items[hoveredCatIdx].label}
+                          </span>
+                          <span className="text-lg font-black font-mono text-white leading-tight mt-0.5">
+                            {formatCurrency(modernCategoryChart.items[hoveredCatIdx].value)}
+                          </span>
+                          <span className="text-[11px] font-mono font-bold text-slate-400">
+                            {modernCategoryChart.items[hoveredCatIdx].pct.toFixed(1)}%
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                            Total Sales
+                          </span>
+                          <span className="text-lg font-black font-mono text-white leading-tight mt-0.5">
+                            {formatCurrency(modernCategoryChart.totalRev)}
+                          </span>
+                          <span className="text-[10px] text-cyan-400 font-semibold mt-0.5">
+                            {modernCategoryChart.totalCategories} categories
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Modern Ranked Breakdown Bars */}
+                  <div className="space-y-2">
+                    {modernCategoryChart.items.map((item, idx) => {
+                      const isActive = hoveredCatIdx === idx;
+                      return (
+                        <div
+                          key={item.label}
+                          onMouseEnter={() => setHoveredCatIdx(idx)}
+                          onMouseLeave={() => setHoveredCatIdx(null)}
+                          className={`px-2.5 py-1.5 rounded-lg transition-colors cursor-default ${
+                            isActive ? 'bg-[#1B2840]' : 'hover:bg-[#162032]'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between text-xs gap-2 mb-1">
+                            <span className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="w-2.5 h-2.5 rounded-full shrink-0"
+                                style={{ backgroundColor: item.color }}
+                              />
+                              <span className="font-semibold text-slate-200 truncate">{item.label}</span>
+                            </span>
+                            <span className="flex items-center gap-2 shrink-0 font-mono">
+                              <span className="font-bold text-white">{formatCurrency(item.value)}</span>
+                              <span className="text-[11px] text-slate-400 w-10 text-right">
+                                {item.pct.toFixed(1)}%
+                              </span>
+                            </span>
+                          </div>
+                          <div className="w-full h-1.5 bg-[#0B1220] rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full transition-all duration-300"
+                              style={{
+                                width: `${Math.max(2, item.pct)}%`,
+                                backgroundColor: item.color,
+                              }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
               )}
             </div>
           </div>
