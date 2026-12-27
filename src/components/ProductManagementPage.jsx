@@ -248,6 +248,75 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
   const [nearingReorderCount, setNearingReorderCount] = useState(0);
   const [stockFilter, setStockFilter] = useState('all');
 
+  // Inline quick barcode scan/edit state
+  const [editingBarcodeId, setEditingBarcodeId] = useState(null);
+  const [editingBarcodeValue, setEditingBarcodeValue] = useState('');
+  const [savingBarcodeId, setSavingBarcodeId] = useState(null);
+  const [barcodeInlineNotice, setBarcodeInlineNotice] = useState(null); // { type: 'ok' | 'err', text: string }
+  const inlineBarcodeInputRef = useRef(null);
+
+  const startInlineBarcodeEdit = (product) => {
+    setEditingBarcodeId(product.id);
+    setEditingBarcodeValue(product.barcode || '');
+    setBarcodeInlineNotice(null);
+    setTimeout(() => {
+      inlineBarcodeInputRef.current?.focus();
+      inlineBarcodeInputRef.current?.select();
+    }, 20);
+  };
+
+  const cancelInlineBarcodeEdit = () => {
+    setEditingBarcodeId(null);
+    setEditingBarcodeValue('');
+  };
+
+  const saveInlineBarcode = async (product, advanceNext = false) => {
+    const trimmed = String(editingBarcodeValue || '').trim();
+    const currentVal = String(product.barcode || '').trim();
+    const currentIdx = paginatedProducts.findIndex(p => p.id === product.id);
+    const nextProduct = advanceNext && currentIdx >= 0 ? paginatedProducts[currentIdx + 1] : null;
+
+    // If unchanged, just close or advance
+    if (trimmed === currentVal) {
+      if (nextProduct) {
+        startInlineBarcodeEdit(nextProduct);
+      } else {
+        cancelInlineBarcodeEdit();
+      }
+      return;
+    }
+
+    try {
+      setSavingBarcodeId(product.id);
+      const res = await fetchWithAuth(`${API_URL}/products/${product.id}/barcode`, {
+        method: 'PATCH',
+        body: JSON.stringify({ barcode: trimmed || null })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        setBarcodeInlineNotice({ type: 'err', text: data.error || 'Failed to save barcode.' });
+        setTimeout(() => inlineBarcodeInputRef.current?.select(), 20);
+        return;
+      }
+
+      setBarcodeInlineNotice({
+        type: 'ok',
+        text: trimmed ? `Saved barcode ${trimmed} for ${product.name}` : `Cleared barcode for ${product.name}`
+      });
+      await refreshProducts();
+
+      if (nextProduct) {
+        startInlineBarcodeEdit(nextProduct);
+      } else {
+        cancelInlineBarcodeEdit();
+      }
+    } catch (err) {
+      setBarcodeInlineNotice({ type: 'err', text: `Error saving barcode: ${err.message}` });
+    } finally {
+      setSavingBarcodeId(null);
+    }
+  };
+
   // Calculate low stock and nearing reorder counts from non-composite products
   useEffect(() => {
     let low = 0;
@@ -302,6 +371,8 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
           matchesStock = !isComposite && stock <= 0;
         } else if (stockFilter === 'healthy') {
           matchesStock = isComposite || stock > threshold * 1.5;
+        } else if (stockFilter === 'no_barcode') {
+          matchesStock = !item.barcode || String(item.barcode).trim() === '';
         }
       }
 
@@ -1271,8 +1342,46 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                 <option value="low_and_nearing">Low & Nearing Reorder</option>
                 <option value="out">Out of Stock (≤ 0)</option>
                 <option value="healthy">Healthy Stock</option>
+                <option value="no_barcode">Missing Barcode</option>
               </select>
+              <button
+                type="button"
+                onClick={() => {
+                  if (editingBarcodeId !== null) {
+                    cancelInlineBarcodeEdit();
+                  } else if (paginatedProducts.length > 0) {
+                    startInlineBarcodeEdit(paginatedProducts[0]);
+                  }
+                }}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors border ${
+                  editingBarcodeId !== null
+                    ? 'bg-cyan-600 text-white border-cyan-600 hover:bg-cyan-700'
+                    : 'bg-gray-50 text-gray-700 border-gray-300 hover:border-cyan-500 hover:text-cyan-700'
+                }`}
+                title="Rapidly scan barcodes row by row (Enter saves & moves to next product)"
+              >
+                {editingBarcodeId !== null ? '✓ Done Scanning' : '📷 Quick Scan Barcodes'}
+              </button>
             </div>
+
+            {barcodeInlineNotice && (
+              <div
+                className={`mb-3 px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between border ${
+                  barcodeInlineNotice.type === 'err'
+                    ? 'bg-red-50 border-red-200 text-red-700'
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                }`}
+              >
+                <span>{barcodeInlineNotice.text}</span>
+                <button
+                  type="button"
+                  onClick={() => setBarcodeInlineNotice(null)}
+                  className="ml-3 opacity-60 hover:opacity-100"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
 
             {/* Products Table */}
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
@@ -1363,9 +1472,59 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           )}
                         </td>
                         <td className="px-4 py-3">
-                          <span className={`font-mono text-sm ${product.barcode ? 'text-gray-800' : 'text-gray-400'}`}>
-                            {product.barcode || '—'}
-                          </span>
+                          {editingBarcodeId === product.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                ref={inlineBarcodeInputRef}
+                                type="text"
+                                value={editingBarcodeValue}
+                                disabled={savingBarcodeId === product.id}
+                                onChange={(e) => setEditingBarcodeValue(e.target.value)}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    saveInlineBarcode(product, true);
+                                  } else if (e.key === 'Escape') {
+                                    e.preventDefault();
+                                    cancelInlineBarcodeEdit();
+                                  }
+                                }}
+                                placeholder="Scan or type + Enter"
+                                className="w-40 px-2.5 py-1 bg-white border-2 border-cyan-500 rounded-md font-mono text-xs text-gray-900 focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                disabled={savingBarcodeId === product.id}
+                                onClick={() => saveInlineBarcode(product, true)}
+                                className="px-2 py-1 bg-cyan-600 hover:bg-cyan-700 text-white rounded text-xs font-bold disabled:opacity-50"
+                                title="Save & jump to next row (Enter)"
+                              >
+                                {savingBarcodeId === product.id ? '...' : '✓'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={cancelInlineBarcodeEdit}
+                                className="px-1.5 py-1 text-gray-400 hover:text-gray-700 text-xs font-bold"
+                                title="Cancel (Esc)"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => startInlineBarcodeEdit(product)}
+                              title="Click to scan or edit barcode inline"
+                              className={`group inline-flex items-center gap-1.5 font-mono text-sm px-2 py-1 -mx-2 rounded-md hover:bg-cyan-50 hover:text-cyan-700 transition-colors ${
+                                product.barcode ? 'text-gray-800' : 'text-gray-400'
+                              }`}
+                            >
+                              <span>{product.barcode || '—'}</span>
+                              <span className="text-[10px] font-sans font-semibold text-cyan-600 opacity-0 group-hover:opacity-100 transition-opacity">
+                                Edit
+                              </span>
+                            </button>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-center">
                           {product.ingredient_count > 0 ? (

@@ -234,6 +234,44 @@ router.post('/', async (req, res) => {
   }
 });
 
+// PATCH quick-update only a product's barcode (safe, fast, checks duplicates)
+router.patch('/:id/barcode', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const cleanBarcode = req.body?.barcode ? String(req.body.barcode).trim() : null;
+
+    if (cleanBarcode) {
+      const dup = await pool.query(
+        'SELECT id, name FROM products WHERE barcode = $1 AND company_id::text = $2::text AND id::text <> $3::text LIMIT 1',
+        [cleanBarcode, req.company_id, id]
+      );
+      if (dup.rows.length > 0) {
+        return res.status(409).json({
+          success: false,
+          error: `Barcode "${cleanBarcode}" is already assigned to "${dup.rows[0].name}".`
+        });
+      }
+    }
+
+    const result = await pool.query(
+      `UPDATE products
+       SET barcode = $1, updated_at = CURRENT_TIMESTAMP
+       WHERE id::text = $2::text AND company_id::text = $3::text
+       RETURNING id, name, barcode`,
+      [cleanBarcode, id, req.company_id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Product not found' });
+    }
+
+    res.json({ success: true, product: result.rows[0] });
+  } catch (error) {
+    console.error('Error updating product barcode:', error);
+    res.status(500).json({ success: false, error: 'Failed to update barcode' });
+  }
+});
+
 // PUT update product
 router.put('/:id', async (req, res) => {
   const client = await pool.connect();
