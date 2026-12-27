@@ -540,7 +540,7 @@ export default function SupermarketTerminal({
   ];
 
   return (
-    <div className="h-full flex flex-col bg-[#0B1220] text-slate-100 overflow-hidden select-none">
+    <div className="relative h-full flex flex-col bg-[#0B1220] text-slate-100 overflow-hidden select-none">
       {/* Top Scanner Bar (KDS Dark Header Style) */}
       <div className="bg-[#111827] border-b border-slate-800 px-3 py-2.5 flex flex-wrap items-center gap-2">
         <div className="hidden md:flex items-center gap-2 pr-2 border-r border-slate-700/80">
@@ -613,23 +613,25 @@ export default function SupermarketTerminal({
         </div>
       </div>
 
-      {/* Live Feedback Toast */}
+      {/* Floating Feedback Toast (zero layout shift so grid stays locked in place) */}
       {toast && (
-        <div
-          className={`px-4 py-1.5 text-xs font-bold flex items-center gap-2 border-b ${
-            toast.type === 'err'
-              ? 'bg-red-700 text-white border-red-600'
-              : toast.type === 'warn'
-              ? 'bg-amber-500/20 text-amber-200 border-amber-500/40'
-              : 'bg-cyan-600 text-white border-cyan-500'
-          }`}
-        >
-          {toast.type === 'err' || toast.type === 'warn' ? (
-            <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-          ) : (
-            <CheckCircle className="w-3.5 h-3.5 shrink-0" />
-          )}
-          <span>{toast.text}</span>
+        <div className="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-[110]">
+          <div
+            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 border shadow-xl ${
+              toast.type === 'err'
+                ? 'bg-red-700 text-white border-red-500'
+                : toast.type === 'warn'
+                ? 'bg-amber-600 text-white border-amber-400'
+                : 'bg-cyan-600 text-white border-cyan-400'
+            }`}
+          >
+            {toast.type === 'err' || toast.type === 'warn' ? (
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <CheckCircle className="w-3.5 h-3.5 shrink-0" />
+            )}
+            <span>{toast.text}</span>
+          </div>
         </div>
       )}
 
