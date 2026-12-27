@@ -3,7 +3,7 @@ import { ShoppingCart, Plus, Minus, Trash2, ChevronRight, ChevronDown, Check, Sh
 import { speak, phrases } from './utils/tts';
 import VoiceAnnouncementSettings from './components/VoiceAnnouncementSettings';
 import PosAiAssistant from './components/PosAiAssistant';
-import SupermarketTerminal from './components/SupermarketTerminal';
+import SupermarketTerminal, { SupermarketCheckoutModal } from './components/SupermarketTerminal';
 
 
 // ─── Offline DB (IndexedDB) — loaded dynamically so a failure never crashes the app ───
@@ -8071,7 +8071,10 @@ function POSPage({
             currentShift={currentShift}
             onStartShift={onStartShift}
             onEndShift={onEndShift}
-            onOpenPayment={() => setShowPaymentModal(true)}
+            onOpenPayment={() => {
+              setServiceType('takeout');
+              handlePayment();
+            }}
             onOpenCashDrawer={onOpenCashDrawer}
             lastOrderData={lastOrderData}
             onReprintLastReceipt={() => {
@@ -8752,7 +8755,27 @@ function POSPage({
         </div>
         )}
 
-        {showPaymentModal && (
+        {showPaymentModal && terminalMode === 'scanner' && (
+          <SupermarketCheckoutModal
+            total={total}
+            itemCount={cartItems.reduce((sum, item) => sum + item.quantity, 0)}
+            paymentMethod={paymentMethod}
+            setPaymentMethod={setPaymentMethod}
+            amountReceived={amountReceived}
+            setAmountReceived={setAmountReceived}
+            paymentReference={paymentReference}
+            setPaymentReference={setPaymentReference}
+            selectedCustomer={selectedCustomer}
+            setSelectedCustomer={setSelectedCustomer}
+            customersList={customersList}
+            isProcessingPayment={isProcessingPayment}
+            formatMoney={formatMoney}
+            onConfirm={processPayment}
+            onClose={() => setShowPaymentModal(false)}
+          />
+        )}
+
+        {showPaymentModal && terminalMode !== 'scanner' && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm md:p-6 lg:p-10 font-dashboard">
             <div className="w-full max-w-5xl h-full md:h-[92vh] flex flex-col bg-white md:rounded-3xl shadow-2xl overflow-hidden relative">
               {/* Green Header */}

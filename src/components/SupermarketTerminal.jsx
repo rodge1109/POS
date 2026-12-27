@@ -1273,3 +1273,305 @@ export default function SupermarketTerminal({
   );
 }
 
+/**
+ * Keyboard-first, KDS dark-mode fast checkout modal for Supermarket Mode.
+ * Auto-focuses Cash Tendered (selected), supports Enter to complete & print, Esc to cancel.
+ */
+export function SupermarketCheckoutModal({
+  total = 0,
+  itemCount = 0,
+  paymentMethod,
+  setPaymentMethod,
+  amountReceived,
+  setAmountReceived,
+  paymentReference,
+  setPaymentReference,
+  selectedCustomer,
+  setSelectedCustomer,
+  customersList = [],
+  isProcessingPayment,
+  formatMoney,
+  onConfirm,
+  onClose,
+}) {
+  const cashInputRef = useRef(null);
+  const [custQuery, setCustQuery] = useState('');
+
+  // Auto-select exact amount and focus tendered input on open
+  useEffect(() => {
+    setAmountReceived(Number(total || 0).toFixed(2));
+    setTimeout(() => {
+      cashInputRef.current?.focus();
+      cashInputRef.current?.select();
+    }, 30);
+  }, []);
+
+  // Re-focus cash input when switching back to cash
+  useEffect(() => {
+    if (paymentMethod === 'cash') {
+      setTimeout(() => {
+        cashInputRef.current?.focus();
+        cashInputRef.current?.select();
+      }, 20);
+    }
+  }, [paymentMethod]);
+
+  const receivedNum = parseFloat(amountReceived) || 0;
+  const changeDue = Math.max(0, Math.round((receivedNum - total) * 100) / 100);
+  const isCashShort = paymentMethod === 'cash' && receivedNum < total;
+
+  const canSubmit =
+    !isProcessingPayment &&
+    !isCashShort &&
+    (paymentMethod !== 'credit' || Boolean(selectedCustomer));
+
+  // Keyboard shortcuts inside checkout: Enter = Complete & Print, Esc = Cancel
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (canSubmit) onConfirm();
+  };
+
+  const quickBills = [50, 100, 200, 500, 1000, 2000];
+  const filteredCust = customersList.filter((c) => {
+    const q = custQuery.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      (c.name && c.name.toLowerCase().includes(q)) ||
+      (c.phone && String(c.phone).toLowerCase().includes(q))
+    );
+  });
+
+  return (
+    <div className="fixed inset-0 z-[130] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-[#131C2B] border border-cyan-500/70 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden text-slate-100"
+      >
+        {/* KDS Cyan Header */}
+        <div className="px-5 py-3.5 bg-cyan-600 text-white flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <CreditCard className="w-5 h-5" />
+            <div>
+              <h2 className="text-sm font-black uppercase tracking-wide">Fast Checkout</h2>
+              <p className="text-[11px] text-cyan-100">{itemCount} item(s) · Press Enter to Complete & Print</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1 text-cyan-100 hover:text-white rounded"
+            title="Cancel (Esc)"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-5 space-y-4">
+          {/* Amount Due vs Change Due */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-[#0B1220] border border-slate-700 rounded-lg p-3.5">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Amount Due</p>
+              <p className="text-2xl sm:text-3xl font-black font-mono text-white mt-1">
+                {formatMoney(total)}
+              </p>
+            </div>
+            <div
+              className={`rounded-lg p-3.5 border ${
+                isCashShort
+                  ? 'bg-red-950/50 border-red-500/60'
+                  : 'bg-cyan-950/50 border-cyan-500/60'
+              }`}
+            >
+              <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                {isCashShort ? 'Short By' : 'Change Due'}
+              </p>
+              <p
+                className={`text-2xl sm:text-3xl font-black font-mono mt-1 ${
+                  isCashShort ? 'text-red-400' : 'text-cyan-300'
+                }`}
+              >
+                {isCashShort
+                  ? formatMoney(Math.round((total - receivedNum) * 100) / 100)
+                  : formatMoney(changeDue)}
+              </p>
+            </div>
+          </div>
+
+          {/* Payment Method Row */}
+          <div className="grid grid-cols-4 gap-2">
+            {[
+              { id: 'cash', label: 'Cash' },
+              { id: 'gcash', label: 'GCash' },
+              { id: 'card', label: 'Card' },
+              { id: 'credit', label: 'Credit' },
+            ].map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setPaymentMethod(m.id);
+                  if (m.id !== 'cash') setAmountReceived(Number(total || 0).toFixed(2));
+                }}
+                className={`py-2.5 rounded-lg border text-xs font-black uppercase tracking-wide transition-colors ${
+                  paymentMethod === m.id
+                    ? 'bg-cyan-600 text-white border-cyan-400'
+                    : 'bg-[#162032] text-slate-300 border-slate-700 hover:border-cyan-500'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Cash Tendered + Quick Bills */}
+          {paymentMethod === 'cash' && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold uppercase tracking-wide text-slate-400">
+                  Cash Tendered
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAmountReceived('');
+                    cashInputRef.current?.focus();
+                  }}
+                  className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300"
+                >
+                  Clear
+                </button>
+              </div>
+              <input
+                ref={cashInputRef}
+                type="number"
+                step="0.01"
+                min="0"
+                value={amountReceived}
+                onChange={(e) => setAmountReceived(e.target.value)}
+                placeholder="0.00"
+                className="w-full px-4 py-3 bg-[#0B1220] border-2 border-cyan-500 rounded-lg text-3xl font-mono font-black text-right text-cyan-300 focus:outline-none focus:border-cyan-400"
+              />
+              <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAmountReceived(Number(total || 0).toFixed(2));
+                    cashInputRef.current?.focus();
+                  }}
+                  className="py-2 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-500/60 text-cyan-200 text-xs font-black"
+                >
+                  EXACT
+                </button>
+                {quickBills.map((bill) => (
+                  <button
+                    key={bill}
+                    type="button"
+                    onClick={() => {
+                      setAmountReceived(String(bill));
+                      cashInputRef.current?.focus();
+                    }}
+                    className="py-2 rounded-lg bg-[#162032] hover:bg-[#1F2D45] border border-slate-700 hover:border-cyan-400 text-slate-200 text-xs font-mono font-bold"
+                  >
+                    ₱{bill}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* GCash / Card Reference */}
+          {(paymentMethod === 'gcash' || paymentMethod === 'card') && (
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wide text-slate-400 mb-1.5">
+                Reference / Approval # (Optional)
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={paymentReference}
+                onChange={(e) => setPaymentReference(e.target.value)}
+                placeholder="Enter reference number..."
+                className="w-full px-3.5 py-2.5 bg-[#0B1220] border border-cyan-500/60 rounded-lg text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+          )}
+
+          {/* Credit Customer Picker */}
+          {paymentMethod === 'credit' && (
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-wide text-slate-400">
+                Select Customer (Required for Credit)
+              </label>
+              <input
+                type="text"
+                autoFocus
+                value={custQuery}
+                onChange={(e) => setCustQuery(e.target.value)}
+                placeholder="Search customer by name or phone..."
+                className="w-full px-3.5 py-2 bg-[#0B1220] border border-cyan-500/60 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none"
+              />
+              <div className="max-h-32 overflow-auto space-y-1 bg-[#0B1220] border border-slate-800 rounded-lg p-1.5">
+                {filteredCust.length === 0 ? (
+                  <p className="text-xs text-slate-500 text-center py-3">No customers found.</p>
+                ) : (
+                  filteredCust.slice(0, 12).map((c) => {
+                    const active = selectedCustomer?.id === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setSelectedCustomer(c)}
+                        className={`w-full text-left px-3 py-1.5 rounded text-xs flex justify-between items-center ${
+                          active
+                            ? 'bg-cyan-600 text-white font-bold'
+                            : 'text-slate-300 hover:bg-[#162032]'
+                        }`}
+                      >
+                        <span>{c.name}</span>
+                        <span className="font-mono text-[11px] opacity-80">{c.phone || ''}</span>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-3.5 bg-[#162032] hover:bg-[#1F2D45] border border-slate-700 text-slate-300 font-bold text-xs uppercase rounded-lg"
+            >
+              Cancel (Esc)
+            </button>
+            <button
+              type="submit"
+              disabled={!canSubmit}
+              className="flex-1 py-3.5 bg-cyan-600 hover:bg-cyan-500 text-white font-black text-base uppercase tracking-wide rounded-lg border border-cyan-400 shadow-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              <span>{isProcessingPayment ? 'PROCESSING...' : 'COMPLETE & PRINT'}</span>
+              {!isProcessingPayment && (
+                <kbd className="px-1.5 py-0.5 text-[11px] bg-cyan-800 rounded font-mono">Enter</kbd>
+              )}
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  );
+}
+
