@@ -1,0 +1,571 @@
+import React from 'react';
+import { Line, Bar, Doughnut } from 'react-chartjs-2';
+import { LayoutGrid, Package, TrendingUp, AlertTriangle, RefreshCw } from 'lucide-react';
+
+export default function SupermarketDashboard({
+  loading,
+  timeframe,
+  setTimeframe,
+  pendingOrderCount = 0,
+  metrics,
+  formatCurrency,
+  currency = 'PHP',
+  inventoryLoading,
+  inventorySummary,
+  inventoryAlertTab,
+  setInventoryAlertTab,
+  salesData,
+  revenueByCategory,
+  profitData,
+  peakTimeData,
+  topProducts = [],
+  lowProducts = [],
+  setCurrentPage,
+  onSwitchToStandard,
+}) {
+  const symbol = currency === 'PHP' ? '₱' : '$';
+
+  const darkAxisOptions = {
+    grid: { color: 'rgba(148, 163, 184, 0.12)' },
+    ticks: { color: '#94A3B8', font: { size: 11 } },
+  };
+
+  if (loading) {
+    return (
+      <div className="bg-[#0B1220] min-h-screen flex flex-col items-center justify-center space-y-4 text-slate-300">
+        <div className="w-14 h-14 border-4 border-cyan-900 border-t-cyan-400 rounded-full animate-spin" />
+        <p className="text-sm font-bold tracking-wider uppercase text-cyan-400 animate-pulse">
+          Loading Business Dashboard...
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="bg-[#0B1220] text-slate-100 min-h-screen pt-4 pb-20">
+      <div className="max-w-7xl mx-auto px-4 space-y-6">
+        {/* Top KDS-Style Header Bar */}
+        <div className="bg-[#111827] border border-slate-800 rounded-xl px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white">
+                📊 Business Dashboard
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-950/70 border border-cyan-500/40 text-[11px] font-bold text-cyan-300 uppercase">
+                <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                Supermarket Dark
+              </span>
+              {pendingOrderCount > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[11px] font-bold text-amber-300 animate-pulse">
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  {pendingOrderCount} Unsynced
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-400 mt-1">
+              Real-time sales metrics, inventory health & business intelligence
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Timeframe Pills */}
+            <div className="flex bg-[#0B1220] p-1 rounded-lg border border-slate-800">
+              {['today', 'week', 'month', 'year'].map((tf) => (
+                <button
+                  key={tf}
+                  type="button"
+                  onClick={() => setTimeframe(tf)}
+                  className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wide transition-colors ${
+                    timeframe === tf
+                      ? 'bg-cyan-600 text-white shadow'
+                      : 'text-slate-400 hover:text-cyan-300'
+                  }`}
+                >
+                  {tf}
+                </button>
+              ))}
+            </div>
+
+            {/* Toggle back to Standard Light UI */}
+            <button
+              type="button"
+              onClick={onSwitchToStandard}
+              className="px-3 py-2 bg-[#162032] hover:bg-[#1F2D45] text-slate-100 border border-slate-600 hover:border-cyan-400 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors"
+              title="Switch to Standard Light Business Dashboard UI"
+            >
+              <LayoutGrid className="w-4 h-4 text-cyan-400" />
+              <span>Standard UI</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 4 Sales KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-[#131C2B] border border-cyan-500/40 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-4 py-1.5 bg-cyan-600 text-white text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+              <span>Total Sales</span>
+              <span>💰</span>
+            </div>
+            <div className="p-5">
+              <p className="text-3xl font-black font-mono text-cyan-300">
+                {formatCurrency(metrics?.totalRevenue || 0)}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Period Total</p>
+            </div>
+          </div>
+
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-4 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+              <span>Transactions</span>
+              <span>📦</span>
+            </div>
+            <div className="p-5">
+              <p className="text-3xl font-black font-mono text-white">
+                {Number(metrics?.totalOrders || 0).toLocaleString()}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Total Orders</p>
+            </div>
+          </div>
+
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-4 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+              <span>Avg Order Value</span>
+              <span>💵</span>
+            </div>
+            <div className="p-5">
+              <p className="text-3xl font-black font-mono text-white">
+                {formatCurrency(metrics?.avgOrderValue || 0)}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Per Transaction</p>
+            </div>
+          </div>
+
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-4 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+              <span>Avg Items / Order</span>
+              <span>🛒</span>
+            </div>
+            <div className="p-5">
+              <p className="text-3xl font-black font-mono text-white">
+                {metrics?.avgOrderSize || 0}
+              </p>
+              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Items per Sale</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Inventory Status & Low Stock Monitor (KDS Card) */}
+        <div className="bg-[#131C2B] border border-cyan-500/50 rounded-xl overflow-hidden shadow-lg">
+          <div className="px-5 py-2.5 bg-cyan-600 text-white flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Package className="w-4 h-4" />
+              <span className="text-xs font-black uppercase tracking-wider">
+                Inventory Status — Live Stock Health
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage('inventory-reorder')}
+                className="px-3 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-[11px] font-bold transition-colors"
+              >
+                Restock List
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage('reports-inventory')}
+                className="px-3 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-cyan-200 border border-cyan-300/40 rounded text-[11px] font-bold transition-colors"
+              >
+                Stock Status Report
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage('products')}
+                className="px-3 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-white border border-white/25 rounded text-[11px] font-bold transition-colors"
+              >
+                Manage Products
+              </button>
+            </div>
+          </div>
+
+          <div className="p-5">
+            {inventoryLoading ? (
+              <div className="py-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
+                Loading inventory status...
+              </div>
+            ) : !inventorySummary ? (
+              <div className="py-6 text-center text-xs text-slate-400">
+                Unable to load inventory status.
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                  <button
+                    type="button"
+                    onClick={() => setInventoryAlertTab('critical')}
+                    className={`text-left rounded-lg p-4 border transition-colors ${
+                      inventoryAlertTab === 'critical'
+                        ? 'bg-red-950/50 border-red-400'
+                        : 'bg-[#162032] border-slate-700 hover:border-red-400/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] font-bold uppercase text-red-400">Low / Critical</span>
+                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                    </div>
+                    <p className="text-2xl font-black font-mono text-red-400">
+                      {inventorySummary.critical.length.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      {inventorySummary.criticalProducts} products · {inventorySummary.criticalIngredients} ingredients
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInventoryAlertTab('nearing')}
+                    className={`text-left rounded-lg p-4 border transition-colors ${
+                      inventoryAlertTab === 'nearing'
+                        ? 'bg-amber-950/50 border-amber-400'
+                        : 'bg-[#162032] border-slate-700 hover:border-amber-400/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] font-bold uppercase text-amber-300">Nearing Reorder</span>
+                      <span>⏳</span>
+                    </div>
+                    <p className="text-2xl font-black font-mono text-amber-300">
+                      {inventorySummary.nearing.length.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-1">Within 1.5× reorder level</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInventoryAlertTab('out')}
+                    className={`text-left rounded-lg p-4 border transition-colors ${
+                      inventoryAlertTab === 'out'
+                        ? 'bg-rose-950/50 border-rose-400'
+                        : 'bg-[#162032] border-slate-700 hover:border-rose-400/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] font-bold uppercase text-rose-400">Out of Stock</span>
+                      <span>⛔</span>
+                    </div>
+                    <p className="text-2xl font-black font-mono text-rose-400">
+                      {inventorySummary.outOfStock.length.toLocaleString()}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-1">At or below 0 stock</p>
+                  </button>
+
+                  <div className="bg-[#162032] rounded-lg p-4 border border-slate-700">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-[11px] font-bold uppercase text-cyan-300">Inventory Value</span>
+                      <span>💎</span>
+                    </div>
+                    <p className="text-2xl font-black font-mono text-cyan-300">
+                      {formatCurrency(inventorySummary.totalValue)}
+                    </p>
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      {inventorySummary.totalItems.toLocaleString()} items ({inventorySummary.healthyCount.toLocaleString()} healthy)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Urgent Items Dark Table */}
+                {(() => {
+                  const activeList =
+                    inventoryAlertTab === 'out'
+                      ? inventorySummary.outOfStock
+                      : inventoryAlertTab === 'nearing'
+                      ? inventorySummary.nearing
+                      : inventorySummary.critical;
+                  const labelMap = {
+                    critical: 'Critical / Low Stock Items',
+                    nearing: 'Items Nearing Reorder Level',
+                    out: 'Out of Stock Items',
+                  };
+                  const previewRows = activeList.slice(0, 8);
+
+                  return (
+                    <div className="bg-[#0F172A] rounded-lg border border-slate-800 overflow-hidden">
+                      <div className="px-4 py-2 bg-[#162032] border-b border-slate-800 flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-cyan-300">
+                          {labelMap[inventoryAlertTab]} ({activeList.length.toLocaleString()})
+                        </span>
+                        {activeList.length > 8 && (
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPage('reports-inventory')}
+                            className="text-xs font-bold text-cyan-400 hover:text-cyan-300"
+                          >
+                            View all {activeList.length.toLocaleString()} →
+                          </button>
+                        )}
+                      </div>
+                      {previewRows.length === 0 ? (
+                        <div className="p-6 text-center text-xs text-emerald-400 font-semibold">
+                          ✅ No items in this alert category!
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs font-data-table">
+                            <thead className="bg-[#0B1220] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                              <tr>
+                                <th className="text-left px-4 py-2">Item</th>
+                                <th className="text-left px-3 py-2">Type</th>
+                                <th className="text-right px-3 py-2">Current Stock</th>
+                                <th className="text-right px-3 py-2">Reorder Level</th>
+                                <th className="text-right px-3 py-2">Suggested Reorder</th>
+                                <th className="text-center px-3 py-2">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-800/80">
+                              {previewRows.map((item) => {
+                                const cur = Number(item.current_stock || 0);
+                                const reord = Number(item.reorder_level || 0);
+                                const sug = Number(item.suggested_reorder_qty || 0);
+                                const badgeClass =
+                                  cur <= 0
+                                    ? 'bg-rose-950/80 text-rose-300 border border-rose-500/40'
+                                    : item.status === 'Critical'
+                                    ? 'bg-red-950/80 text-red-300 border border-red-500/40'
+                                    : 'bg-amber-950/80 text-amber-300 border border-amber-500/40';
+                                const badgeText =
+                                  cur <= 0 ? 'Out of Stock' : item.status === 'Critical' ? 'Critical' : 'Nearing Reorder';
+                                return (
+                                  <tr key={`${item.itemType}-${item.id}`} className="hover:bg-[#162032]">
+                                    <td className="px-4 py-2 font-bold text-white">
+                                      {item.name}
+                                    </td>
+                                    <td className="px-3 py-2">
+                                      <span
+                                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                          item.itemType === 'Product'
+                                            ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30'
+                                            : 'bg-purple-950 text-purple-300 border border-purple-500/30'
+                                        }`}
+                                      >
+                                        {item.itemType}
+                                      </span>
+                                    </td>
+                                    <td
+                                      className={`px-3 py-2 text-right font-mono font-bold ${
+                                        cur <= 0 ? 'text-rose-400' : cur <= reord ? 'text-red-400' : 'text-amber-300'
+                                      }`}
+                                    >
+                                      {cur.toLocaleString()}
+                                    </td>
+                                    <td className="px-3 py-2 text-right font-mono text-slate-400">
+                                      {reord.toLocaleString()}
+                                    </td>
+                                    <td className="px-3 py-2 text-right font-mono font-bold text-cyan-300">
+                                      {sug > 0 ? `+${sug.toLocaleString()}` : '—'}
+                                    </td>
+                                    <td className="px-3 py-2 text-center">
+                                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${badgeClass}`}>
+                                        {badgeText}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Charts Row 1: Sales Trend + Revenue by Category */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div className="lg:col-span-2 bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+                <TrendingUp className="w-4 h-4" />
+                Sales Trend ({currency})
+              </span>
+              <span className="text-[11px] text-slate-400">Daily revenue over period</span>
+            </div>
+            <div className="p-5">
+              {salesData && (
+                <Line
+                  data={salesData}
+                  options={{
+                    responsive: true,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                      legend: { labels: { color: '#CBD5E1', usePointStyle: true, font: { size: 12, weight: 'bold' } } },
+                      tooltip: {
+                        backgroundColor: '#0B1220',
+                        borderColor: '#06B6D4',
+                        borderWidth: 1,
+                        callbacks: { label: (ctx) => `Revenue: ${symbol}${ctx.parsed.y.toLocaleString()}` },
+                      },
+                    },
+                    scales: {
+                      y: { ...darkAxisOptions, beginAtZero: true, ticks: { color: '#94A3B8', callback: (v) => symbol + v.toLocaleString() } },
+                      x: { grid: { display: false }, ticks: { color: '#94A3B8' } },
+                    },
+                  }}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80">
+              <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+                🎯 Revenue by Category
+              </span>
+            </div>
+            <div className="p-5">
+              {revenueByCategory && (
+                <Doughnut
+                  data={revenueByCategory}
+                  options={{
+                    responsive: true,
+                    plugins: {
+                      legend: { position: 'bottom', labels: { color: '#CBD5E1', padding: 12, usePointStyle: true, font: { size: 11 } } },
+                      tooltip: {
+                        backgroundColor: '#0B1220',
+                        borderColor: '#06B6D4',
+                        borderWidth: 1,
+                        callbacks: { label: (ctx) => `${ctx.label}: ${symbol}${ctx.parsed.toLocaleString()}` },
+                      },
+                    },
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Charts Row 2: Profit Analysis + Order Peak Times */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80">
+              <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+                📑 Profit & Margin Analysis ({currency})
+              </span>
+            </div>
+            <div className="p-5 h-72">
+              {profitData && (
+                <Line
+                  data={profitData}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                      legend: { labels: { color: '#CBD5E1', usePointStyle: true } },
+                      tooltip: {
+                        backgroundColor: '#0B1220',
+                        borderColor: '#06B6D4',
+                        borderWidth: 1,
+                        callbacks: { label: (ctx) => `${ctx.dataset.label}: ${symbol}${ctx.parsed.y.toLocaleString()}` },
+                      },
+                    },
+                    scales: {
+                      y: { ...darkAxisOptions, beginAtZero: true, ticks: { color: '#94A3B8', callback: (v) => symbol + v.toLocaleString() } },
+                      x: { grid: { display: false }, ticks: { color: '#94A3B8' } },
+                    },
+                  }}
+                />
+              )}
+            </div>
+          </div>
+
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80">
+              <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+                🔥 Order Peak Times (24h)
+              </span>
+            </div>
+            <div className="p-5 h-72">
+              {peakTimeData && (
+                <Bar
+                  data={peakTimeData}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                      legend: { display: false },
+                      tooltip: {
+                        backgroundColor: '#0B1220',
+                        borderColor: '#06B6D4',
+                        borderWidth: 1,
+                        callbacks: { label: (ctx) => `Orders: ${ctx.parsed.y}` },
+                      },
+                    },
+                    scales: {
+                      y: { ...darkAxisOptions, beginAtZero: true, ticks: { color: '#94A3B8', precision: 0 } },
+                      x: { grid: { display: false }, ticks: { color: '#94A3B8', font: { size: 10 } } },
+                    },
+                  }}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Top Sellers & Slow Movers */}
+        {(topProducts.length > 0 || lowProducts.length > 0) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+              <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 text-xs font-black uppercase tracking-wider text-cyan-300">
+                🏆 Top Selling Products
+              </div>
+              <div className="divide-y divide-slate-800">
+                {topProducts.map((p, i) => (
+                  <div key={`${p.name}-${i}`} className="px-5 py-3 flex items-center justify-between text-xs hover:bg-[#162032]">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-6 h-6 rounded bg-cyan-600/25 border border-cyan-500/40 text-cyan-300 font-mono font-bold flex items-center justify-center shrink-0">
+                        {i + 1}
+                      </span>
+                      <span className="font-bold text-white truncate">{p.name}</span>
+                    </div>
+                    <div className="flex items-center gap-4 shrink-0 font-mono">
+                      <span className="text-slate-400">{Number(p.quantity || 0)} sold</span>
+                      <span className="font-bold text-cyan-300">{formatCurrency(p.revenue || 0)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
+              <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 text-xs font-black uppercase tracking-wider text-amber-300">
+                📉 Slowest Moving Products
+              </div>
+              <div className="divide-y divide-slate-800">
+                {lowProducts.map((p, i) => (
+                  <div key={`${p.name}-${i}`} className="px-5 py-3 flex items-center justify-between text-xs hover:bg-[#162032]">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="w-6 h-6 rounded bg-slate-800 text-slate-400 font-mono font-bold flex items-center justify-center shrink-0">
+                        {i + 1}
+                      </span>
+                      <span className="font-bold text-slate-200 truncate">{p.name}</span>
+                    </div>
+                    <div className="flex items-center gap-4 shrink-0 font-mono">
+                      <span className="text-slate-400">{Number(p.quantity || 0)} sold</span>
+                      <span className="font-bold text-amber-300">{formatCurrency(p.revenue || 0)}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+

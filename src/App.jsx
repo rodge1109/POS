@@ -4,6 +4,7 @@ import { speak, phrases } from './utils/tts';
 import VoiceAnnouncementSettings from './components/VoiceAnnouncementSettings';
 import PosAiAssistant from './components/PosAiAssistant';
 import SupermarketTerminal, { SupermarketCheckoutModal } from './components/SupermarketTerminal';
+import SupermarketDashboard from './components/SupermarketDashboard';
 
 
 // ─── Offline DB (IndexedDB) — loaded dynamically so a failure never crashes the app ───
@@ -3064,6 +3065,17 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
   const [inventorySummary, setInventorySummary] = useState(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryAlertTab, setInventoryAlertTab] = useState('critical'); // 'critical' | 'nearing' | 'out'
+  const [dashboardMode, setDashboardMode] = useState(() => {
+    try {
+      return localStorage.getItem('pos_dashboard_mode') === 'standard' ? 'standard' : 'dark';
+    } catch {
+      return 'dark';
+    }
+  });
+  const switchDashboardMode = (mode) => {
+    setDashboardMode(mode);
+    try { localStorage.setItem('pos_dashboard_mode', mode); } catch { /* ignore */ }
+  };
 
   // Fetch live inventory status (both products and ingredients) for the dashboard
   useEffect(() => {
@@ -3542,6 +3554,32 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
     return () => clearInterval(interval);
   }, [timeframe, currency]);
 
+  if (dashboardMode === 'dark') {
+    return (
+      <SupermarketDashboard
+        loading={loading}
+        timeframe={timeframe}
+        setTimeframe={setTimeframe}
+        pendingOrderCount={pendingOrderCount}
+        metrics={metrics}
+        formatCurrency={formatCurrency}
+        currency={currency}
+        inventoryLoading={inventoryLoading}
+        inventorySummary={inventorySummary}
+        inventoryAlertTab={inventoryAlertTab}
+        setInventoryAlertTab={setInventoryAlertTab}
+        salesData={salesData}
+        revenueByCategory={revenueByCategory}
+        profitData={profitData}
+        peakTimeData={peakTimeData}
+        topProducts={topProducts}
+        lowProducts={lowProducts}
+        setCurrentPage={setCurrentPage}
+        onSwitchToStandard={() => switchDashboardMode('standard')}
+      />
+    );
+  }
+
   return (
     <div className="bg-gray-100 min-h-screen pt-4 pb-20">
       <div className="max-w-7xl mx-auto px-4">
@@ -3566,6 +3604,15 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                   )}
                 </div>
               </div>
+              <button
+                type="button"
+                onClick={() => switchDashboardMode('dark')}
+                className="px-4 py-2 bg-[#111827] hover:bg-[#162032] text-white border border-cyan-500/50 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition-colors"
+                title="Switch to Supermarket Dark Business Dashboard"
+              >
+                <Zap className="w-4 h-4 text-cyan-400" />
+                <span>Supermarket Dark</span>
+              </button>
             </div>
 
             {/* Timeframe Selector */}
