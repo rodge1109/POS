@@ -222,7 +222,7 @@ export default function AgentSettings({ apiUrl }) {
                 </h3>
               </div>
               <span className="text-[11px] font-semibold text-gray-500">
-                Primary: gemini-4-hydrogen · Fallback: gemini-3.5-flash-lite
+                Primary: gemini-3.5-flash-lite · Fallback: gemini-4-hydrogen
               </span>
             </div>
 

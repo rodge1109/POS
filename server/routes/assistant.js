@@ -5,8 +5,8 @@ import pool from '../config/database.js';
 import { TOOL_DECLARATIONS, runTool, executeAssistantAction, POS_PAGES } from '../services/assistantTools.js';
 
 const router = express.Router();
-// Primary model first; if Google reports it overloaded (503/429), fall back to the next one.
-const MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-4-hydrogen', process.env.GEMINI_FALLBACK_MODEL || 'gemini-3.5-flash-lite'])];
+// Fast primary model first; fall back to secondary model if busy/unavailable.
+const MODELS = [...new Set([process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite', process.env.GEMINI_FALLBACK_MODEL || 'gemini-4-hydrogen'])];
 const ALLOWED_ROLES = ['admin', 'manager'];
 const MAX_TOOL_ROUNDS = 5;
 
@@ -16,8 +16,8 @@ const isTransient = (err) => {
   return s === undefined || [408, 429, 500, 502, 503, 504].includes(s);
 };
 
-// A model that just failed is skipped for a while so users don't wait on it every request.
-const COOLDOWN_MS = 2 * 60 * 1000;
+// A model that just failed is skipped for 10 minutes so users don't wait on it repeatedly.
+const COOLDOWN_MS = 10 * 60 * 1000;
 const downUntil = new Map();
 const modelOrder = () => {
   const now = Date.now();
@@ -25,8 +25,7 @@ const modelOrder = () => {
   return [...healthy, ...MODELS.filter(m => !healthy.includes(m))];
 };
 
-// Optional knowledge base (Gemini File Search) for "how do I...?" questions. Create it with:
-//   node server/scripts/setup_assistant_kb.js
+// Optional knowledge base (Gemini File Search) for "how do I...?" questions.
 const DEFAULT_FILE_SEARCH_STORE = 'fileSearchStores/posassistantknowledgebase-vwwqlzh132hg';
 
 const clientsByKey = new Map();
@@ -35,15 +34,33 @@ const getClientForKey = (apiKey) => {
   if (!clientsByKey.has(apiKey)) {
     clientsByKey.set(apiKey, new GoogleGenAI({
       apiKey,
-      // One attempt per model: our own fallback chain handles 503/429 immediately instead of the SDK's slow backoff.
-      httpOptions: { retryOptions: { attempts: 1 }, timeout: 30000 },
+      // Fast 15s per-model timeout; our fallback chain switches immediately on transient errors.
+      httpOptions: { retryOptions: { attempts: 1 }, timeout: 15000 },
     }));
   }
   return clientsByKey.get(apiKey);
 };
 
-// Resolve Gemini API key & File Search store from env first, then Supabase system_settings (so Render env vars aren't required).
+// Cache resolved DB config per company for 5 minutes to avoid an extra Supabase query on every chat turn.
+const CONFIG_CACHE_TTL_MS = 5 * 60 * 1000;
+const configCache = new Map();
+
+// Only attach Gemini File Search when the user is asking a how-to / guide / setup question.
+const needsKnowledgeBase = (msg) => {
+  const text = String(msg || '').toLowerCase();
+  const isGuideQuery = /\b(how\s+do|how\s+to|paano|unsaon|guide|tutorial|step|steps|setup|set\s*up|configure|register|variant|size\s+variant|print|printer|receipt|void|refund|shift|csv|import|migrate|pin|password|explain|instructions|manual)\b/i.test(text);
+  const isLiveDataOnly = /\b(sales|revenue|top\s+sell|best\s+sell|low\s+stock|how\s+much|price\s+of|cash\s+drawer|recent\s+order|add\s+\d+|deduct\s+\d+|set\s+.*stock|delete|deactivate)\b/i.test(text);
+  return isGuideQuery && !isLiveDataOnly;
+};
+
+// Resolve Gemini API key & File Search store from env first, then Supabase system_settings (cached).
 const resolveAssistantConfig = async (companyId) => {
+  const cacheKey = String(companyId || 'default');
+  const cached = configCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.value;
+  }
+
   let apiKey = (process.env.GEMINI_API_KEY || '').trim();
   let fileSearchStore = (process.env.GEMINI_FILE_SEARCH_STORE || '').trim();
 
@@ -71,10 +88,14 @@ const resolveAssistantConfig = async (companyId) => {
     }
   }
 
-  return {
+  const value = {
     apiKey,
     fileSearchStore: fileSearchStore || DEFAULT_FILE_SEARCH_STORE,
   };
+  if (apiKey) {
+    configCache.set(cacheKey, { value, expiresAt: Date.now() + CONFIG_CACHE_TTL_MS });
+  }
+  return value;
 };
 
 const buildSystemPrompt = (user, currentPage) => `You are "POS AI", a helpful assistant for the owner/manager of a restaurant/retail business using this POS system.
@@ -118,11 +139,12 @@ router.post('/chat', async (req, res) => {
     const previousId = req.body?.previousInteractionId || undefined;
     const currentPage = String(req.body?.currentPage || '').slice(0, 60);
 
+    const attachKb = Boolean(fileSearchStore) && needsKnowledgeBase(message);
     const base = {
       system_instruction: buildSystemPrompt(req.user, currentPage),
       tools: [
         ...TOOL_DECLARATIONS,
-        ...(fileSearchStore ? [{ type: 'file_search', file_search_store_names: [fileSearchStore] }] : []),
+        ...(attachKb ? [{ type: 'file_search', file_search_store_names: [fileSearchStore] }] : []),
       ],
     };
 
