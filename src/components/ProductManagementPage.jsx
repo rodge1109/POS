@@ -1193,59 +1193,17 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               )}
             </div>
             <div className="flex items-center gap-2 flex-wrap justify-end">
-              {activeTab === 'products' && (
-                <>
-                  <input
-                    ref={csvInputRef}
-                    type="file"
-                    accept=".csv,text/csv"
-                    onChange={importProductsFromCsv}
-                    className="hidden"
-                  />
-                  <button
-                    type="button"
-                    onClick={downloadCsvTemplate}
-                    className="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded-lg font-medium hover:bg-gray-50 transition-colors text-sm"
-                  >
-                    Download CSV Template
-                  </button>
-                  <button
-                    type="button"
-                    disabled={csvImporting}
-                    onClick={() => csvInputRef.current?.click()}
-                    className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    {csvImporting ? (csvStatus || 'Importing...') : 'Upload CSV'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      try {
-                        const start = Date.now();
-                        const res = await fetchWithAuth(`${API_URL}/health`);
-                        const data = await res.json();
-                        alert(`Server Connection: OK!\nResponse Time: ${Date.now() - start}ms\nMode: ${data.env}`);
-                      } catch (e) {
-                        alert(`Server Connection: FAILED!\nError: ${e.message}\nAPI_URL: ${API_URL}`);
-                      }
-                    }}
-                    className="bg-gray-100 text-gray-600 px-3 py-2 rounded-lg font-medium hover:bg-gray-200 transition-colors text-xs"
-                  >
-                    Test Connection
-                  </button>
-                  {selectedProductIds.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleBulkDelete}
-                      disabled={bulkDeleteState.running}
-                      className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      {bulkDeleteState.running
-                        ? `Deleting ${bulkDeleteState.done}/${bulkDeleteState.total}...`
-                        : `Delete Selected (${selectedProductIds.length})`}
-                    </button>
-                  )}
-                </>
+              {activeTab === 'products' && selectedProductIds.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleBulkDelete}
+                  disabled={bulkDeleteState.running}
+                  className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                >
+                  {bulkDeleteState.running
+                    ? `Deleting ${bulkDeleteState.done}/${bulkDeleteState.total}...`
+                    : `Delete Selected (${selectedProductIds.length})`}
+                </button>
               )}
               {activeTab === 'products' && (
                 <button
