@@ -2746,9 +2746,10 @@ const navItems = [
       { id: 'inventory-recipes', label: 'Composite Recipes' }
     ]
   },
-  {
-    id: 'accounting', icon: Calculator, label: 'Back Office', roles: ['admin'], desc: 'Expense & Accounting'
-  },
+  // Hidden from sidebar menu per user request (Back Office page remains intact)
+  // {
+  //   id: 'accounting', icon: Calculator, label: 'Back Office', roles: ['admin'], desc: 'Expense & Accounting'
+  // },
   {
     id: 'reports', icon: FileText, label: 'Reports', roles: ['admin', 'manager'], sub: [
       { id: 'reports-sales', label: 'Sales Reports' },
