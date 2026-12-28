@@ -1179,7 +1179,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
   };
 
   return (
-    <div className="bg-gray-100 min-h-screen pt-10 pb-20 md:pb-8">
+    <div className="bg-gray-100 min-h-screen pt-10 pb-20 md:pb-8 font-sans antialiased text-sm text-gray-800">
       <div className="max-w-7xl mx-auto px-4">
         {/* Header with Tabs */}
         <div className="bg-white rounded-lg shadow-sm p-4 mb-4">
@@ -1400,7 +1400,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           <th
                             key={col.key}
                             onClick={() => handleSort(col.key)}
-                            className={`${col.align} px-4 py-3 text-sm font-semibold text-gray-600 cursor-pointer select-none hover:bg-gray-100 hover:text-cyan-700 transition-colors whitespace-nowrap`}
+                            className={`${col.align} px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none hover:bg-gray-100 hover:text-cyan-700 transition-colors whitespace-nowrap`}
                             title={`Sort by ${col.label}`}
                           >
                             <span className="inline-flex items-center gap-1">
@@ -1412,7 +1412,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           </th>
                         );
                       })}
-                      <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Actions</th>
+                      <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -1479,7 +1479,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                                   }
                                 }}
                                 placeholder="Scan or type + Enter"
-                                className="w-40 px-2.5 py-1 bg-white border-2 border-cyan-500 rounded-md font-mono text-xs text-gray-900 focus:outline-none"
+                                className="w-40 px-2.5 py-1 bg-white border-2 border-cyan-500 rounded-md tabular-nums text-xs text-gray-900 focus:outline-none"
                               />
                               <button
                                 type="button"
@@ -1504,7 +1504,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                               type="button"
                               onClick={() => startInlineBarcodeEdit(product)}
                               title="Click to scan or edit barcode inline"
-                              className={`group inline-flex items-center gap-1.5 font-mono text-sm px-2 py-1 -mx-2 rounded-md hover:bg-cyan-50 hover:text-cyan-700 transition-colors ${
+                              className={`group inline-flex items-center gap-1.5 tabular-nums text-sm px-2 py-1 -mx-2 rounded-md hover:bg-cyan-50 hover:text-cyan-700 transition-colors ${
                                 product.barcode ? 'text-gray-800' : 'text-gray-400'
                               }`}
                             >
@@ -1745,7 +1745,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
         {activeTab === 'categories' && (
           <div className="space-y-4">
             <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">Add Category</h3>
+              <h3 className="text-base font-bold text-gray-800 mb-3">Add Category</h3>
               <div className="flex gap-2">
                 <input
                   type="text"
@@ -1765,7 +1765,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
             </div>
 
             <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">Rename Category</h3>
+              <h3 className="text-base font-bold text-gray-800 mb-3">Rename Category</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <select
                   value={renameFrom}
@@ -1797,7 +1797,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
 
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
               <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-                <h3 className="font-semibold text-gray-800">Current Categories</h3>
+                <h3 className="text-base font-bold text-gray-800">Current Categories</h3>
                 <span className="text-xs text-gray-400">Click ✕ on a category to delete it</span>
               </div>
               <div className="p-4 flex flex-wrap gap-2">
@@ -1812,7 +1812,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                       className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 bg-gray-100 text-gray-700 rounded-full text-sm border border-gray-200"
                     >
                       <span className="font-medium">{cat}</span>
-                      <span className="text-[11px] text-gray-400 font-mono">({count})</span>
+                      <span className="text-xs text-gray-400 tabular-nums">({count})</span>
                       {canDelete && (
                         <button
                           type="button"
@@ -1836,7 +1836,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
         {activeTab === 'modifiers' && (
           <div className="space-y-4">
             <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">Add Modifier</h3>
+              <h3 className="text-base font-bold text-gray-800 mb-3">Add Modifier</h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                 <input
                   type="text"
@@ -1876,11 +1876,11 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               <table className="w-full font-data-table">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Name</th>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Type</th>
-                    <th className="text-right px-4 py-3 text-sm font-semibold text-gray-600">Price</th>
-                    <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Status</th>
-                    <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Actions</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Name</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Type</th>
+                    <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Price</th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
+                    <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
@@ -1921,7 +1921,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
         {activeTab === 'pricing' && (
           <div className="space-y-4">
             <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-lg font-semibold text-gray-800 mb-3">Bulk Pricing Update</h3>
+              <h3 className="text-base font-bold text-gray-800 mb-3">Bulk Pricing Update</h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                 <select
                   value={pricingCategory}
@@ -1965,9 +1965,9 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               <table className="w-full font-data-table">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Product</th>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Category</th>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Current Price</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Product</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Category</th>
+                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Current Price</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-200">
