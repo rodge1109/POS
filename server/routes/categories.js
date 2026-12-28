@@ -129,4 +129,52 @@ router.put('/rename', async (req, res) => {
   }
 });
 
+// DELETE a category (and move any products in it to 'Uncategorized')
+router.delete('/', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await ensureCategoriesTable();
+    const name = String(req.body?.name || req.query?.name || '').trim();
+    if (!name) {
+      return res.status(400).json({ success: false, error: 'Category name is required' });
+    }
+    if (name.toLowerCase() === 'uncategorized') {
+      return res.status(400).json({ success: false, error: 'Cannot delete the default Uncategorized category' });
+    }
+
+    await client.query('BEGIN');
+
+    const delCat = await client.query(
+      'DELETE FROM categories WHERE company_id::text = $1::text AND LOWER(name) = LOWER($2)',
+      [req.company_id, name]
+    );
+
+    const updProds = await client.query(
+      `UPDATE products
+       SET category = 'Uncategorized', updated_at = CURRENT_TIMESTAMP
+       WHERE company_id::text = $1::text AND LOWER(COALESCE(category, '')) = LOWER($2)`,
+      [req.company_id, name]
+    );
+
+    if (delCat.rowCount === 0 && updProds.rowCount === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Category not found' });
+    }
+
+    await client.query('COMMIT');
+    res.json({
+      success: true,
+      deletedCategories: delCat.rowCount,
+      updatedProducts: updProds.rowCount,
+      message: `Category "${name}" deleted.${updProds.rowCount > 0 ? ` ${updProds.rowCount} product(s) moved to Uncategorized.` : ''}`
+    });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error deleting category:', error);
+    res.status(500).json({ success: false, error: 'Failed to delete category' });
+  } finally {
+    client.release();
+  }
+});
+
 export default router;

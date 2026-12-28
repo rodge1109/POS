@@ -884,6 +884,37 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
     }
   };
 
+  const deleteCategory = async (catName) => {
+    const affectedCount = regularProducts.filter(
+      p => String(p.category || '').toLowerCase() === String(catName).toLowerCase()
+    ).length;
+    const msg = affectedCount > 0
+      ? `Delete category "${catName}"?\n\n${affectedCount} product(s) in this category will be moved to "Uncategorized".`
+      : `Delete empty category "${catName}"?`;
+    if (!window.confirm(msg)) return;
+
+    try {
+      setCategorySaving(true);
+      const res = await fetchWithAuth(`${API_URL}/categories`, {
+        method: 'DELETE',
+        body: JSON.stringify({ name: catName })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || 'Failed to delete category');
+      }
+      if (selectedCategory === catName) setSelectedCategory('All');
+      if (renameFrom === catName) setRenameFrom('');
+      await refreshProducts();
+      alert(data.message || `Category "${catName}" deleted.`);
+    } catch (e) {
+      console.error('Error deleting category:', e);
+      alert(e.message || 'Failed to delete category');
+    } finally {
+      setCategorySaving(false);
+    }
+  };
+
   const addModifier = async () => {
     const name = modifierForm.name.trim();
     const price = Number(modifierForm.price || 0);
@@ -1765,15 +1796,37 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
             </div>
 
             <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="px-4 py-3 border-b border-gray-200">
+              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
                 <h3 className="font-semibold text-gray-800">Current Categories</h3>
+                <span className="text-xs text-gray-400">Click ✕ on a category to delete it</span>
               </div>
               <div className="p-4 flex flex-wrap gap-2">
-                {categories.filter(c => c !== 'All' && c !== 'Combos').map(cat => (
-                  <span key={cat} className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm">
-                    {cat}
-                  </span>
-                ))}
+                {categories.filter(c => c !== 'All' && c !== 'Combos').map(cat => {
+                  const count = regularProducts.filter(
+                    p => String(p.category || '').toLowerCase() === String(cat).toLowerCase()
+                  ).length;
+                  const canDelete = String(cat).toLowerCase() !== 'uncategorized';
+                  return (
+                    <span
+                      key={cat}
+                      className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 bg-gray-100 text-gray-700 rounded-full text-sm border border-gray-200"
+                    >
+                      <span className="font-medium">{cat}</span>
+                      <span className="text-[11px] text-gray-400 font-mono">({count})</span>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          disabled={categorySaving}
+                          onClick={() => deleteCategory(cat)}
+                          title={`Delete category "${cat}"`}
+                          className="ml-0.5 w-5 h-5 rounded-full flex items-center justify-center text-gray-400 hover:bg-red-100 hover:text-red-600 transition-colors disabled:opacity-40"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </span>
+                  );
+                })}
               </div>
             </div>
           </div>
