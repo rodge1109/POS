@@ -10233,129 +10233,127 @@ function CustomersPage({ setCurrentPage }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-0 pb-12 font-dashboard">
-      <div className="max-w-7xl mx-auto px-4 md:px-6 space-y-8">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h1 className="text-3xl font-black text-gray-900 tracking-tight ">Customer Intelligence</h1>
-            <p className="text-gray-500 font-medium">Lifecycle management for your most valuable assets.</p>
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight">Customers</h1>
+            <p className="text-xs text-gray-500">Manage customer profiles, loyalty points, and credit balances.</p>
           </div>
-          <div className="flex gap-3">
+          <div className="flex items-center gap-2">
             <button
               onClick={() => setCurrentPage('pos')}
-              className="px-6 py-3 bg-white border border-gray-200 rounded-xl font-bold text-gray-600 hover:bg-gray-50 transition-all shadow-sm"
+              className="px-3.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
             >
-              EXIT TO POS
+              Exit to POS
             </button>
             <button
               onClick={() => setShowForm(true)}
-              className="px-6 py-3 bg-cyan-600 text-white rounded-xl font-bold hover:bg-cyan-700 transition-all shadow-lg hover:shadow-cyan-200"
+              className="px-3.5 py-1.5 bg-cyan-600 text-white rounded-lg text-xs font-semibold hover:bg-cyan-700 transition-colors shadow-xs"
             >
-              + NEW CUSTOMER
+              + New Customer
             </button>
           </div>
         </div>
 
         {/* CRM Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-            <div className="flex items-center space-x-3 text-cyan-600 mb-2">
-              <User className="w-5 h-5" />
-              <span className="text-xs font-black uppercase tracking-widest">Total Profiles</span>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
+            <div className="flex items-center gap-2 text-cyan-600 mb-1">
+              <User className="w-4 h-4" />
+              <span className="text-[11px] font-semibold uppercase tracking-wide">Total Profiles</span>
             </div>
-            <p className="text-3xl font-black text-gray-900">{customers.length}</p>
-            <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold">Registered Customers</p>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">{customers.length}</p>
+            <p className="text-[11px] text-gray-400">Registered Customers</p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-            <div className="flex items-center space-x-3 text-purple-600 mb-2">
-              <TrendingUp className="w-5 h-5" />
-              <span className="text-xs font-black uppercase tracking-widest">Loyalty Pool</span>
+          <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
+            <div className="flex items-center gap-2 text-purple-600 mb-1">
+              <TrendingUp className="w-4 h-4" />
+              <span className="text-[11px] font-semibold uppercase tracking-wide">Loyalty Pool</span>
             </div>
-            <p className="text-3xl font-black text-gray-900">{totalLoyalty.toLocaleString()}</p>
-            <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold">Total Points Issued</p>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">{totalLoyalty.toLocaleString()}</p>
+            <p className="text-[11px] text-gray-400">Total Points Issued</p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-            <div className="flex items-center space-x-3 text-orange-600 mb-2">
-              <AlertTriangle className="w-5 h-5" />
-              <span className="text-xs font-black uppercase tracking-widest">Credit Exposure</span>
+          <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
+            <div className="flex items-center gap-2 text-orange-600 mb-1">
+              <AlertTriangle className="w-4 h-4" />
+              <span className="text-[11px] font-semibold uppercase tracking-wide">Credit Exposure</span>
             </div>
-            <p className="text-3xl font-black text-orange-600">₱{totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
-            <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold">Outstanding Balances</p>
+            <p className="text-xl font-bold text-orange-600 tabular-nums">₱{totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+            <p className="text-[11px] text-gray-400">Outstanding Balances</p>
           </div>
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-            <div className="flex items-center space-x-3 text-emerald-600 mb-2">
-              <PieChart className="w-5 h-5" />
-              <span className="text-xs font-black uppercase tracking-widest">Avg Engagement</span>
+          <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
+            <div className="flex items-center gap-2 text-emerald-600 mb-1">
+              <PieChart className="w-4 h-4" />
+              <span className="text-[11px] font-semibold uppercase tracking-wide">Avg Engagement</span>
             </div>
-            <p className="text-3xl font-black text-gray-900">84%</p>
-            <p className="text-[10px] text-gray-400 mt-1 uppercase font-bold">Retention Rate</p>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">84%</p>
+            <p className="text-[11px] text-gray-400">Retention Rate</p>
           </div>
         </div>
 
-        {error && <div className="bg-red-50 text-red-700 border border-red-100 rounded-xl p-4 text-xs font-bold animate-pulse">{error}</div>}
+        {error && <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg px-3.5 py-2.5 text-xs font-semibold">{error}</div>}
 
-        <div className="bg-white rounded-[2rem] shadow-xl shadow-gray-200/50 border border-gray-100 overflow-hidden">
-          <div className="flex items-center justify-between px-8 py-6 border-b border-gray-50 bg-gray-50/50">
-            <h3 className="font-black text-gray-900 uppercase tracking-widest text-sm">Customer Census</h3>
-            <button onClick={loadCustomers} className="text-[10px] font-black uppercase tracking-widest px-4 py-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-all flex items-center space-x-2">
-              <Activity className="w-3 h-3 text-cyan-600" />
-              <span>SYNC DATA</span>
+        <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 bg-gray-50/70">
+            <h3 className="font-bold text-gray-900 text-sm">Customer Directory</h3>
+            <button onClick={loadCustomers} className="text-xs font-semibold px-3 py-1 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-1.5 text-gray-700">
+              <Activity className="w-3.5 h-3.5 text-cyan-600" />
+              <span>Sync Data</span>
             </button>
           </div>
           {loading ? (
-            <div className="p-20 text-center">
-              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-4 border-cyan-600 mb-4"></div>
-              <p className="text-gray-400 font-bold uppercase tracking-widest text-xs">Accessing Database...</p>
+            <div className="p-10 text-center">
+              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-600 mb-2"></div>
+              <p className="text-gray-400 font-medium text-xs">Loading customers...</p>
             </div>
           ) : (
-            <div className="overflow-x-auto h-[50vh] scrollbar-hide">
+            <div className="overflow-x-auto max-h-[62vh]">
               <table className="w-full text-sm font-data-table">
-                <thead className="bg-[#FBFCFE] text-gray-400 border-b border-gray-50 sticky top-0 z-10">
+                <thead className="bg-gray-50 text-gray-500 border-b border-gray-200 sticky top-0 z-10">
                   <tr>
-                    <th className="px-8 py-5 text-left font-black uppercase tracking-widest text-[10px]">Subscriber</th>
-                    <th className="px-8 py-5 text-left font-black uppercase tracking-widest text-[10px]">Contact Intel</th>
-                    <th className="px-8 py-5 text-left font-black uppercase tracking-widest text-[10px]">Loyalty Stats</th>
-                    <th className="px-8 py-5 text-left font-black uppercase tracking-widest text-[10px]">Ledger Status</th>
-                    <th className="px-8 py-5 text-left font-black uppercase tracking-widest text-[10px]">Onboarding</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Customer</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Contact</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Loyalty</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Credit Balance</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Joined</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-gray-100">
                   {customers.length === 0 && (
-                    <tr><td className="px-8 py-20 text-center text-gray-400 italic" colSpan={5}>No customer profiles currently synchronized.</td></tr>
+                    <tr><td className="px-3 py-8 text-center text-xs text-gray-400" colSpan={5}>No customers found.</td></tr>
                   )}
                   {customers.map(c => (
-                    <tr key={c.id} className="hover:bg-cyan-50/30 transition-colors group">
-                      <td className="px-8 py-5">
-                        <div className="flex items-center space-x-4">
-                          <div className="w-10 h-10 bg-cyan-100 text-cyan-600 rounded-xl flex items-center justify-center font-black text-sm group-hover:scale-110 transition-transform">
+                    <tr key={c.id} className="hover:bg-gray-50/80 transition-colors group">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-8 h-8 bg-cyan-50 text-cyan-700 border border-cyan-100 rounded-lg flex items-center justify-center font-bold text-xs shrink-0">
                             {c.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <p className="font-bold text-gray-900 leading-none mb-1">{c.name}</p>
-                            <p className="text-[10px] font-black text-gray-400 tracking-tighter uppercase">ID: LMN-{c.id.toString().padStart(4, '0')}</p>
+                            <p className="font-medium text-gray-900 leading-tight">{c.name}</p>
+                            <p className="text-[11px] text-gray-400 tabular-nums">ID: LMN-{c.id.toString().padStart(4, '0')}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-8 py-5">
-                        <p className="text-gray-600 font-bold text-xs">{c.phone || '—'}</p>
-                        <p className="text-[10px] text-gray-400 lowercase">{c.email || 'no-email-linked'}</p>
+                      <td className="px-3 py-2">
+                        <p className="text-gray-700 font-medium text-xs tabular-nums">{c.phone || '—'}</p>
+                        <p className="text-[11px] text-gray-400">{c.email || '—'}</p>
                       </td>
-                      <td className="px-8 py-5">
-                        <div className="flex items-center space-x-2 mb-1">
-                          <span className="w-2 h-2 rounded-full bg-cyan-500"></span>
-                          <p className="text-gray-800 font-bold text-xs">{(c.loyalty_points || 0)} <span className="text-gray-400 font-normal">pts</span></p>
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-gray-800 font-semibold text-xs tabular-nums">{(c.loyalty_points || 0)} pts</span>
+                          <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 bg-cyan-50 text-cyan-700 rounded">{c.loyalty_tier || 'standard'}</span>
                         </div>
-                        <span className="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 bg-cyan-50 text-cyan-700 rounded-md">{c.loyalty_tier || 'standard'}</span>
                       </td>
-                      <td className="px-8 py-5">
-                        <p className={`font-black text-xs ${Number(c.credit_balance) > 0 ? 'text-orange-600' : 'text-emerald-600'}`}>
+                      <td className="px-3 py-2 tabular-nums">
+                        <span className={`font-semibold text-xs ${Number(c.credit_balance) > 0 ? 'text-orange-600' : 'text-emerald-600'}`}>
                           ₱{(Number(c.credit_balance) || 0).toFixed(2)}
-                        </p>
-                        <p className="text-[9px] font-bold text-gray-400 uppercase">Current Balance</p>
+                        </span>
                       </td>
-                      <td className="px-8 py-5">
-                        <div className="flex items-center text-gray-500 text-xs font-bold space-x-2">
-                          <Clock className="w-3 h-3 opacity-40" />
+                      <td className="px-3 py-2">
+                        <div className="flex items-center text-gray-500 text-xs gap-1.5 tabular-nums">
+                          <Clock className="w-3.5 h-3.5 opacity-40" />
                           <span>{c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</span>
                         </div>
                       </td>
@@ -11111,17 +11109,17 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
       : 'ok';
 
   return (
-    <div className="reports-lineitems min-h-screen bg-gray-100 pt-0 printable-report">
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-5">
+    <div className="reports-lineitems min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800 printable-report">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
         {/* Header Card */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
-              <FileText className="w-6 h-6" />
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 print:hidden">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+              <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-gray-900">Reports & Analytics</h1>
-              <p className="text-xs text-gray-500 mt-0.5">
+              <h1 className="text-lg font-bold text-gray-900 tracking-tight leading-tight">Reports & Analytics</h1>
+              <p className="text-xs text-gray-500">
                 Viewing: <span className="font-semibold text-cyan-700">{currentReportMeta.name}</span> — {currentReportMeta.sub}
               </p>
             </div>
@@ -11130,7 +11128,7 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => window.print()}
-              className="px-3.5 py-2 bg-white text-gray-700 border border-gray-300 rounded-xl hover:border-cyan-500 hover:text-cyan-700 flex items-center gap-2 text-xs font-semibold transition-colors"
+              className="px-3 py-1.5 bg-white text-gray-700 border border-gray-300 rounded-lg hover:border-cyan-500 hover:text-cyan-700 flex items-center gap-1.5 text-xs font-semibold transition-colors"
               title="Print current report"
             >
               <Printer className="w-4 h-4" />
@@ -11139,7 +11137,7 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
             <button
               onClick={handleEmailReport}
               disabled={emailLoading}
-              className="px-3.5 py-2 bg-white text-gray-700 border border-gray-300 rounded-xl hover:border-cyan-500 hover:text-cyan-700 flex items-center gap-2 text-xs font-semibold transition-colors disabled:opacity-50"
+              className="px-3 py-1.5 bg-white text-gray-700 border border-gray-300 rounded-lg hover:border-cyan-500 hover:text-cyan-700 flex items-center gap-1.5 text-xs font-semibold transition-colors disabled:opacity-50"
               title="Send report to email"
             >
               {emailLoading ? (
@@ -11152,7 +11150,7 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
             <select
               value={dateRange}
               onChange={(e) => setDateRange(e.target.value)}
-              className="px-3.5 py-2 border border-gray-300 rounded-xl text-xs bg-gray-50 hover:bg-white font-semibold text-gray-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
+              className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs bg-white font-semibold text-gray-800 focus:border-cyan-500 focus:outline-none"
             >
               <option value="today">Today</option>
               <option value="week">Last 7 Days</option>
@@ -11163,8 +11161,8 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
         </div>
 
         {dateRange === 'custom' && (
-          <div className="bg-white rounded-xl border border-gray-200 p-3 flex flex-wrap items-center gap-3 print:hidden">
-            <span className="text-xs font-bold uppercase text-gray-500">Custom Range:</span>
+          <div className="bg-white rounded-xl border border-gray-200 px-3.5 py-2.5 flex flex-wrap items-center gap-2.5 print:hidden">
+            <span className="text-xs font-semibold uppercase text-gray-500">Custom Range:</span>
             <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-medium" />
             <span className="text-xs text-gray-400">to</span>
             <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-medium" />
@@ -11172,8 +11170,8 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
         )}
 
         {/* Icon Grid Report Selector (matches Migration Tools card grid) */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden print:hidden">
-          <div className="px-6 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-2">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden print:hidden">
+          <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-2">
             <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
               Choose a Report
             </h2>
@@ -11188,7 +11186,7 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
           </div>
 
           {showReportGrid && (
-            <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-3">
+            <div className="p-3 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-2.5">
               {reportTypes.map((r) => {
                 const Icon = r.icon;
                 const isSelected = activeReport === r.id;
@@ -11197,16 +11195,16 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
                     key={r.id}
                     type="button"
                     onClick={() => setCurrentPage(r.id)}
-                    className={`flex flex-col items-center text-center p-3.5 rounded-xl border transition-all ${
+                    className={`flex flex-col items-center text-center p-2.5 rounded-xl border transition-all ${
                       isSelected
-                        ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-sm'
+                        ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-xs'
                         : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
                     }`}
                   >
-                    <div className={`w-10 h-10 ${r.bg} rounded-xl flex items-center justify-center mb-2`}>
-                      <Icon className={`w-5 h-5 ${r.color}`} />
+                    <div className={`w-9 h-9 ${r.bg} rounded-lg flex items-center justify-center mb-1.5`}>
+                      <Icon className={`w-4 h-4 ${r.color}`} />
                     </div>
-                    <span className="text-xs font-bold text-gray-800 leading-tight">{r.name}</span>
+                    <span className="text-xs font-semibold text-gray-800 leading-tight">{r.name}</span>
                     <span className="text-[10px] text-gray-500 mt-0.5 leading-tight">{r.sub}</span>
                   </button>
                 );
@@ -12460,60 +12458,60 @@ function KitchenReportPage() {
   const inProgress = orders.filter(o => ['received', 'open', 'preparing'].includes(o.order_status)).length;
 
   return (
-    <div className="min-h-screen bg-gray-100 pt-20">
-      <div className="max-w-5xl mx-auto px-4 py-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Kitchen Report</h1>
+    <div className="min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <h1 className="text-lg font-bold text-gray-900 tracking-tight">Kitchen Report</h1>
           <input
             type="date"
             value={date}
             onChange={e => setDate(e.target.value)}
-            className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            className="border border-gray-300 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-cyan-500 bg-white"
           />
         </div>
 
         {/* Summary cards */}
-        <div className="grid grid-cols-3 gap-4 mb-6">
-          <div className="bg-white rounded-xl p-4 shadow-sm text-center">
-            <p className="text-3xl font-bold text-gray-800">{orders.length}</p>
-            <p className="text-sm text-gray-500 mt-1">Total Orders</p>
+        <div className="grid grid-cols-3 gap-3">
+          <div className="bg-white rounded-xl border border-gray-200 p-3.5 shadow-xs text-center">
+            <p className="text-xl font-bold text-gray-900 tabular-nums">{orders.length}</p>
+            <p className="text-xs text-gray-500 mt-0.5">Total Orders</p>
           </div>
-          <div className="bg-white rounded-xl p-4 shadow-sm text-center">
-            <p className="text-3xl font-bold text-cyan-600">{completed}</p>
-            <p className="text-sm text-gray-500 mt-1">Completed</p>
+          <div className="bg-white rounded-xl border border-gray-200 p-3.5 shadow-xs text-center">
+            <p className="text-xl font-bold text-cyan-600 tabular-nums">{completed}</p>
+            <p className="text-xs text-gray-500 mt-0.5">Completed</p>
           </div>
-          <div className="bg-white rounded-xl p-4 shadow-sm text-center">
-            <p className="text-3xl font-bold text-orange-500">{inProgress}</p>
-            <p className="text-sm text-gray-500 mt-1">In Progress</p>
+          <div className="bg-white rounded-xl border border-gray-200 p-3.5 shadow-xs text-center">
+            <p className="text-xl font-bold text-orange-500 tabular-nums">{inProgress}</p>
+            <p className="text-xs text-gray-500 mt-0.5">In Progress</p>
           </div>
         </div>
 
         {loading ? (
-          <div className="text-center py-12 text-gray-400">Loading...</div>
+          <div className="text-center py-10 text-xs text-gray-400">Loading...</div>
         ) : orders.length === 0 ? (
-          <div className="text-center py-12 bg-white rounded-xl shadow-sm">
-            <p className="text-gray-400 text-lg font-medium">No kitchen orders for this date</p>
+          <div className="text-center py-10 bg-white rounded-xl border border-gray-200 shadow-xs">
+            <p className="text-gray-400 text-sm font-medium">No kitchen orders for this date</p>
           </div>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
             <table className="w-full text-sm font-data-table">
               <thead className="bg-gray-50 border-b border-gray-200">
                 <tr>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Order</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Table / Type</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Kitchen Items</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Time</th>
-                  <th className="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
+                  <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Order</th>
+                  <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Table / Type</th>
+                  <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Kitchen Items</th>
+                  <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Time</th>
+                  <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {orders.map(order => (
-                  <tr key={order.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-mono font-medium text-gray-800">{order.order_number}</td>
-                    <td className="px-4 py-3 text-gray-600">
+                  <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
+                    <td className="px-3 py-2 font-mono text-xs font-medium text-gray-900">{order.order_number}</td>
+                    <td className="px-3 py-2 text-xs text-gray-600">
                       {order.table_number ? <span className="font-semibold">Table {order.table_number}</span> : <span className="capitalize">{order.service_type || order.order_type}</span>}
                     </td>
-                    <td className="px-4 py-3 text-gray-700">
+                    <td className="px-3 py-2 text-gray-700">
                       <div className="space-y-0.5">
                         {order.items?.map((item, i) => (
                           <div key={i} className={`text-xs ${item.status === 'voided' ? 'line-through text-gray-400' : ''}`}>
@@ -12524,11 +12522,11 @@ function KitchenReportPage() {
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-gray-500 text-xs">
+                    <td className="px-3 py-2 text-gray-500 text-xs tabular-nums">
                       {new Date(order.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                     </td>
-                    <td className="px-4 py-3">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold capitalize ${statusColor(order.order_status)}`}>
+                    <td className="px-3 py-2">
+                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold capitalize ${statusColor(order.order_status)}`}>
                         {order.order_status}
                       </span>
                     </td>
@@ -12536,7 +12534,7 @@ function KitchenReportPage() {
                 ))}
               </tbody>
             </table>
-            <div className="px-4 py-3 border-t border-gray-100 bg-gray-50 text-xs text-gray-500">
+            <div className="px-3 py-2 border-t border-gray-200 bg-gray-50 text-xs text-gray-500 tabular-nums">
               {orders.length} orders · {totalItems} kitchen items total
             </div>
           </div>
@@ -12727,53 +12725,83 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
   });
 
   return (
-    <div className="orders-lineitems min-h-screen bg-gray-100 pt-0">
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-4">
-          <h1 className="text-2xl font-bold text-gray-800">Orders</h1>
-          {pendingOrders.length > 0 && (
-            <div className="bg-amber-500 text-white px-3 py-1 rounded-lg text-xs font-black uppercase tracking-widest animate-pulse">
-              {pendingOrders.length} OFFLINE
+    <div className="orders-lineitems min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
+        {/* Header with Tabs & Search */}
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-lg font-bold text-gray-900 tracking-tight">Orders</h1>
+              {pendingOrders.length > 0 && (
+                <div className="bg-amber-500 text-white px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide animate-pulse">
+                  {pendingOrders.length} Offline
+                </div>
+              )}
             </div>
-          )}
+            <div className="relative w-full sm:w-64">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Search className="h-4 w-4 text-gray-400" />
+              </div>
+              <input
+                type="text"
+                placeholder="Search orders..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="pl-9 pr-3 py-1.5 w-full border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500 bg-white"
+              />
+            </div>
+          </div>
+          <div className="flex gap-1.5 flex-wrap pt-1 border-t border-gray-100">
+            {views.map(view => (
+              <button
+                key={view.id}
+                onClick={() => setCurrentPage(view.id)}
+                className={`px-3.5 py-1.5 rounded-lg font-semibold text-xs transition-colors ${currentView === view.id ? 'bg-cyan-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
+                  }`}
+              >
+                {view.name}
+              </button>
+            ))}
+          </div>
         </div>
+
         {/* 🚨 Offline Orders Section */}
         {pendingOrders.length > 0 && (
-          <div className="mb-6 bg-white rounded-xl shadow-lg border-2 border-amber-500 overflow-hidden">
-            <div className="bg-amber-500 text-white px-6 py-3 flex items-center justify-between">
+          <div className="bg-white rounded-xl shadow-xs border-2 border-amber-500 overflow-hidden">
+            <div className="bg-amber-500 text-white px-4 py-2.5 flex items-center justify-between">
               <div>
-                <h3 className="font-black text-xs uppercase tracking-widest">Saved Locally (Unsynced)</h3>
-                <p className="text-[10px] opacity-90 mt-0.5">These orders are saved to this device and will sync automatically when online.</p>
+                <h3 className="font-bold text-xs uppercase tracking-wide">Saved Locally (Unsynced)</h3>
+                <p className="text-[11px] opacity-90">These orders are saved to this device and will sync automatically when online.</p>
               </div>
               <button
                 onClick={async () => {
                   const syncBtn = document.querySelector('[data-sync-btn]');
                   if (syncBtn) { syncBtn.click(); }
                 }}
-                className="bg-white text-amber-600 px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all active:scale-95"
+                className="bg-white text-amber-600 px-3 py-1 rounded-lg text-xs font-bold transition-all active:scale-95"
               >
                 Sync Now
               </button>
             </div>
-            <div className="divide-y divide-gray-100 max-h-64 overflow-y-auto">
+            <div className="divide-y divide-gray-100 max-h-60 overflow-y-auto">
               {pendingOrders.map((o, idx) => (
-                <div key={idx} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50">
+                <div key={idx} className="px-4 py-2.5 flex items-center justify-between hover:bg-gray-50">
                   <div>
                     <div className="flex items-center gap-2">
-                      <p className="font-black text-[10px] text-gray-400">LOCAL ID: {idx + 1}</p>
+                      <p className="font-bold text-[10px] text-gray-400">LOCAL ID: {idx + 1}</p>
                       {o.status === 'failed' && (
-                        <span className="bg-red-500 text-white text-[8px] px-1.5 py-0.5 rounded-full font-black uppercase tracking-tighter">Sync Error</span>
+                        <span className="bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase">Sync Error</span>
                       )}
                     </div>
-                    <p className="font-bold text-sm text-gray-800">{o.customerName || 'Walk-in'} · {o.service_type}</p>
+                    <p className="font-semibold text-xs text-gray-800">{o.customerName || 'Walk-in'} · {o.service_type}</p>
                     {o.lastError && (
-                      <p className="text-[10px] text-red-600 font-bold mt-0.5 italic">⚠️ {o.lastError}</p>
+                      <p className="text-[11px] text-red-600 font-medium mt-0.5">⚠️ {o.lastError}</p>
                     )}
                   </div>
-                  <div className="flex items-center gap-4">
-                    <div className="text-right">
-                      <p className="font-black text-sm text-cyan-700">₱{(o.total_amount || 0).toFixed(2)}</p>
-                      <p className="text-[10px] text-gray-400 font-bold uppercase">{o.date ? new Date(o.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent'}</p>
+                  <div className="flex items-center gap-3">
+                    <div className="text-right tabular-nums">
+                      <p className="font-bold text-xs text-cyan-700">₱{(o.total_amount || 0).toFixed(2)}</p>
+                      <p className="text-[10px] text-gray-400">{o.date ? new Date(o.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent'}</p>
                     </div>
                     <button
                       onClick={async (e) => {
@@ -12785,10 +12813,10 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                           fetchOrders();
                         }
                       }}
-                      className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-500 hover:text-white transition-all border border-red-100 shadow-sm active:scale-90"
+                      className="p-1.5 bg-red-50 text-red-500 rounded-lg hover:bg-red-500 hover:text-white transition-colors border border-red-100"
                       title="Force delete order"
                     >
-                      <Trash2 className="w-5 h-5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -12797,104 +12825,77 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
           </div>
         )}
 
-        <div className="mb-4">
+        <div>
           <ReconciliationAssistant message={ordersAssistantMessage} mood={ordersAssistantMood} />
         </div>
 
-        {/* Tabs and Search */}
-        <div className="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center mb-6">
-          <div className="flex gap-2">
-            {views.map(view => (
-              <button
-                key={view.id}
-                onClick={() => setCurrentPage(view.id)}
-                className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${currentView === view.id ? 'bg-cyan-600 text-white' : 'bg-white text-gray-600 hover:bg-green-50'
-                  }`}
-              >
-                {view.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="relative w-full md:w-64">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <Search className="h-4 w-4 text-gray-400" />
-            </div>
-            <input
-              type="text"
-              placeholder="Search orders..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 pr-4 py-2 w-full border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all shadow-sm bg-white"
-            />
-          </div>
-        </div>
-
         {loading ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600"></div>
+          <div className="flex items-center justify-center h-48 bg-white rounded-xl border border-gray-200">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-cyan-600"></div>
           </div>
         ) : (
-          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
-            <table className="w-full font-data-table">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Order #</th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Date/Time</th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Type</th>
-                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Status</th>
-                  <th className="text-right px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Total</th>
-                  <th className="text-center px-6 py-3 text-xs font-semibold text-gray-500 uppercase">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200">
-                {displayOrders.map(order => (
-                  <tr key={order.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 font-medium text-gray-900">#{order.order_number}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500">{new Date(order.created_at).toLocaleString()}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${order.order_type === 'pos' ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'
-                        }`}>{order.order_type?.toUpperCase()}</span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2 py-1 rounded-full text-xs font-medium ${order.order_status === 'completed' ? 'bg-cyan-100 text-cyan-700' :
-                        order.order_status === 'received' ? 'bg-blue-100 text-blue-700' :
-                          order.order_status === 'preparing' ? 'bg-orange-100 text-orange-700' :
-                            order.order_status === 'open' ? 'bg-cyan-100 text-cyan-700' :
-                              order.order_status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                                order.order_status === 'refunded' ? 'bg-red-100 text-red-700' :
-                                  'bg-gray-100 text-gray-700'
-                        }`}>{order.order_status}</span>
-                      {order.adjustment_count > 0 && (
-                        <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-600">{order.adjustment_count} adj</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-right font-medium">Php {(parseFloat(order.total_amount) || 0).toFixed(2)}</td>
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex justify-center items-center gap-2">
-                        <button
-                          onClick={() => handleViewOrderDetails(order)}
-                          className="text-blue-600 hover:text-blue-800 text-xs font-bold px-2.5 py-1 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors"
-                        >
-                          View
-                        </button>
-                        {!['refunded', 'voided'].includes(String(order.order_status || '').toLowerCase()) && (
-                          <button
-                            onClick={() => handleOpenRefundModal(order)}
-                            className="text-red-600 hover:text-red-800 text-xs font-bold px-2.5 py-1 bg-red-50 hover:bg-red-100 rounded-lg border border-red-200 transition-colors"
-                          >
-                            Refund / Void
-                          </button>
-                        )}
-                      </div>
-                    </td>
+          <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full font-data-table">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Order #</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Date/Time</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Type</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+                    <th className="text-right px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Total</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
                   </tr>
-                ))}
-                {displayOrders.length === 0 && (
-                  <tr><td colSpan="6" className="px-6 py-8 text-center text-gray-500">No orders found</td></tr>
-                )}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {displayOrders.map(order => (
+                    <tr key={order.id} className="hover:bg-gray-50/80 transition-colors">
+                      <td className="px-3 py-2 text-xs font-semibold text-gray-900 tabular-nums">#{order.order_number}</td>
+                      <td className="px-3 py-2 text-xs text-gray-500 tabular-nums">{new Date(order.created_at).toLocaleString()}</td>
+                      <td className="px-3 py-2">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${order.order_type === 'pos' ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'
+                          }`}>{order.order_type?.toUpperCase()}</span>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${order.order_status === 'completed' ? 'bg-cyan-100 text-cyan-700' :
+                          order.order_status === 'received' ? 'bg-blue-100 text-blue-700' :
+                            order.order_status === 'preparing' ? 'bg-orange-100 text-orange-700' :
+                              order.order_status === 'open' ? 'bg-cyan-100 text-cyan-700' :
+                                order.order_status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
+                                  order.order_status === 'refunded' ? 'bg-red-100 text-red-700' :
+                                    'bg-gray-100 text-gray-700'
+                          }`}>{order.order_status}</span>
+                        {order.adjustment_count > 0 && (
+                          <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-600">{order.adjustment_count} adj</span>
+                        )}
+                      </td>
+                      <td className="px-3 py-2 text-right text-xs font-semibold text-gray-900 tabular-nums">Php {(parseFloat(order.total_amount) || 0).toFixed(2)}</td>
+                      <td className="px-3 py-2 text-center">
+                        <div className="flex justify-center items-center gap-1.5">
+                          <button
+                            onClick={() => handleViewOrderDetails(order)}
+                            className="text-blue-700 hover:bg-blue-100 text-[11px] font-semibold px-2 py-0.5 bg-blue-50 rounded transition-colors"
+                          >
+                            View
+                          </button>
+                          {!['refunded', 'voided'].includes(String(order.order_status || '').toLowerCase()) && (
+                            <button
+                              onClick={() => handleOpenRefundModal(order)}
+                              className="text-red-700 hover:bg-red-100 text-[11px] font-semibold px-2 py-0.5 bg-red-50 rounded border border-red-200 transition-colors"
+                            >
+                              Refund / Void
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {displayOrders.length === 0 && (
+                    <tr><td colSpan="6" className="px-3 py-6 text-center text-xs text-gray-500">No orders found</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
@@ -14568,24 +14569,24 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
     });
 
   return (
-    <div className="inventory-lineitems min-h-screen bg-gray-50 pt-0">
+    <div className="inventory-lineitems min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
       {showBatchesModal && selectedItemForBatches && (
         <BatchManagementModal
           item={selectedItemForBatches}
           onClose={() => { setShowBatchesModal(false); setSelectedItemForBatches(null); }}
         />
       )}
-      <div className="w-full px-2 py-2">
+      <div className="w-full max-w-[1600px] mx-auto">
         {/* Compact Header */}
-        <div className="flex items-center justify-between mb-2 bg-white px-3 py-2 border-b">
-          <div className="flex items-center gap-4">
-            <h1 className="text-sm font-semibold text-gray-700">Inventory</h1>
-            <div className="flex gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3 bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-2.5">
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight">Inventory</h1>
+            <div className="flex gap-1.5 flex-wrap">
               {views.map(view => (
                 <button
                   key={view.id}
                   onClick={() => setCurrentPage(view.id)}
-                  className={`px-2 py-1 text-xs font-medium transition-all ${currentView === view.id ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors ${currentView === view.id ? 'bg-cyan-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
                     }`}
                 >
                   {view.name}
@@ -14593,17 +14594,17 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
               ))}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={downloadProductTemplate}
-              className="px-2 py-1 text-[10px] bg-gray-100 text-gray-700 border border-gray-300 hover:bg-gray-200"
+              className="px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-200 transition-colors"
             >
               Get CSV Template
             </button>
             <button
               onClick={() => productCsvInputRef.current?.click()}
               disabled={importingProductCsv}
-              className="px-2 py-1 text-[10px] bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
+              className="px-2.5 py-1 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
               {importingProductCsv ? 'Importing...' : 'Bulk Import Menu'}
             </button>
@@ -14619,13 +14620,13 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
               placeholder="Search..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="px-2 py-1 text-[10px] border border-gray-300 w-40 focus:outline-none focus:border-cyan-500 rounded"
+              className="px-2.5 py-1 text-xs border border-gray-300 w-44 focus:outline-none focus:border-cyan-500 rounded-lg bg-white"
             />
             {currentView === 'inventory-stock' && (
               <select
                 value={trackingFilter}
                 onChange={(e) => setTrackingFilter(e.target.value)}
-                className="px-2 py-1 text-[10px] border border-gray-300 rounded focus:outline-none focus:border-cyan-500 bg-white"
+                className="px-2.5 py-1 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500 bg-white"
               >
                 <option value="All">All Tracking Types</option>
                 <option value="Standalone">Standalone Only (Retail)</option>
@@ -14636,7 +14637,7 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
         </div>
 
         {currentView === 'inventory-stock' && (
-          <div className="bg-white border overflow-auto" style={{ maxHeight: 'calc(100vh - 160px)' }}>
+          <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-auto" style={{ maxHeight: 'calc(100vh - 165px)' }}>
             <table className="w-full text-xs border-collapse font-data-table">
               <thead className="bg-gray-100 sticky top-0">
                 <tr>
@@ -16258,165 +16259,169 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 pt-0">
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Staff Management</h1>
-          <div className="flex items-center gap-3">
-            {employee?.role === 'admin' && (
+    <div className="min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
+        {/* Header with Tabs */}
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 mb-2.5">
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight">Staff Management</h1>
+            <div className="flex items-center gap-2 flex-wrap">
+              {employee?.role === 'admin' && (
+                <button
+                  onClick={onOpenChangeAdminPasswordModal}
+                  className="bg-amber-500 text-white px-3.5 py-1.5 rounded-lg hover:bg-amber-600 font-semibold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                >
+                  <Key className="w-4 h-4" />
+                  Change Admin Password
+                </button>
+              )}
               <button
-                onClick={onOpenChangeAdminPasswordModal}
-                className="bg-amber-500 text-white px-4 py-2 rounded-lg hover:bg-amber-600 font-medium shadow-sm transition-all flex items-center gap-2"
+                onClick={() => setShowModal(true)}
+                className="bg-cyan-600 text-white px-3.5 py-1.5 rounded-lg hover:bg-cyan-700 font-semibold text-xs shadow-xs transition-colors flex items-center gap-1.5"
               >
-                <Key className="w-4 h-4" />
-                Change Admin Password
+                <Plus className="w-4 h-4" />
+                Add Employee
               </button>
-            )}
-            <button
-              onClick={() => setShowModal(true)}
-              className="bg-cyan-600 text-white px-4 py-2 rounded-lg hover:bg-cyan-700 font-medium shadow-sm transition-all flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Add Employee
-            </button>
+            </div>
+          </div>
+
+          <div className="flex gap-1.5 flex-wrap pt-1 border-t border-gray-100">
+            {views.map(view => (
+              <button
+                key={view.id}
+                onClick={() => setCurrentPage(view.id)}
+                className={`px-3.5 py-1.5 rounded-lg font-semibold text-xs transition-colors whitespace-nowrap ${currentView === view.id ? 'bg-cyan-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
+                  }`}
+              >
+                {view.name}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-1 scrollbar-hide">
-          {views.map(view => (
-            <button
-              key={view.id}
-              onClick={() => setCurrentPage(view.id)}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-all whitespace-nowrap ${currentView === view.id ? 'bg-cyan-600 text-white shadow-md' : 'bg-white text-gray-600 hover:bg-gray-50 border border-transparent hover:border-gray-200'
-                }`}
-            >
-              {view.name}
-            </button>
-          ))}
-        </div>
-
         {currentView === 'staff-employees' && (
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-            <table className="w-full font-data-table">
-              <thead className="bg-gray-50/80">
-                <tr>
-                  <th className="text-left px-6 py-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Name / ID</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Username</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Role</th>
-                  <th className="text-center px-6 py-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Status</th>
-                  <th className="text-center px-6 py-3 text-[11px] font-bold text-gray-400 uppercase tracking-wider">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {employees.map(emp => (
-                  <tr key={emp.id} className="hover:bg-cyan-50/30 transition-colors group">
-                    <td className="px-6 py-4">
-                      <div className="font-bold text-gray-800">{emp.name}</div>
-                      <div className="text-[10px] text-gray-400 font-mono">ID: #{emp.id}</div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 font-medium">{emp.username}</td>
-                    <td className="px-6 py-4">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-tight ${emp.role === 'admin' ? 'bg-purple-100 text-purple-700' :
-                        emp.role === 'manager' ? 'bg-blue-100 text-blue-700' :
-                          'bg-gray-100 text-gray-600'
-                        }`}>{emp.role}</span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold ${emp.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
-                        }`}>
-                        <div className={`w-1 h-1 rounded-full ${emp.active ? 'bg-emerald-500' : 'bg-red-500'}`} />
-                        {emp.active ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-center">
-                      <div className="flex items-center justify-center gap-3">
-                        <button
-                          className="text-amber-600 hover:text-amber-700 text-xs font-bold uppercase tracking-wider hover:underline"
-                          onClick={() => {
-                            setEditFormData({
-                              id: emp.id,
-                              name: emp.name,
-                              username: emp.username,
-                              pin: '',
-                              role: emp.role,
-                              active: emp.active
-                            });
-                            setFormError('');
-                            setShowEditModal(true);
-                          }}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="text-cyan-600 hover:text-cyan-700 text-xs font-bold uppercase tracking-wider hover:underline"
-                          onClick={() => {
-                            setSelectedEmpForPerms(emp);
-                            setCurrentPage('staff-permissions');
-                          }}
-                        >
-                          Permissions
-                        </button>
-                      </div>
-                    </td>
+          <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full font-data-table">
+                <thead className="bg-gray-50 border-b border-gray-200">
+                  <tr>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Name / ID</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Username</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {employees.map(emp => (
+                    <tr key={emp.id} className="hover:bg-gray-50/80 transition-colors">
+                      <td className="px-3 py-2">
+                        <div className="font-medium text-gray-900 leading-tight">{emp.name}</div>
+                        <div className="text-[11px] text-gray-400 tabular-nums">ID: #{emp.id}</div>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-gray-600 font-medium">{emp.username}</td>
+                      <td className="px-3 py-2">
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${emp.role === 'admin' ? 'bg-purple-100 text-purple-700' :
+                          emp.role === 'manager' ? 'bg-blue-100 text-blue-700' :
+                            'bg-gray-100 text-gray-600'
+                          }`}>{emp.role}</span>
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                          }`}>
+                          <div className={`w-1.5 h-1.5 rounded-full ${emp.active ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                          {emp.active ? 'Active' : 'Inactive'}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            className="text-amber-700 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded text-[11px] font-semibold transition-colors"
+                            onClick={() => {
+                              setEditFormData({
+                                id: emp.id,
+                                name: emp.name,
+                                username: emp.username,
+                                pin: '',
+                                role: emp.role,
+                                active: emp.active
+                              });
+                              setFormError('');
+                              setShowEditModal(true);
+                            }}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            className="text-cyan-700 bg-cyan-50 hover:bg-cyan-100 px-2 py-0.5 rounded text-[11px] font-semibold transition-colors"
+                            onClick={() => {
+                              setSelectedEmpForPerms(emp);
+                              setCurrentPage('staff-permissions');
+                            }}
+                          >
+                            Permissions
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
 
         {currentView === 'staff-permissions' && (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
             {/* Employee Selector */}
-            <div className="lg:col-span-1 bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-              <h3 className="font-black text-xs text-gray-400 uppercase tracking-widest mb-4">Select Team Member</h3>
+            <div className="lg:col-span-1 bg-white rounded-xl shadow-xs border border-gray-200 p-3.5">
+              <h3 className="font-bold text-xs text-gray-500 uppercase tracking-wide mb-2.5">Select Team Member</h3>
               <div className="space-y-1">
                 {employees.map(emp => (
                   <button
                     key={emp.id}
                     onClick={() => setSelectedEmpForPerms(emp)}
-                    className={`w-full text-left px-3 py-2.5 rounded-lg transition-all group ${selectedEmpForPerms?.id === emp.id ? 'bg-cyan-600 text-white shadow-md' : 'hover:bg-gray-50 text-gray-700'}`}
+                    className={`w-full text-left px-3 py-2 rounded-lg transition-colors group ${selectedEmpForPerms?.id === emp.id ? 'bg-cyan-600 text-white shadow-xs' : 'hover:bg-gray-50 text-gray-700'}`}
                   >
-                    <div className="font-bold text-sm leading-tight">{emp.name}</div>
-                    <div className={`text-[10px] font-medium uppercase tracking-tighter ${selectedEmpForPerms?.id === emp.id ? 'text-cyan-100' : 'text-gray-400 group-hover:text-cyan-600'}`}>{emp.role}</div>
+                    <div className="font-semibold text-xs leading-tight">{emp.name}</div>
+                    <div className={`text-[10px] font-medium uppercase ${selectedEmpForPerms?.id === emp.id ? 'text-cyan-100' : 'text-gray-400 group-hover:text-cyan-600'}`}>{emp.role}</div>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Permission Matrix */}
-            <div className="lg:col-span-3 space-y-6">
+            <div className="lg:col-span-3 space-y-3">
               {selectedEmpForPerms ? (
-                <div className="bg-white rounded-2xl shadow-xl border border-gray-100 overflow-hidden">
-                  <div className="bg-cyan-600 px-6 py-4 flex items-center justify-between">
+                <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+                  <div className="bg-cyan-600 px-4 py-3 flex items-center justify-between">
                     <div>
-                      <h2 className="text-white font-black text-lg">Functional Capabilities</h2>
-                      <p className="text-cyan-100 text-xs font-medium">Managing access for <span className="underline decoration-white/30">{selectedEmpForPerms.name}</span></p>
+                      <h2 className="text-white font-bold text-sm">Functional Capabilities</h2>
+                      <p className="text-cyan-100 text-xs">Managing access for <span className="underline decoration-white/30">{selectedEmpForPerms.name}</span></p>
                     </div>
                     {permMsg.text && (
-                      <span className={`px-4 py-1.5 rounded-full text-xs font-bold animate-pulse ${permMsg.type === 'success' ? 'bg-white text-emerald-600' : 'bg-red-500 text-white'}`}>
+                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${permMsg.type === 'success' ? 'bg-white text-emerald-600' : 'bg-red-500 text-white'}`}>
                         {permMsg.text}
                       </span>
                     )}
                   </div>
 
-                  <div className="p-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+                  <div className="p-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
                       {['Operations', 'Management', 'CRM', 'Admin'].map(group => (
-                        <div key={group} className="space-y-3">
-                          <h4 className="font-black text-[10px] text-gray-400 uppercase tracking-[0.2em] border-b border-gray-100 pb-1">{group} Module</h4>
-                          <div className="space-y-2">
+                        <div key={group} className="space-y-2">
+                          <h4 className="font-bold text-[11px] text-gray-500 uppercase tracking-wide border-b border-gray-100 pb-1">{group} Module</h4>
+                          <div className="space-y-1.5">
                             {allPossiblePermissions.filter(p => p.group === group).map(perm => {
                               const isChecked = empPermissions.includes(perm.id);
                               return (
                                 <div
                                   key={perm.id}
                                   onClick={() => togglePermission(perm.id)}
-                                  className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer group ${isChecked ? 'bg-cyan-50 border-cyan-100 shadow-sm' : 'border-gray-50 hover:border-gray-200'}`}
+                                  className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors cursor-pointer group ${isChecked ? 'bg-cyan-50 border-cyan-200' : 'border-gray-100 hover:border-gray-300'}`}
                                 >
-                                  <div className="flex items-center gap-3">
-                                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${isChecked ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-400 group-hover:text-cyan-600 group-hover:bg-cyan-50'}`}>
+                                  <div className="flex items-center gap-2.5">
+                                    <div className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${isChecked ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-400 group-hover:text-cyan-600 group-hover:bg-cyan-50'}`}>
                                       {isChecked ? <Check className="w-4 h-4" /> : <div className="w-1.5 h-1.5 rounded-full bg-current" />}
                                     </div>
                                     <span className={`font-bold text-sm ${isChecked ? 'text-cyan-900' : 'text-gray-600'}`}>{perm.label}</span>
@@ -17292,34 +17297,36 @@ function SettingsPage({
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 pt-0">
-      <div className="max-w-7xl mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Settings</h1>
-        </div>
+    <div className="min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
+        {/* Header with Tabs */}
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3">
+          <div className="flex items-center justify-between mb-2.5">
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight">Settings</h1>
+          </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          {views.map(view => (
-            <button
-              key={view.id}
-              onClick={() => setCurrentPage(view.id)}
-              className={`px-4 py-2 rounded-lg font-medium text-sm transition-all ${currentView === view.id ? 'bg-cyan-600 text-white' : 'bg-white text-gray-600 hover:bg-green-50'
-                }`}
-            >
-              {view.name}
-            </button>
-          ))}
+          <div className="flex gap-1.5 flex-wrap pt-1 border-t border-gray-100">
+            {views.map(view => (
+              <button
+                key={view.id}
+                onClick={() => setCurrentPage(view.id)}
+                className={`px-3.5 py-1.5 rounded-lg font-semibold text-xs transition-colors ${currentView === view.id ? 'bg-cyan-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
+                  }`}
+              >
+                {view.name}
+              </button>
+            ))}
+          </div>
         </div>
 
         {employee && !employee.company_id && (
-          <div className="mb-6 bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-4 shadow-sm animate-pulse">
-            <div className="p-2 bg-amber-100 rounded-lg text-amber-600">
-              <AlertTriangle className="w-5 h-5" />
+          <div className="bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 flex items-start gap-3 shadow-xs">
+            <div className="p-1.5 bg-amber-100 rounded-lg text-amber-600 shrink-0">
+              <AlertTriangle className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="font-bold text-amber-900 text-sm">Session Action Required</h4>
-              <p className="text-amber-700 text-xs mt-1 leading-relaxed">
+              <h4 className="font-bold text-amber-900 text-xs">Session Action Required</h4>
+              <p className="text-amber-700 text-xs mt-0.5 leading-relaxed">
                 Your current login session is missing multi-tenant context.
                 <strong> Please logout and login again</strong> to ensure your settings and data are correctly isolated.
               </p>
@@ -17328,21 +17335,21 @@ function SettingsPage({
         )}
 
         {currentView === 'settings-general' && (
-          <div className="space-y-6 max-w-3xl">
+          <div className="space-y-3 max-w-4xl">
 
             {/* Business Info */}
-            <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
-              <h3 className="font-semibold text-gray-800 text-base">Business Information</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-4 space-y-3">
+              <h3 className="font-bold text-gray-900 text-sm">Business Information</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Business Name</label>
                   <input type="text" value={cfg('business_name')} onChange={e => setCfg('business_name', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
                 </div>
                 <div>
                   <label className="block text-xs font-medium text-gray-500 mb-1">Currency</label>
                   <select value={cfg('currency')} onChange={e => setCfg('currency', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500 bg-white">
                     {[
                       { code: 'PHP', label: 'Philippine Peso', icon: '₱' },
                       { code: 'USD', label: 'US Dollar', icon: '$' },
@@ -19487,61 +19494,60 @@ function SuppliersPage({ setCurrentPage }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pt-24 pb-20 px-6 font-dashboard">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex justify-between items-center mb-10">
+    <div className="min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h1 className="text-4xl font-black text-gray-900 tracking-tighter uppercase mb-2">Vendor Protocol</h1>
-            <p className="text-gray-400 font-bold text-xs tracking-widest uppercase">Supplier Relationship & Logistics Management</p>
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight">Suppliers & Vendors</h1>
+            <p className="text-xs text-gray-500">Manage supplier contacts, addresses, and procurement relationships.</p>
           </div>
           <button
             onClick={() => { setEditingVendor(null); setForm({ name: '', contact_person: '', phone: '', email: '', address: '' }); setShowAddModal(true); }}
-            className="bg-[#0A0F0D] text-white px-8 py-4 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-cyan-900/20 hover:bg-cyan-600 transition-all active:scale-95 flex items-center gap-3"
+            className="bg-cyan-600 text-white px-3.5 py-1.5 rounded-lg font-semibold text-xs shadow-xs hover:bg-cyan-700 transition-colors flex items-center gap-1.5"
           >
-            <Plus className="w-4 h-4 text-cyan-400" />
-            Establish New Vendor
+            <Plus className="w-4 h-4" />
+            Add Supplier
           </button>
         </div>
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20 animate-pulse">
-            <div className="w-16 h-16 border-4 border-cyan-600 border-t-transparent rounded-full animate-spin mb-4"></div>
-            <p className="text-cyan-600 font-black text-xs uppercase tracking-widest">Synchronizing Database...</p>
+          <div className="bg-white rounded-xl border border-gray-200 p-10 flex flex-col items-center justify-center">
+            <div className="w-8 h-8 border-2 border-cyan-600 border-t-transparent rounded-full animate-spin mb-2"></div>
+            <p className="text-gray-400 font-medium text-xs">Loading suppliers...</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {vendors.map(v => (
-              <div key={v.id} className="bg-white rounded-[2.5rem] shadow-xl shadow-gray-200/20 border border-gray-50 p-8 hover:shadow-2xl hover:shadow-cyan-900/5 transition-all group relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-50 rounded-full -mr-16 -mt-16 group-hover:scale-150 transition-transform duration-700 opacity-50"></div>
-                <div className="relative z-10">
-                  <div className="flex justify-between items-start mb-6">
-                    <div className="w-14 h-14 bg-gray-900 text-cyan-400 rounded-2xl flex items-center justify-center shadow-lg">
-                      <Truck className="w-7 h-7" />
+              <div key={v.id} className="bg-white rounded-xl shadow-xs border border-gray-200 p-4 hover:border-cyan-300 transition-colors">
+                <div className="flex justify-between items-start mb-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-9 h-9 bg-cyan-50 text-cyan-700 border border-cyan-100 rounded-lg flex items-center justify-center shrink-0">
+                      <Truck className="w-4 h-4" />
                     </div>
-                    <div className="flex gap-2">
-                      <button onClick={() => { setEditingVendor(v); setForm(v); setShowAddModal(true); }} className="p-2 hover:bg-gray-100 rounded-lg text-gray-400 hover:text-cyan-600 transition-colors"><Edit3 className="w-4 h-4" /></button>
-                      <button onClick={() => deleteVendor(v.id)} className="p-2 hover:bg-red-50 rounded-lg text-gray-400 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button>
-                    </div>
+                    <h3 className="text-sm font-bold text-gray-900 truncate">{v.name}</h3>
                   </div>
-                  <h3 className="text-xl font-black text-gray-900 uppercase tracking-tight mb-4 leading-tight">{v.name}</h3>
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3 text-gray-500">
-                      <User className="w-3.5 h-3.5 text-cyan-500" />
-                      <span className="text-[11px] font-bold uppercase">{v.contact_person || 'No Contact Person'}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-gray-500">
-                      <TrendingUp className="w-3.5 h-3.5 text-cyan-500 opacity-50" />
-                      <span className="text-[11px] font-bold">{v.phone || 'No Phone'}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-gray-500">
-                      <Mail className="w-3.5 h-3.5 text-cyan-500 opacity-50" />
-                      <span className="text-[11px] font-bold truncate">{v.email || 'No Email'}</span>
-                    </div>
+                  <div className="flex gap-1 shrink-0">
+                    <button onClick={() => { setEditingVendor(v); setForm(v); setShowAddModal(true); }} className="p-1.5 hover:bg-blue-50 rounded-md text-gray-400 hover:text-blue-600 transition-colors" title="Edit"><Edit3 className="w-4 h-4" /></button>
+                    <button onClick={() => deleteVendor(v.id)} className="p-1.5 hover:bg-red-50 rounded-md text-gray-400 hover:text-red-600 transition-colors" title="Delete"><Trash2 className="w-4 h-4" /></button>
                   </div>
-                  <div className="mt-8 pt-6 border-t border-gray-50">
-                    <p className="text-[9px] font-black text-gray-400 uppercase tracking-widest mb-1">HQ Address</p>
-                    <p className="text-[10px] font-bold text-gray-600 line-clamp-2">{v.address || 'Deployment address not set.'}</p>
+                </div>
+                <div className="space-y-1.5 text-xs text-gray-600">
+                  <div className="flex items-center gap-2">
+                    <User className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
+                    <span className="font-medium truncate">{v.contact_person || 'No contact person'}</span>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="w-3.5 h-3.5 text-cyan-600/70 shrink-0" />
+                    <span className="tabular-nums">{v.phone || 'No phone'}</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Mail className="w-3.5 h-3.5 text-cyan-600/70 shrink-0" />
+                    <span className="truncate">{v.email || 'No email'}</span>
+                  </div>
+                </div>
+                <div className="mt-3 pt-2.5 border-t border-gray-100">
+                  <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-0.5">Address</p>
+                  <p className="text-xs text-gray-600 line-clamp-2">{v.address || 'No address set.'}</p>
                 </div>
               </div>
             ))}
