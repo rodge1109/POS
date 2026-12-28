@@ -12298,6 +12298,32 @@ function KitchenDisplayPage() {
   const totalActive = activeOrders.length;
   const newCount = activeOrders.filter(o => ['received', 'open', 'paid', 'pending'].includes(String(o.order_status || '').toLowerCase())).length;
   const prepCount = activeOrders.filter(o => String(o.order_status || '').toLowerCase().startsWith('preparing')).length;
+  const [clearingKds, setClearingKds] = useState(false);
+
+  const handleClearKds = async (e) => {
+    e.stopPropagation();
+    if (totalActive === 0 || clearingKds) return;
+    if (!window.confirm(`Clear all ${totalActive} pending KDS order(s) and mark them completed?`)) return;
+    try {
+      setClearingKds(true);
+      const res = await fetchWithAuth(`${API_URL}/orders/kitchen/clear`, {
+        method: 'POST',
+        body: JSON.stringify({ orderIds: activeOrders.map(o => o.id) })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setOrders([]);
+        fetchKitchenOrders();
+      } else {
+        alert(data.error || 'Failed to clear KDS screen.');
+      }
+    } catch (err) {
+      console.error('Error clearing KDS:', err);
+      alert('Failed to clear KDS screen.');
+    } finally {
+      setClearingKds(false);
+    }
+  };
 
   const avgPrepTime = completedTimes.length > 0
     ? Math.floor(completedTimes.reduce((a, b) => a + b, 0) / completedTimes.length)
@@ -12348,12 +12374,22 @@ function KitchenDisplayPage() {
           </span>
           <button
             onClick={fetchKitchenOrders}
-            className="text-gray-500 hover:text-white text-xs flex items-center gap-1 px-2 py-1 hover:bg-gray-800 transition-colors"
+            className="text-gray-400 hover:text-white text-xs flex items-center gap-1 px-2 py-1 rounded hover:bg-gray-800 transition-colors"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
             </svg>
             REFRESH
+          </button>
+          <button
+            type="button"
+            onClick={handleClearKds}
+            disabled={totalActive === 0 || clearingKds}
+            className="text-red-400 hover:text-white hover:bg-red-600/80 border border-red-500/40 rounded text-xs font-bold flex items-center gap-1 px-2.5 py-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Clear all pending orders from KDS screen"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {clearingKds ? 'CLEARING...' : 'CLEAR'}
           </button>
         </div>
       </div>

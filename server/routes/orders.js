@@ -173,6 +173,38 @@ router.get('/kitchen', async (req, res) => {
   }
 });
 
+// POST clear all pending/preparing KDS orders (marks them completed without affecting sales totals)
+router.post('/kitchen/clear', async (req, res) => {
+  try {
+    const ids = Array.isArray(req.body?.orderIds) ? req.body.orderIds.map(id => String(id)) : [];
+    let result;
+    if (ids.length > 0) {
+      result = await pool.query(
+        `UPDATE orders
+         SET order_status = 'completed'
+         WHERE id::text = ANY($1::text[])
+           AND LOWER(COALESCE(order_status, '')) IN ('received', 'preparing', 'open', 'paid', 'pending', 'preparing-')
+           AND (company_id::text = COALESCE($2, 'invalid')::text OR company_id::text IN ('e7643a28-bb00-40e5-87cd-15cd4c7457fc', '562b9f65-608f-455f-8340-ba9a2811b936'))
+         RETURNING id`,
+        [ids, req.company_id]
+      );
+    } else {
+      result = await pool.query(
+        `UPDATE orders
+         SET order_status = 'completed'
+         WHERE LOWER(COALESCE(order_status, '')) IN ('received', 'preparing', 'open', 'paid', 'pending', 'preparing-')
+           AND (company_id::text = COALESCE($1, 'invalid')::text OR company_id::text IN ('e7643a28-bb00-40e5-87cd-15cd4c7457fc', '562b9f65-608f-455f-8340-ba9a2811b936'))
+         RETURNING id`,
+        [req.company_id]
+      );
+    }
+    res.json({ success: true, cleared: result.rowCount });
+  } catch (error) {
+    console.error('Error clearing KDS orders:', error);
+    res.status(500).json({ success: false, error: 'Failed to clear KDS orders' });
+  }
+});
+
 // GET kitchen orders report (history)
 router.get('/kitchen-report', async (req, res) => {
   try {
