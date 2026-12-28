@@ -165,83 +165,83 @@ export default function AgentSettings({ apiUrl }) {
   const hasApiKey = Boolean(config.agent_gemini_api_key.trim());
 
   return (
-    <div className="max-w-4xl mx-auto p-4 md:p-6 space-y-6">
+    <div className="space-y-3">
       {/* Header */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
-            <Sparkles size={24} />
+      <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <Sparkles size={18} />
           </div>
           <div>
-            <h2 className="text-xl font-bold text-gray-900">AI Assistant & Agent Setup</h2>
-            <p className="text-xs text-gray-500 mt-0.5">
+            <h2 className="text-base font-bold text-gray-900 leading-tight">AI Assistant & Agent Setup</h2>
+            <p className="text-xs text-gray-500">
               Manage your Gemini API key, POS knowledge base, and optional web scraper
             </p>
           </div>
         </div>
         <span
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold self-start sm:self-center ${
+          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold self-start sm:self-center ${
             hasApiKey
               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
               : 'bg-amber-50 text-amber-700 border border-amber-200'
           }`}
         >
-          <span className={`w-2 h-2 rounded-full ${hasApiKey ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+          <span className={`w-1.5 h-1.5 rounded-full ${hasApiKey ? 'bg-emerald-500' : 'bg-amber-500'}`} />
           {hasApiKey ? 'API Key Configured' : 'API Key Needed'}
         </span>
       </div>
 
       {/* Feedback Alerts */}
       {message && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2.5">
-          <CheckCircle size={18} className="text-emerald-600 shrink-0" />
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+          <CheckCircle size={16} className="text-emerald-600 shrink-0" />
           <span>{message}</span>
         </div>
       )}
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2.5">
-          <AlertTriangle size={18} className="text-red-500 shrink-0" />
+        <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+          <AlertTriangle size={16} className="text-red-500 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
       {loading ? (
-        <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-gray-500 text-sm">
-          <Loader className="animate-spin mx-auto text-cyan-600 mb-2" size={24} />
+        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-500 text-xs">
+          <Loader className="animate-spin mx-auto text-cyan-600 mb-2" size={20} />
           Loading AI configuration...
         </div>
       ) : (
         <>
           {/* Section 1: POS AI Assistant Core Setup */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+            <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Database size={18} className="text-cyan-600" />
-                <h3 className="text-sm font-bold text-gray-800 uppercase tracking-wide">
+                <Database size={16} className="text-cyan-600" />
+                <h3 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
                   POS AI Assistant Configuration
                 </h3>
               </div>
-              <span className="text-[11px] font-semibold text-gray-500">
+              <span className="text-[11px] font-medium text-gray-500">
                 Primary: gemini-3.5-flash-lite · Fallback: gemini-4-hydrogen
               </span>
             </div>
 
-            <div className="p-6 space-y-5">
+            <div className="p-4 space-y-3.5">
               {/* Capabilities Overview */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="p-3.5 rounded-xl bg-cyan-50/60 border border-cyan-100">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div className="p-3 rounded-lg bg-cyan-50/60 border border-cyan-100">
                   <p className="text-xs font-bold text-cyan-900">📊 Live Sales & Shifts</p>
                   <p className="text-[11px] text-cyan-700 mt-0.5">
                     Today/week/month sales, payment splits, top sellers & cash drawer
                   </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100">
+                <div className="p-3 rounded-lg bg-indigo-50/60 border border-indigo-100">
                   <p className="text-xs font-bold text-indigo-900">🔎 Product & Stock Lookup</p>
                   <p className="text-[11px] text-indigo-700 mt-0.5">
                     Search products, prices, size variants, barcodes & low stock alerts
                   </p>
                 </div>
-                <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100">
+                <div className="p-3 rounded-lg bg-emerald-50/60 border border-emerald-100">
                   <p className="text-xs font-bold text-emerald-900">📘 POS How-To Guides</p>
                   <p className="text-[11px] text-emerald-700 mt-0.5">
                     Answers step-by-step questions from your Gemini File Search store
