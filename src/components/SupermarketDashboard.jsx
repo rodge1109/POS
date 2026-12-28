@@ -4,6 +4,9 @@ import { LayoutGrid, Package, TrendingUp, AlertTriangle, RefreshCw } from 'lucid
 
 export default function SupermarketDashboard({
   loading,
+  refreshing = false,
+  lastUpdated = null,
+  onRefresh,
   timeframe,
   setTimeframe,
   pendingOrderCount = 0,
@@ -132,6 +135,20 @@ export default function SupermarketDashboard({
                 </button>
               ))}
             </div>
+
+            {/* Manual Refresh Button */}
+            {onRefresh && (
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={refreshing}
+                className="px-2.5 py-1.5 bg-[#162032] hover:bg-[#1F2D45] text-slate-100 border border-slate-600 hover:border-cyan-400 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                title={lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString()}` : 'Refresh dashboard data'}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${refreshing ? 'animate-spin' : ''}`} />
+                <span>Refresh</span>
+              </button>
+            )}
 
             {/* Toggle back to Standard Light UI */}
             <button

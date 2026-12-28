@@ -3067,6 +3067,10 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
   const [inventorySummary, setInventorySummary] = useState(null);
   const [inventoryLoading, setInventoryLoading] = useState(true);
   const [inventoryAlertTab, setInventoryAlertTab] = useState('critical'); // 'critical' | 'nearing' | 'out'
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const fetchDashboardRef = useRef(null);
+  const fetchInventoryRef = useRef(null);
   const [dashboardMode, setDashboardMode] = useState(() => {
     try {
       return localStorage.getItem('pos_dashboard_mode') === 'standard' ? 'standard' : 'dark';
@@ -3082,9 +3086,9 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
   // Fetch live inventory status (both products and ingredients) for the dashboard
   useEffect(() => {
     let cancelled = false;
-    const fetchInventoryHealth = async () => {
+    const fetchInventoryHealth = async (silent = false) => {
       try {
-        setInventoryLoading(true);
+        if (!silent) setInventoryLoading(true);
         const [prodRes, ingRes] = await Promise.all([
           fetchWithAuth(`${API_URL}/inventory/reports/stock-status?type=product`),
           fetchWithAuth(`${API_URL}/inventory/reports/stock-status?type=ingredient`)
@@ -3131,10 +3135,11 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
       } catch (err) {
         console.warn('[DASHBOARD] Inventory status fetch failed:', err);
       } finally {
-        if (!cancelled) setInventoryLoading(false);
+        if (!cancelled && !silent) setInventoryLoading(false);
       }
     };
-    fetchInventoryHealth();
+    fetchInventoryRef.current = fetchInventoryHealth;
+    fetchInventoryHealth(false);
     return () => { cancelled = true; };
   }, []);
 
@@ -3146,9 +3151,12 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
   };
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
+    const fetchDashboardData = async (silent = false) => {
       try {
-        setLoading(true);
+        if (!silent) {
+          setLoading(prev => prev);
+        }
+        setRefreshing(true);
         const token = localStorage.getItem('auth_token');
         const headers = {
           'Content-Type': 'application/json',
@@ -3544,22 +3552,41 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
             ]
           });
         }
+        setLastUpdated(new Date());
         setLoading(false);
+        setRefreshing(false);
       } catch (error) {
         console.error('Error fetching dashboard data:', error);
         setLoading(false);
+        setRefreshing(false);
       }
     };
 
-    fetchDashboardData();
-    const interval = setInterval(fetchDashboardData, 30000);
+    fetchDashboardRef.current = fetchDashboardData;
+    fetchDashboardData(false);
+    const interval = setInterval(() => {
+      fetchDashboardData(true);
+      if (fetchInventoryRef.current) fetchInventoryRef.current(true);
+    }, 30000);
     return () => clearInterval(interval);
   }, [timeframe, currency]);
+
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    await Promise.all([
+      fetchDashboardRef.current ? fetchDashboardRef.current(true) : Promise.resolve(),
+      fetchInventoryRef.current ? fetchInventoryRef.current(true) : Promise.resolve(),
+    ]);
+    setRefreshing(false);
+  };
 
   if (dashboardMode === 'dark') {
     return (
       <SupermarketDashboard
         loading={loading}
+        refreshing={refreshing}
+        lastUpdated={lastUpdated}
+        onRefresh={handleManualRefresh}
         timeframe={timeframe}
         setTimeframe={setTimeframe}
         pendingOrderCount={pendingOrderCount}
@@ -3606,15 +3633,27 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                   )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => switchDashboardMode('dark')}
-                className="px-4 py-2 bg-[#111827] hover:bg-[#162032] text-white border border-cyan-500/50 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition-colors"
-                title="Switch to Supermarket Dark Business Dashboard"
-              >
-                <Zap className="w-4 h-4 text-cyan-400" />
-                <span>Supermarket Dark</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleManualRefresh}
+                  disabled={refreshing}
+                  className="px-3.5 py-2 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-colors disabled:opacity-60"
+                  title={lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString()}` : 'Refresh dashboard'}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-cyan-600 ${refreshing ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchDashboardMode('dark')}
+                  className="px-4 py-2 bg-[#111827] hover:bg-[#162032] text-white border border-cyan-500/50 rounded-xl text-xs font-bold flex items-center gap-2 shadow-sm transition-colors"
+                  title="Switch to Supermarket Dark Business Dashboard"
+                >
+                  <Zap className="w-4 h-4 text-cyan-400" />
+                  <span>Supermarket Dark</span>
+                </button>
+              </div>
             </div>
 
             {/* Timeframe Selector */}
