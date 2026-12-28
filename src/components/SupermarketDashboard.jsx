@@ -80,6 +80,73 @@ export default function SupermarketDashboard({
     ticks: { color: '#94A3B8', font: { size: 11 } },
   };
 
+  const inventoryCharts = useMemo(() => {
+    if (!inventorySummary) return null;
+    const outCount = inventorySummary.outOfStock?.length || 0;
+    const criticalAboveZero = (inventorySummary.critical || []).filter(
+      (i) => Number(i.current_stock || 0) > 0
+    ).length;
+    const nearingCount = inventorySummary.nearing?.length || 0;
+    const healthyCount = inventorySummary.healthyCount || 0;
+
+    const healthBarData = {
+      labels: ['Out of Stock', 'Low / Critical', 'Nearing Reorder', 'Healthy Stock'],
+      datasets: [
+        {
+          label: 'Items',
+          data: [outCount, criticalAboveZero, nearingCount, healthyCount],
+          backgroundColor: ['#F43F5E', '#EF4444', '#F59E0B', '#10B981'],
+          borderRadius: 6,
+          barThickness: 18,
+        },
+      ],
+    };
+
+    const catMap = {};
+    (inventorySummary.critical || []).forEach((item) => {
+      const cat =
+        item.itemType === 'Product'
+          ? String(item.unit || 'Uncategorized').trim() || 'Uncategorized'
+          : 'Ingredients';
+      if (!catMap[cat]) catMap[cat] = { out: 0, low: 0 };
+      if (Number(item.current_stock || 0) <= 0) {
+        catMap[cat].out += 1;
+      } else {
+        catMap[cat].low += 1;
+      }
+    });
+
+    const topCats = Object.entries(catMap)
+      .map(([name, counts]) => ({ name, ...counts, total: counts.out + counts.low }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 6);
+
+    const categoryBarData =
+      topCats.length > 0
+        ? {
+            labels: topCats.map((c) => (c.name.length > 16 ? `${c.name.slice(0, 15)}…` : c.name)),
+            datasets: [
+              {
+                label: 'Out of Stock',
+                data: topCats.map((c) => c.out),
+                backgroundColor: '#F43F5E',
+                borderRadius: 4,
+                barThickness: 14,
+              },
+              {
+                label: 'Low / Critical',
+                data: topCats.map((c) => c.low),
+                backgroundColor: '#F59E0B',
+                borderRadius: 4,
+                barThickness: 14,
+              },
+            ],
+          }
+        : null;
+
+    return { healthBarData, categoryBarData };
+  }, [inventorySummary]);
+
   if (loading) {
     return (
       <div className="bg-[#0B1220] min-h-screen flex flex-col items-center justify-center space-y-4 text-slate-300">
@@ -611,6 +678,116 @@ export default function SupermarketDashboard({
                     </p>
                   </div>
                 </div>
+
+                {/* Stock Health & Category Restock Bar Graphs */}
+                {inventoryCharts && (
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-3">
+                    <div className="bg-[#0F172A] rounded-lg border border-slate-800 overflow-hidden">
+                      <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-800 flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-cyan-300">
+                          Stock Health Distribution
+                        </span>
+                        <span className="text-[10px] text-slate-400 tabular-nums">
+                          {inventorySummary.totalItems.toLocaleString()} total items
+                        </span>
+                      </div>
+                      <div className="p-3 h-44">
+                        <Bar
+                          data={inventoryCharts.healthBarData}
+                          options={{
+                            indexAxis: 'y',
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                              legend: { display: false },
+                              tooltip: {
+                                backgroundColor: '#0B1220',
+                                borderColor: '#06B6D4',
+                                borderWidth: 1,
+                                callbacks: {
+                                  label: (ctx) => {
+                                    const val = Number(ctx.parsed.x) || 0;
+                                    const pct = inventorySummary.totalItems > 0
+                                      ? ((val / inventorySummary.totalItems) * 100).toFixed(1)
+                                      : '0.0';
+                                    return ` ${val.toLocaleString()} items (${pct}%)`;
+                                  },
+                                },
+                              },
+                            },
+                            scales: {
+                              x: {
+                                grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                                ticks: { color: '#94A3B8', font: { size: 10 }, precision: 0 },
+                              },
+                              y: {
+                                grid: { display: false },
+                                ticks: { color: '#CBD5E1', font: { size: 11, weight: 'bold' } },
+                              },
+                            },
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="bg-[#0F172A] rounded-lg border border-slate-800 overflow-hidden">
+                      <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-800 flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-cyan-300">
+                          Top Categories Needing Restock
+                        </span>
+                        <span className="text-[10px] text-slate-400">Out of Stock + Low</span>
+                      </div>
+                      <div className="p-3 h-44">
+                        {inventoryCharts.categoryBarData ? (
+                          <Bar
+                            data={inventoryCharts.categoryBarData}
+                            options={{
+                              indexAxis: 'y',
+                              responsive: true,
+                              maintainAspectRatio: false,
+                              plugins: {
+                                legend: {
+                                  position: 'bottom',
+                                  labels: {
+                                    color: '#CBD5E1',
+                                    boxWidth: 10,
+                                    boxHeight: 10,
+                                    padding: 8,
+                                    font: { size: 10, weight: 'bold' },
+                                  },
+                                },
+                                tooltip: {
+                                  backgroundColor: '#0B1220',
+                                  borderColor: '#06B6D4',
+                                  borderWidth: 1,
+                                  callbacks: {
+                                    label: (ctx) => ` ${ctx.dataset.label}: ${Number(ctx.parsed.x || 0).toLocaleString()} items`,
+                                  },
+                                },
+                              },
+                              scales: {
+                                x: {
+                                  stacked: true,
+                                  grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                                  ticks: { color: '#94A3B8', font: { size: 10 }, precision: 0 },
+                                },
+                                y: {
+                                  stacked: true,
+                                  grid: { display: false },
+                                  ticks: { color: '#CBD5E1', font: { size: 10, weight: 'bold' } },
+                                },
+                              },
+                            }}
+                          />
+                        ) : (
+                          <div className="h-full flex items-center justify-center text-xs text-emerald-400 font-semibold">
+                            ✅ All categories are well-stocked!
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
 
                 {/* Urgent Items Dark Table */}
                 {(() => {
