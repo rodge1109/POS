@@ -10710,21 +10710,23 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
 
 
   const activeReport = currentReport || 'reports-sales';
+  const [showReportGrid, setShowReportGrid] = useState(true);
   const reportTypes = [
-    { id: 'reports-sales', name: '1. Daily Sales Snapshot', icon: '📅' },
-    { id: 'reports-items', name: '2. Product Performance', icon: '🏷️' },
-    { id: 'reports-category', name: '3. Category Analysis', icon: '📁' },
-    { id: 'reports-staff-items', name: '4. Itemized Sales by Staff', icon: '\uD83D\uDCCB' },
-    { id: 'reports-trends', name: '5. Time Period Trends', icon: '📈' },
-    { id: 'reports-profit', name: '6. Gross Profit & Margin', icon: '💰' },
-    { id: 'reports-inventory', name: '7. Inventory & Sell-Through', icon: '📦' },
-    { id: 'reports-customers', name: '8. Customer Insights', icon: '👤' },
-    { id: 'reports-promos', name: '9. Discounts & Promos', icon: '🎟️' },
-    { id: 'reports-returns', name: '10. Returns & Refunds', icon: '🔄' },
-    { id: 'reports-employees', name: '11. Staff Performance', icon: '👥' },
-    { id: 'reports-channels', name: '12. Channel Breakdown', icon: '🌐' },
-    { id: 'reports-logs', name: '13. Activity Logs', icon: '🧾' }
+    { id: 'reports-sales', name: 'Daily Sales', sub: 'Revenue & orders', icon: BarChart2, color: 'text-cyan-600', bg: 'bg-cyan-50' },
+    { id: 'reports-items', name: 'Product Sales', sub: 'Item performance', icon: Package, color: 'text-purple-600', bg: 'bg-purple-50' },
+    { id: 'reports-category', name: 'Categories', sub: 'Category breakdown', icon: PieChart, color: 'text-indigo-600', bg: 'bg-indigo-50' },
+    { id: 'reports-staff-items', name: 'Staff Item Sales', sub: 'Items per staff', icon: ClipboardList, color: 'text-blue-600', bg: 'bg-blue-50' },
+    { id: 'reports-trends', name: 'Sales Trends', sub: 'Period growth', icon: TrendingUp, color: 'text-emerald-600', bg: 'bg-emerald-50' },
+    { id: 'reports-profit', name: 'Profit & Margin', sub: 'Cost vs revenue', icon: Calculator, color: 'text-green-600', bg: 'bg-green-50' },
+    { id: 'reports-inventory', name: 'Inventory Audit', sub: 'Stock & valuation', icon: Box, color: 'text-teal-600', bg: 'bg-teal-50' },
+    { id: 'reports-customers', name: 'Customers', sub: 'Loyalty & visits', icon: User, color: 'text-sky-600', bg: 'bg-sky-50' },
+    { id: 'reports-promos', name: 'Discounts', sub: 'Promos & Senior/PWD', icon: Zap, color: 'text-amber-600', bg: 'bg-amber-50' },
+    { id: 'reports-returns', name: 'Returns & Voids', sub: 'Refunds & audit', icon: AlertCircle, color: 'text-red-600', bg: 'bg-red-50' },
+    { id: 'reports-employees', name: 'Staff Performance', sub: 'Shifts & totals', icon: LayoutGrid, color: 'text-violet-600', bg: 'bg-violet-50' },
+    { id: 'reports-channels', name: 'Sales Channels', sub: 'Dine, pickup, online', icon: ShoppingBag, color: 'text-orange-600', bg: 'bg-orange-50' },
+    { id: 'reports-logs', name: 'Activity Logs', sub: 'System audit trail', icon: FileText, color: 'text-slate-600', bg: 'bg-slate-100' }
   ];
+  const currentReportMeta = reportTypes.find(r => r.id === activeReport) || reportTypes[0];
 
   useEffect(() => {
     const run = async () => {
@@ -11109,13 +11111,25 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
 
   return (
     <div className="reports-lineitems min-h-screen bg-gray-100 pt-0 printable-report">
-      <div className="max-w-7xl mx-auto px-4 py-6 space-y-4">
-        <div className="flex flex-wrap justify-between gap-2 items-center print:hidden">
-          <h1 className="text-2xl font-bold text-gray-800">Reports</h1>
-          <div className="flex gap-2">
+      <div className="max-w-7xl mx-auto px-4 py-6 space-y-5">
+        {/* Header Card */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 print:hidden">
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+              <FileText className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">Reports & Analytics</h1>
+              <p className="text-xs text-gray-500 mt-0.5">
+                Viewing: <span className="font-semibold text-cyan-700">{currentReportMeta.name}</span> — {currentReportMeta.sub}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => window.print()}
-              className="px-3 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center gap-2 text-sm font-medium transition-colors"
+              className="px-3.5 py-2 bg-white text-gray-700 border border-gray-300 rounded-xl hover:border-cyan-500 hover:text-cyan-700 flex items-center gap-2 text-xs font-semibold transition-colors"
               title="Print current report"
             >
               <Printer className="w-4 h-4" />
@@ -11124,7 +11138,7 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
             <button
               onClick={handleEmailReport}
               disabled={emailLoading}
-              className="px-3 py-2 bg-white text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center gap-2 text-sm font-medium transition-colors disabled:opacity-50"
+              className="px-3.5 py-2 bg-white text-gray-700 border border-gray-300 rounded-xl hover:border-cyan-500 hover:text-cyan-700 flex items-center gap-2 text-xs font-semibold transition-colors disabled:opacity-50"
               title="Send report to email"
             >
               {emailLoading ? (
@@ -11134,7 +11148,11 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
               )}
               <span className="hidden sm:inline">Email</span>
             </button>
-            <select value={dateRange} onChange={(e) => setDateRange(e.target.value)} className="px-4 py-2 border rounded-lg text-sm bg-white font-medium focus:ring-2 focus:ring-cyan-500 focus:outline-none">
+            <select
+              value={dateRange}
+              onChange={(e) => setDateRange(e.target.value)}
+              className="px-3.5 py-2 border border-gray-300 rounded-xl text-xs bg-gray-50 hover:bg-white font-semibold text-gray-800 focus:ring-2 focus:ring-cyan-500 focus:outline-none"
+            >
               <option value="today">Today</option>
               <option value="week">Last 7 Days</option>
               <option value="month">This Month</option>
@@ -11142,18 +11160,58 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
             </select>
           </div>
         </div>
+
         {dateRange === 'custom' && (
-          <div className="flex flex-wrap gap-2">
-            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="px-3 py-2 border rounded-lg" />
-            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="px-3 py-2 border rounded-lg" />
+          <div className="bg-white rounded-xl border border-gray-200 p-3 flex flex-wrap items-center gap-3 print:hidden">
+            <span className="text-xs font-bold uppercase text-gray-500">Custom Range:</span>
+            <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-medium" />
+            <span className="text-xs text-gray-400">to</span>
+            <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className="px-3 py-1.5 border border-gray-300 rounded-lg text-xs font-medium" />
           </div>
         )}
-        <div className="flex gap-2 overflow-x-auto pb-2 mb-2 custom-scrollbar">
-          {reportTypes.map(r => (
-            <button key={r.id} onClick={() => setCurrentPage(r.id)} className={`px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${activeReport === r.id ? 'bg-cyan-600 text-white' : 'bg-white text-gray-600'}`}>
-              {r.name}
+
+        {/* Icon Grid Report Selector (matches Migration Tools card grid) */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden print:hidden">
+          <div className="px-6 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between gap-2">
+            <h2 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
+              Choose a Report
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowReportGrid(v => !v)}
+              className="text-xs font-semibold text-cyan-700 hover:text-cyan-800 flex items-center gap-1"
+            >
+              <span>{showReportGrid ? 'Hide Grid' : 'Show All 13 Reports'}</span>
+              <ChevronDown className={`w-4 h-4 transition-transform ${showReportGrid ? 'rotate-180' : ''}`} />
             </button>
-          ))}
+          </div>
+
+          {showReportGrid && (
+            <div className="p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-7 gap-3">
+              {reportTypes.map((r) => {
+                const Icon = r.icon;
+                const isSelected = activeReport === r.id;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setCurrentPage(r.id)}
+                    className={`flex flex-col items-center text-center p-3.5 rounded-xl border transition-all ${
+                      isSelected
+                        ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-sm'
+                        : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
+                    }`}
+                  >
+                    <div className={`w-10 h-10 ${r.bg} rounded-xl flex items-center justify-center mb-2`}>
+                      <Icon className={`w-5 h-5 ${r.color}`} />
+                    </div>
+                    <span className="text-xs font-bold text-gray-800 leading-tight">{r.name}</span>
+                    <span className="text-[10px] text-gray-500 mt-0.5 leading-tight">{r.sub}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {loading && <div className="bg-white rounded-lg p-6 text-gray-500">Loading...</div>}
