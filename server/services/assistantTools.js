@@ -121,6 +121,71 @@ export const TOOL_DECLARATIONS = [
       required: ['topic'],
     },
   },
+  {
+    type: 'function',
+    name: 'propose_stock_adjustment',
+    description: 'Prepare a stock adjustment (add, deduct, or set exact stock) for a product or raw-material ingredient. Does NOT modify the database yet — returns a confirmation card for the user to approve.',
+    parameters: {
+      type: 'object',
+      properties: {
+        item_type: { type: 'string', enum: ['product', 'ingredient'], description: 'Defaults to product unless user specifies an ingredient/raw material' },
+        item_name: { type: 'string', description: 'Product or ingredient name (or barcode/SKU)' },
+        mode: { type: 'string', enum: ['add', 'deduct', 'set'], description: '"add" to receive/increase stock, "deduct" to remove/reduce stock, "set" to set exact stock count' },
+        quantity: { type: 'number', description: 'Positive quantity to add/deduct, or target stock count when mode is "set"' },
+        notes: { type: 'string', description: 'Optional reason, e.g. "Restock delivery", "Damaged", "Physical count"' },
+      },
+      required: ['item_name', 'mode', 'quantity'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'propose_add_product',
+    description: 'Prepare adding a new product to the catalog. Returns a confirmation card for the user to approve before saving.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Product name' },
+        category: { type: 'string', description: 'Category name (e.g. Drinks, Medicines, Consumers)' },
+        price: { type: 'number', description: 'Selling price in PHP' },
+        cost: { type: 'number', description: 'Optional unit cost in PHP (default 0)' },
+        stock_quantity: { type: 'number', description: 'Initial stock count (default 0)' },
+        low_stock_threshold: { type: 'number', description: 'Reorder / low-stock alert level (default 10)' },
+        barcode: { type: 'string', description: 'Optional barcode' },
+        sku: { type: 'string', description: 'Optional SKU' },
+      },
+      required: ['name', 'price'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'propose_update_product',
+    description: 'Prepare updating a product price, cost, reorder threshold, category, or barcode. Returns a confirmation card for the user to approve.',
+    parameters: {
+      type: 'object',
+      properties: {
+        item_name: { type: 'string', description: 'Existing product name (or barcode/SKU)' },
+        price: { type: 'number', description: 'New selling price (optional)' },
+        cost: { type: 'number', description: 'New unit cost (optional)' },
+        low_stock_threshold: { type: 'number', description: 'New reorder / low-stock level (optional)' },
+        category: { type: 'string', description: 'New category (optional)' },
+        barcode: { type: 'string', description: 'New barcode (optional)' },
+      },
+      required: ['item_name'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'propose_delete_product',
+    description: 'Prepare soft-deleting (deactivating) a product so it is removed from active POS/catalog without breaking past order history. Returns a confirmation card for the user to approve.',
+    parameters: {
+      type: 'object',
+      properties: {
+        item_name: { type: 'string', description: 'Product name (or barcode/SKU) to deactivate/delete' },
+        reason: { type: 'string', description: 'Optional reason for deleting/deactivating' },
+      },
+      required: ['item_name'],
+    },
+  },
 ];
 
 const num = (v) => Number(v || 0);
@@ -287,6 +352,236 @@ const tools = {
     }).filter(p => p.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
     return { matches: scored.length ? scored : POS_PAGES };
   },
+
+  async propose_stock_adjustment(companyId, { item_type = 'product', item_name = '', mode = 'add', quantity, notes = '' } = {}) {
+    const q = String(item_name || '').trim();
+    const qtyNum = Number(quantity);
+    if (!q) return { error: 'Item name is required.' };
+    if (!Number.isFinite(qtyNum) || qtyNum < 0) return { error: 'Quantity must be a valid non-negative number.' };
+    if ((mode === 'add' || mode === 'deduct') && qtyNum <= 0) return { error: 'Quantity to add or deduct must be greater than 0.' };
+
+    const isIngredient = item_type === 'ingredient';
+    const pattern = `%${q}%`;
+    const rows = isIngredient
+      ? (await pool.query(
+          `SELECT id, name, unit, current_stock::float AS current_stock, reorder_level::float AS reorder_level
+             FROM ingredients
+            WHERE company_id::text = $1::text AND name ILIKE $2
+            ORDER BY CASE WHEN LOWER(name) = LOWER($3) THEN 0 WHEN LOWER(name) LIKE LOWER($3) || '%' THEN 1 ELSE 2 END, name ASC
+            LIMIT 5`,
+          [companyId, pattern, q]
+        )).rows
+      : (await pool.query(
+          `SELECT id, name, category, stock_quantity::float AS current_stock, low_stock_threshold::float AS reorder_level
+             FROM products
+            WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+              AND (name ILIKE $2 OR COALESCE(barcode,'') ILIKE $2 OR COALESCE(sku,'') ILIKE $2)
+            ORDER BY CASE WHEN LOWER(name) = LOWER($3) THEN 0 WHEN LOWER(name) LIKE LOWER($3) || '%' THEN 1 ELSE 2 END, name ASC
+            LIMIT 5`,
+          [companyId, pattern, q]
+        )).rows;
+
+    if (rows.length === 0) {
+      return { error: `Could not find any active ${isIngredient ? 'ingredient' : 'product'} matching "${q}".` };
+    }
+    // If multiple matches and first isn't an exact match, ask user to pick
+    if (rows.length > 1 && rows[0].name.toLowerCase() !== q.toLowerCase()) {
+      return {
+        ambiguous: true,
+        message: `Multiple items match "${q}". Ask the user which exact item they mean.`,
+        candidates: rows.map(r => ({ id: r.id, name: r.name, current_stock: r.current_stock })),
+      };
+    }
+
+    const item = rows[0];
+    const currentStock = Number(item.current_stock || 0);
+    const qtyChange =
+      mode === 'add' ? qtyNum : mode === 'deduct' ? -qtyNum : Math.round((qtyNum - currentStock) * 100) / 100;
+    const newStock = Math.round((currentStock + qtyChange) * 100) / 100;
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'adjust_stock',
+        title: mode === 'add' ? `Add Stock (+${qtyNum})` : mode === 'deduct' ? `Deduct Stock (-${qtyNum})` : `Set Stock to ${qtyNum}`,
+        itemName: item.name,
+        itemType: isIngredient ? 'ingredient' : 'product',
+        summary: `${item.name}: ${currentStock} → ${newStock} (${qtyChange >= 0 ? '+' : ''}${qtyChange})`,
+        details: [
+          { label: 'Item', value: `${item.name} (${isIngredient ? 'Ingredient' : 'Product'})` },
+          { label: 'Current Stock', value: String(currentStock) },
+          { label: 'Change', value: `${qtyChange >= 0 ? '+' : ''}${qtyChange}` },
+          { label: 'New Stock', value: String(newStock) },
+          ...(notes ? [{ label: 'Reason', value: String(notes) }] : []),
+        ],
+        payload: {
+          item_type: isIngredient ? 'ingredient' : 'product',
+          item_id: item.id,
+          item_name: item.name,
+          quantity_change: qtyChange,
+          notes: notes ? String(notes).trim() : `AI Assistant (${mode})`,
+        },
+      },
+    };
+  },
+
+  async propose_add_product(companyId, { name = '', category = 'General', price, cost = 0, stock_quantity = 0, low_stock_threshold = 10, barcode = '', sku = '' } = {}) {
+    const cleanName = String(name || '').trim();
+    const priceNum = Number(price);
+    if (!cleanName) return { error: 'Product name is required.' };
+    if (!Number.isFinite(priceNum) || priceNum < 0) return { error: 'Valid selling price is required.' };
+
+    const dupName = await pool.query(
+      'SELECT id, name FROM products WHERE LOWER(name) = LOWER($1) AND company_id::text = $2::text AND COALESCE(active, true) = true LIMIT 1',
+      [cleanName, companyId]
+    );
+    if (dupName.rows.length > 0) {
+      return { error: `A product named "${dupName.rows[0].name}" already exists.` };
+    }
+
+    const cleanBarcode = String(barcode || '').trim() || null;
+    if (cleanBarcode) {
+      const dupBc = await pool.query(
+        'SELECT id, name FROM products WHERE barcode = $1 AND company_id::text = $2::text LIMIT 1',
+        [cleanBarcode, companyId]
+      );
+      if (dupBc.rows.length > 0) {
+        return { error: `Barcode "${cleanBarcode}" is already assigned to "${dupBc.rows[0].name}".` };
+      }
+    }
+
+    const cleanCategory = String(category || 'General').trim() || 'General';
+    const costNum = Number.isFinite(Number(cost)) ? Number(cost) : 0;
+    const stockNum = Number.isFinite(Number(stock_quantity)) ? Number(stock_quantity) : 0;
+    const thresholdNum = Number.isFinite(Number(low_stock_threshold)) ? Number(low_stock_threshold) : 10;
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'add_product',
+        title: 'Add New Product',
+        itemName: cleanName,
+        itemType: 'product',
+        summary: `Add "${cleanName}" (${cleanCategory}) at ₱${priceNum.toFixed(2)}, initial stock: ${stockNum}`,
+        details: [
+          { label: 'Product Name', value: cleanName },
+          { label: 'Category', value: cleanCategory },
+          { label: 'Selling Price', value: `₱${priceNum.toFixed(2)}` },
+          { label: 'Unit Cost', value: `₱${costNum.toFixed(2)}` },
+          { label: 'Initial Stock', value: String(stockNum) },
+          { label: 'Low Stock Alert', value: String(thresholdNum) },
+          ...(cleanBarcode ? [{ label: 'Barcode', value: cleanBarcode }] : []),
+        ],
+        payload: {
+          name: cleanName,
+          category: cleanCategory,
+          price: priceNum,
+          cost: costNum,
+          stock_quantity: stockNum,
+          low_stock_threshold: thresholdNum,
+          barcode: cleanBarcode,
+          sku: String(sku || '').trim() || null,
+        },
+      },
+    };
+  },
+
+  async propose_update_product(companyId, { item_name = '', price, cost, low_stock_threshold, category, barcode } = {}) {
+    const q = String(item_name || '').trim();
+    if (!q) return { error: 'Product name is required.' };
+    const pattern = `%${q}%`;
+    const { rows } = await pool.query(
+      `SELECT id, name, category, price::float AS price, COALESCE(cost,0)::float AS cost,
+              low_stock_threshold::float AS low_stock_threshold, barcode
+         FROM products
+        WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+          AND (name ILIKE $2 OR COALESCE(barcode,'') ILIKE $2 OR COALESCE(sku,'') ILIKE $2)
+        ORDER BY CASE WHEN LOWER(name) = LOWER($3) THEN 0 WHEN LOWER(name) LIKE LOWER($3) || '%' THEN 1 ELSE 2 END, name ASC
+        LIMIT 5`,
+      [companyId, pattern, q]
+    );
+    if (rows.length === 0) return { error: `No active product found matching "${q}".` };
+    if (rows.length > 1 && rows[0].name.toLowerCase() !== q.toLowerCase()) {
+      return { ambiguous: true, message: `Multiple products match "${q}".`, candidates: rows.map(r => ({ id: r.id, name: r.name, price: r.price })) };
+    }
+
+    const p = rows[0];
+    const updates = {};
+    const details = [{ label: 'Product', value: p.name }];
+    if (price !== undefined && Number.isFinite(Number(price))) {
+      updates.price = Number(price);
+      details.push({ label: 'Price', value: `₱${Number(p.price || 0).toFixed(2)} → ₱${Number(price).toFixed(2)}` });
+    }
+    if (cost !== undefined && Number.isFinite(Number(cost))) {
+      updates.cost = Number(cost);
+      details.push({ label: 'Cost', value: `₱${Number(p.cost || 0).toFixed(2)} → ₱${Number(cost).toFixed(2)}` });
+    }
+    if (low_stock_threshold !== undefined && Number.isFinite(Number(low_stock_threshold))) {
+      updates.low_stock_threshold = Number(low_stock_threshold);
+      details.push({ label: 'Reorder Level', value: `${p.low_stock_threshold} → ${Number(low_stock_threshold)}` });
+    }
+    if (category !== undefined && String(category).trim()) {
+      updates.category = String(category).trim();
+      details.push({ label: 'Category', value: `${p.category || '—'} → ${updates.category}` });
+    }
+    if (barcode !== undefined) {
+      updates.barcode = String(barcode).trim() || null;
+      details.push({ label: 'Barcode', value: `${p.barcode || '—'} → ${updates.barcode || '—'}` });
+    }
+    if (Object.keys(updates).length === 0) return { error: 'Specify at least one field to update (price, cost, low_stock_threshold, category, or barcode).' };
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'update_product',
+        title: 'Update Product',
+        itemName: p.name,
+        itemType: 'product',
+        summary: `Update ${p.name}`,
+        details,
+        payload: { item_id: p.id, item_name: p.name, updates },
+      },
+    };
+  },
+
+  async propose_delete_product(companyId, { item_name = '', reason = '' } = {}) {
+    const q = String(item_name || '').trim();
+    if (!q) return { error: 'Product name is required.' };
+    const pattern = `%${q}%`;
+    const { rows } = await pool.query(
+      `SELECT id, name, category, price::float AS price, stock_quantity::float AS stock_quantity
+         FROM products
+        WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+          AND (name ILIKE $2 OR COALESCE(barcode,'') ILIKE $2 OR COALESCE(sku,'') ILIKE $2)
+        ORDER BY CASE WHEN LOWER(name) = LOWER($3) THEN 0 WHEN LOWER(name) LIKE LOWER($3) || '%' THEN 1 ELSE 2 END, name ASC
+        LIMIT 5`,
+      [companyId, pattern, q]
+    );
+    if (rows.length === 0) return { error: `No active product found matching "${q}".` };
+    if (rows.length > 1 && rows[0].name.toLowerCase() !== q.toLowerCase()) {
+      return { ambiguous: true, message: `Multiple products match "${q}".`, candidates: rows.map(r => ({ id: r.id, name: r.name })) };
+    }
+
+    const p = rows[0];
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'delete_product',
+        title: 'Deactivate / Delete Product',
+        destructive: true,
+        itemName: p.name,
+        itemType: 'product',
+        summary: `Remove "${p.name}" from active catalog (soft-delete; past sales preserved)`,
+        details: [
+          { label: 'Product', value: `${p.name} (${p.category || 'General'})` },
+          { label: 'Current Price', value: `₱${Number(p.price || 0).toFixed(2)}` },
+          { label: 'Current Stock', value: String(p.stock_quantity ?? 0) },
+          ...(reason ? [{ label: 'Reason', value: String(reason) }] : []),
+        ],
+        payload: { item_id: p.id, item_name: p.name, reason: String(reason || '').trim() },
+      },
+    };
+  },
 };
 
 export async function runTool(name, args, companyId) {
@@ -297,5 +592,130 @@ export async function runTool(name, args, companyId) {
   } catch (err) {
     console.error(`[assistant] tool ${name} failed:`, err.message);
     return { error: 'Data lookup failed' };
+  }
+}
+
+/**
+ * Executes a user-confirmed action from the POS AI Assistant inside a DB transaction.
+ * Always scoped by companyId and logs stock changes into inventory_transactions.
+ */
+export async function executeAssistantAction(action, companyId, actorName = 'AI Assistant') {
+  if (!action || !action.type || !action.payload) {
+    throw new Error('Invalid action payload.');
+  }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const { type, payload } = action;
+
+    if (type === 'adjust_stock') {
+      const isIngredient = payload.item_type === 'ingredient';
+      const qtyChange = Number(payload.quantity_change);
+      if (!Number.isFinite(qtyChange)) throw new Error('Invalid quantity change.');
+
+      if (isIngredient) {
+        const curRes = await client.query(
+          'SELECT id, name, current_stock FROM ingredients WHERE id::text = $1::text AND company_id::text = $2::text',
+          [payload.item_id, companyId]
+        );
+        if (curRes.rows.length === 0) throw new Error('Ingredient not found.');
+        const cur = Number(curRes.rows[0].current_stock || 0);
+        const nextStock = Math.round((cur + qtyChange) * 100) / 100;
+        await client.query(
+          'UPDATE ingredients SET current_stock = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND company_id::text = $3::text',
+          [nextStock, curRes.rows[0].id, companyId]
+        );
+        await client.query(
+          `INSERT INTO inventory_transactions (ingredient_id, product_id, transaction_type, quantity_change, quantity_after, notes, created_by, company_id)
+           VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)`,
+          [curRes.rows[0].id, qtyChange > 0 ? 'receive' : 'adjustment', qtyChange, nextStock, payload.notes || 'AI Assistant', actorName, companyId]
+        );
+        await client.query('COMMIT');
+        return { message: `Updated ${curRes.rows[0].name} stock: ${cur} → ${nextStock} (${qtyChange >= 0 ? '+' : ''}${qtyChange}).` };
+      } else {
+        const curRes = await client.query(
+          'SELECT id, name, stock_quantity FROM products WHERE id::text = $1::text AND company_id::text = $2::text',
+          [payload.item_id, companyId]
+        );
+        if (curRes.rows.length === 0) throw new Error('Product not found.');
+        const cur = Number(curRes.rows[0].stock_quantity || 0);
+        const nextStock = Math.round((cur + qtyChange) * 100) / 100;
+        await client.query(
+          'UPDATE products SET stock_quantity = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND company_id::text = $3::text',
+          [nextStock, curRes.rows[0].id, companyId]
+        );
+        await client.query(
+          `INSERT INTO inventory_transactions (ingredient_id, product_id, transaction_type, quantity_change, quantity_after, notes, created_by, company_id)
+           VALUES (NULL, $1, $2, $3, $4, $5, $6, $7)`,
+          [curRes.rows[0].id, qtyChange > 0 ? 'receive' : 'adjustment', qtyChange, nextStock, payload.notes || 'AI Assistant', actorName, companyId]
+        );
+        await client.query('COMMIT');
+        return { message: `Updated ${curRes.rows[0].name} stock: ${cur} → ${nextStock} (${qtyChange >= 0 ? '+' : ''}${qtyChange}).` };
+      }
+    }
+
+    if (type === 'add_product') {
+      const { name, category = 'General', price = 0, cost = 0, stock_quantity = 0, low_stock_threshold = 10, barcode = null, sku = null } = payload;
+      const ins = await client.query(
+        `INSERT INTO products (name, category, price, cost, stock_quantity, low_stock_threshold, barcode, sku, active, company_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true, $9)
+         RETURNING id, name, price, stock_quantity`,
+        [name, category, price, cost, stock_quantity, low_stock_threshold, barcode, sku, companyId]
+      );
+      const created = ins.rows[0];
+      if (Number(stock_quantity) > 0) {
+        await client.query(
+          `INSERT INTO inventory_transactions (ingredient_id, product_id, transaction_type, quantity_change, quantity_after, notes, created_by, company_id)
+           VALUES (NULL, $1, 'receive', $2, $2, 'Initial stock via AI Assistant', $3, $4)`,
+          [created.id, Number(stock_quantity), actorName, companyId]
+        );
+      }
+      await client.query('COMMIT');
+      return { message: `Added "${created.name}" at ₱${Number(created.price || 0).toFixed(2)} with stock ${created.stock_quantity}.`, product: created };
+    }
+
+    if (type === 'update_product') {
+      const { item_id, updates = {} } = payload;
+      const allowed = ['price', 'cost', 'low_stock_threshold', 'category', 'barcode'];
+      const sets = [];
+      const params = [];
+      let idx = 1;
+      for (const key of allowed) {
+        if (Object.prototype.hasOwnProperty.call(updates, key)) {
+          sets.push(`${key} = $${idx++}`);
+          params.push(updates[key]);
+        }
+      }
+      if (sets.length === 0) throw new Error('No valid fields to update.');
+      params.push(item_id, companyId);
+      const upd = await client.query(
+        `UPDATE products SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP
+          WHERE id::text = $${idx++}::text AND company_id::text = $${idx}::text
+          RETURNING id, name`,
+        params
+      );
+      if (upd.rows.length === 0) throw new Error('Product not found.');
+      await client.query('COMMIT');
+      return { message: `Updated "${upd.rows[0].name}" successfully.` };
+    }
+
+    if (type === 'delete_product') {
+      const upd = await client.query(
+        `UPDATE products SET active = false, updated_at = CURRENT_TIMESTAMP
+          WHERE id::text = $1::text AND company_id::text = $2::text
+          RETURNING id, name`,
+        [payload.item_id, companyId]
+      );
+      if (upd.rows.length === 0) throw new Error('Product not found.');
+      await client.query('COMMIT');
+      return { message: `Deactivated "${upd.rows[0].name}" (removed from active catalog; sales history preserved).` };
+    }
+
+    throw new Error(`Unsupported action type: ${type}`);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
   }
 }

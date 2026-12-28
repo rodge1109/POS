@@ -2,7 +2,7 @@
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
 import pool from '../config/database.js';
-import { TOOL_DECLARATIONS, runTool, POS_PAGES } from '../services/assistantTools.js';
+import { TOOL_DECLARATIONS, runTool, executeAssistantAction, POS_PAGES } from '../services/assistantTools.js';
 
 const router = express.Router();
 // Primary model first; if Google reports it overloaded (503/429), fall back to the next one.
@@ -87,7 +87,8 @@ Rules:
 - Keep answers short and scannable: use **bold** for key numbers and "- " bullet lists.
 - Reply in the same language the user uses (English, Tagalog, Cebuano, or Taglish).
 - When the user asks where to find something, call find_page, explain briefly, and end your reply with a line exactly like: [[NAVIGATE:page-key]] using the best page key. Only one such line.
-- You are read-only: you cannot change prices, stock, orders, or settings. If asked, explain where in the POS they can do it (and include [[NAVIGATE:...]]).
+- You CAN prepare inventory and catalog changes when the user asks to add, deduct, or set stock, add a new product, update price/cost/reorder level/barcode, or delete/deactivate a product — ALWAYS use the propose_stock_adjustment, propose_add_product, propose_update_product, or propose_delete_product tool. These do NOT modify the database directly; they show a Confirm & Apply card to the user. Tell the user to click **Confirm & Apply** below to save the change.
+- For orders, shifts, or settings changes that don't have a propose_* tool, explain where in the POS they can do it (and include [[NAVIGATE:...]]).
 - If a tool returns an error or empty data, say so plainly.
 - For "how do I..." / feature-usage questions, use the file_search knowledge base when available and answer only from it; if it has nothing relevant, say you're not sure rather than guessing.`;
 
@@ -154,6 +155,7 @@ router.post('/chat', async (req, res) => {
     }
 
     const usedTools = [];
+    let pendingAction = null;
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const calls = (interaction.steps || []).filter(s => s.type === 'function_call');
       if (!calls.length) break;
@@ -161,6 +163,9 @@ router.post('/chat', async (req, res) => {
       for (const call of calls) {
         usedTools.push(call.name);
         const result = await runTool(call.name, call.arguments, companyId);
+        if (result?.pending_action) {
+          pendingAction = result.pending_action;
+        }
         results.push({
           type: 'function_result',
           name: call.name,
@@ -196,6 +201,7 @@ router.post('/chat', async (req, res) => {
       reply: reply || "Sorry, I couldn't come up with an answer. Please try rephrasing.",
       interactionId: interaction.id,
       navigate,
+      pendingAction,
       usedTools: [...new Set(usedTools)],
       sources: [...sources],
     });
@@ -205,6 +211,30 @@ router.post('/chat', async (req, res) => {
       return res.status(503).json({ success: false, error: 'The AI is busy right now. Please try again in a moment.' });
     }
     res.status(500).json({ success: false, error: 'AI Assistant is temporarily unavailable.' });
+  }
+});
+
+// POST /api/assistant/execute — Execute a user-confirmed inventory/product action
+router.post('/execute', async (req, res) => {
+  try {
+    const role = String(req.user?.role || '').toLowerCase();
+    if (!ALLOWED_ROLES.includes(role)) {
+      return res.status(403).json({ success: false, error: 'Only admins and managers can execute AI inventory actions.' });
+    }
+    const companyId = req.company_id;
+    if (!companyId) return res.status(400).json({ success: false, error: 'No company context found.' });
+
+    const { action } = req.body || {};
+    if (!action || !action.type || !action.payload) {
+      return res.status(400).json({ success: false, error: 'Missing action payload.' });
+    }
+
+    const actorName = req.user?.name || req.user?.username || 'AI Assistant';
+    const result = await executeAssistantAction(action, companyId, actorName);
+    res.json({ success: true, message: result.message, result });
+  } catch (error) {
+    console.error('[assistant] execute error:', error?.message || error);
+    res.status(400).json({ success: false, error: error?.message || 'Failed to apply action.' });
   }
 });
 

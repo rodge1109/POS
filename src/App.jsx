@@ -2452,6 +2452,7 @@ export default function App() {
           employee={employee}
           currentPage={currentPage}
           onNavigate={setCurrentPage}
+          onDataChanged={() => fetchProducts(true)}
         />
       )}
 

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, X, ArrowRight, RotateCcw, Mic, Volume2, VolumeX, AlertCircle, ExternalLink, Database } from 'lucide-react';
+import { Sparkles, X, ArrowRight, RotateCcw, Mic, Volume2, VolumeX, AlertCircle, ExternalLink, Database, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { API_URL } from '../utils/apiConfig';
 import { speak, getTtsSettings } from '../utils/tts';
 
@@ -14,11 +14,16 @@ const QUICK_PROMPTS = [
 const TOOL_LABELS = {
   get_sales_summary: 'Live sales',
   get_top_products: 'Top products',
+  search_products: 'Product lookup',
   get_low_stock: 'Stock levels',
   get_active_shift: 'Shift cash',
   get_recent_orders: 'Recent orders',
   find_page: 'POS pages',
   file_search: 'Knowledge base',
+  propose_stock_adjustment: 'Stock adjustment',
+  propose_add_product: 'Add product',
+  propose_update_product: 'Update product',
+  propose_delete_product: 'Deactivate product',
 };
 
 const VOICE_KEY = 'pos_ai_voice_replies';
@@ -65,12 +70,12 @@ const toSpeech = (text) => text
   .replace(/₱/g, ' pesos ')
   .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
 
-export default function PosAiAssistant({ employee, currentPage, onNavigate }) {
+export default function PosAiAssistant({ employee, currentPage, onNavigate, onDataChanged }) {
   const firstName = (employee?.name || '').split(' ')[0] || 'Boss';
   const welcome = () => ({
     id: 'welcome-' + Date.now(),
     role: 'assistant',
-    text: `Hi ${firstName}! 👋 I'm your **POS AI Assistant**.\n\nAsk me (type or tap 🎤) about **sales right now**, **low stock**, **best sellers**, **cash drawer**, or **where to find a report**. English, Tagalog, or Bisaya okay!`,
+    text: `Hi ${firstName}! 👋 I'm your **POS AI Assistant**.\n\nAsk me (type or tap 🎤) about **sales right now**, **low stock**, **best sellers**, **product prices**, or give me stock commands like **"Add 20 to Cerelac"** (I'll always ask you to confirm first). English, Tagalog, or Bisaya okay!`,
   });
 
   const [isOpen, setIsOpen] = useState(false);
@@ -137,6 +142,9 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate }) {
         role: 'assistant',
         text: data.reply,
         navigate: data.navigate || null,
+        pendingAction: data.pendingAction || null,
+        actionStatus: data.pendingAction ? 'pending' : null, // 'pending' | 'executing' | 'done' | 'cancelled' | 'error'
+        actionResult: '',
         usedTools: Array.isArray(data.usedTools) ? data.usedTools : [],
         sources: Array.isArray(data.sources) ? data.sources : [],
       }]);
@@ -151,6 +159,28 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate }) {
     } finally {
       setIsSending(false);
     }
+  };
+
+  const handleConfirmAction = async (msgId, action) => {
+    setMessages(prev => prev.map(m => m.id === msgId ? { ...m, actionStatus: 'executing', actionResult: '' } : m));
+    try {
+      const token = localStorage.getItem('auth_token');
+      const res = await fetch(`${API_URL}/assistant/execute`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.success) throw new Error(data.error || `Failed (${res.status})`);
+      setMessages(prev => prev.map(m => m.id === msgId ? { ...m, actionStatus: 'done', actionResult: data.message || 'Applied successfully.' } : m));
+      if (typeof onDataChanged === 'function') onDataChanged();
+    } catch (err) {
+      setMessages(prev => prev.map(m => m.id === msgId ? { ...m, actionStatus: 'error', actionResult: err.message || 'Failed to execute action.' } : m));
+    }
+  };
+
+  const handleCancelAction = (msgId) => {
+    setMessages(prev => prev.map(m => m.id === msgId ? { ...m, actionStatus: 'cancelled', actionResult: 'Cancelled — no changes were made.' } : m));
   };
 
   const toggleListening = () => {
@@ -245,6 +275,73 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate }) {
                     ))}
                   </div>
                 )}
+                {msg.pendingAction && (
+                  <div className={`mt-3 rounded-xl border p-3.5 text-xs space-y-2.5 ${
+                    msg.pendingAction.destructive
+                      ? 'bg-red-50/80 border-red-200'
+                      : 'bg-cyan-50/70 border-cyan-200'
+                  }`}>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`font-black uppercase tracking-wide text-[11px] flex items-center gap-1.5 ${
+                        msg.pendingAction.destructive ? 'text-red-700' : 'text-cyan-800'
+                      }`}>
+                        {msg.pendingAction.destructive ? <ShieldAlert className="w-3.5 h-3.5" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
+                        {msg.pendingAction.title}
+                      </span>
+                      <span className="text-[10px] font-bold uppercase text-slate-500">
+                        {msg.actionStatus === 'done' ? 'Applied' : msg.actionStatus === 'cancelled' ? 'Cancelled' : 'Needs Approval'}
+                      </span>
+                    </div>
+
+                    {Array.isArray(msg.pendingAction.details) && msg.pendingAction.details.length > 0 && (
+                      <div className="bg-white rounded-lg border border-slate-200/80 p-2.5 space-y-1">
+                        {msg.pendingAction.details.map((d, i) => (
+                          <div key={i} className="flex justify-between gap-3 text-[11px]">
+                            <span className="text-slate-500 font-medium">{d.label}</span>
+                            <span className="font-bold text-slate-900 text-right font-mono">{d.value}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {msg.actionStatus === 'pending' || msg.actionStatus === 'error' ? (
+                      <div className="space-y-1.5">
+                        {msg.actionStatus === 'error' && (
+                          <p className="text-[11px] font-semibold text-red-600">{msg.actionResult}</p>
+                        )}
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleConfirmAction(msg.id, msg.pendingAction)}
+                            className={`flex-1 py-2 rounded-lg text-white font-bold text-xs transition-colors ${
+                              msg.pendingAction.destructive
+                                ? 'bg-red-600 hover:bg-red-700'
+                                : 'bg-cyan-600 hover:bg-cyan-700'
+                            }`}
+                          >
+                            ✓ Confirm & Apply
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCancelAction(msg.id)}
+                            className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-bold text-xs"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : msg.actionStatus === 'executing' ? (
+                      <p className="text-[11px] font-semibold text-cyan-700 animate-pulse">Applying change...</p>
+                    ) : msg.actionStatus === 'done' ? (
+                      <p className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                        ✓ {msg.actionResult}
+                      </p>
+                    ) : (
+                      <p className="text-[11px] font-medium text-slate-500 italic">{msg.actionResult}</p>
+                    )}
+                  </div>
+                )}
+
                 {msg.navigate && onNavigate && (
                   <button type="button" onClick={() => { onNavigate(msg.navigate.page); setIsOpen(false); }}
                     className="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-semibold transition-colors active:scale-95">
@@ -298,7 +395,7 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate }) {
               </button>
             </form>
             <p className="text-[10.5px] text-slate-400 text-center leading-snug">
-              Read-only assistant using live POS data. Double-check before making decisions.
+              Uses live POS data. Stock & catalog edits always require your confirmation.
             </p>
           </div>
         </div>
