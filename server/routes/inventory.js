@@ -244,29 +244,36 @@ router.post('/ingredients/bulk', async (req, res) => {
 
     await client.query('BEGIN');
     try {
-      const names = finalRows.map(r => r.name);
-      const units = finalRows.map(r => r.unit);
-      const stocks = finalRows.map(r => r.current_stock);
-      const reorders = finalRows.map(r => r.reorder_level);
-      const costs = finalRows.map(r => r.cost_per_unit);
-      const suppliers = finalRows.map(r => r.supplier);
-      const companies = finalRows.map(() => req.company_id);
-
-      const query = `
-        INSERT INTO ingredients (name, unit, current_stock, reorder_level, cost_per_unit, supplier, company_id)
-        SELECT * FROM UNNEST($1::text[], $2::text[], $3::numeric[], $4::numeric[], $5::numeric[], $6::text[], $7::uuid[])
-        ON CONFLICT (name, company_id) DO UPDATE SET
-          unit = EXCLUDED.unit,
-          current_stock = EXCLUDED.current_stock,
-          reorder_level = EXCLUDED.reorder_level,
-          cost_per_unit = EXCLUDED.cost_per_unit,
-          supplier = EXCLUDED.supplier,
-          updated_at = CURRENT_TIMESTAMP
-        RETURNING id, name, current_stock
-      `;
-
-      const result = await client.query(query, [names, units, stocks, reorders, costs, suppliers, companies]);
-      const insertedIngredients = result.rows;
+      const insertedIngredients = [];
+      for (const r of finalRows) {
+        const existing = await client.query(
+          'SELECT id FROM ingredients WHERE LOWER(name) = LOWER($1) AND company_id::text = $2::text LIMIT 1',
+          [r.name, req.company_id]
+        );
+        let rowRes;
+        if (existing.rows.length > 0) {
+          rowRes = await client.query(
+            `UPDATE ingredients
+             SET unit = $1,
+                 current_stock = $2,
+                 reorder_level = $3,
+                 cost_per_unit = $4,
+                 supplier = $5,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = $6
+             RETURNING id, name, current_stock`,
+            [r.unit, r.current_stock, r.reorder_level, r.cost_per_unit, r.supplier, existing.rows[0].id]
+          );
+        } else {
+          rowRes = await client.query(
+            `INSERT INTO ingredients (name, unit, current_stock, reorder_level, cost_per_unit, supplier, company_id)
+             VALUES ($1, $2, $3, $4, $5, $6, $7)
+             RETURNING id, name, current_stock`,
+            [r.name, r.unit, r.current_stock, r.reorder_level, r.cost_per_unit, r.supplier, req.company_id]
+          );
+        }
+        insertedIngredients.push(rowRes.rows[0]);
+      }
 
       // Batch insert ledger entries for ALL ingredients
       if (insertedIngredients.length > 0) {
