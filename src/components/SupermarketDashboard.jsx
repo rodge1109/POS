@@ -89,40 +89,40 @@ export default function SupermarketDashboard({
   }
 
   return (
-    <div className="bg-[#0B1220] text-slate-100 min-h-screen pt-4 pb-20">
-      <div className="max-w-7xl mx-auto px-4 space-y-6">
+    <div className="bg-[#0B1220] text-slate-100 min-h-screen px-3 sm:px-4 pt-3 pb-8 font-sans antialiased">
+      <div className="w-full max-w-[1600px] mx-auto space-y-3">
         {/* Top KDS-Style Header Bar */}
-        <div className="bg-[#111827] border border-slate-800 rounded-xl px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+        <div className="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shadow-md">
           <div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="text-2xl md:text-3xl font-black tracking-tight text-white">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-lg md:text-xl font-bold tracking-tight text-white">
                 📊 Business Dashboard
               </h1>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-950/70 border border-cyan-500/40 text-[11px] font-bold text-cyan-300 uppercase">
-                <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-cyan-950/70 border border-cyan-500/40 text-[10px] font-bold text-cyan-300 uppercase">
+                <span className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
                 Supermarket Dark
               </span>
               {pendingOrderCount > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-[11px] font-bold text-amber-300 animate-pulse">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-500/20 border border-amber-500/40 text-[10px] font-bold text-amber-300 animate-pulse">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                   {pendingOrderCount} Unsynced
                 </span>
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-[11px] text-slate-400 mt-0.5">
               Real-time sales metrics, inventory health & business intelligence
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {/* Timeframe Pills */}
-            <div className="flex bg-[#0B1220] p-1 rounded-lg border border-slate-800">
+            <div className="flex bg-[#0B1220] p-0.5 rounded-lg border border-slate-800">
               {['today', 'week', 'month', 'year'].map((tf) => (
                 <button
                   key={tf}
                   type="button"
                   onClick={() => setTimeframe(tf)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase tracking-wide transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wide transition-colors ${
                     timeframe === tf
                       ? 'bg-cyan-600 text-white shadow'
                       : 'text-slate-400 hover:text-cyan-300'
@@ -137,134 +137,134 @@ export default function SupermarketDashboard({
             <button
               type="button"
               onClick={onSwitchToStandard}
-              className="px-3 py-2 bg-[#162032] hover:bg-[#1F2D45] text-slate-100 border border-slate-600 hover:border-cyan-400 text-xs font-bold rounded-lg flex items-center gap-1.5 transition-colors"
+              className="px-2.5 py-1.5 bg-[#162032] hover:bg-[#1F2D45] text-slate-100 border border-slate-600 hover:border-cyan-400 text-xs font-semibold rounded-lg flex items-center gap-1.5 transition-colors"
               title="Switch to Standard Light Business Dashboard UI"
             >
-              <LayoutGrid className="w-4 h-4 text-cyan-400" />
+              <LayoutGrid className="w-3.5 h-3.5 text-cyan-400" />
               <span>Standard UI</span>
             </button>
           </div>
         </div>
 
         {/* 4 Sales KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-[#131C2B] border border-cyan-500/40 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-4 py-1.5 bg-cyan-600 text-white text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="bg-[#131C2B] border border-cyan-500/40 rounded-xl overflow-hidden shadow-md">
+            <div className="px-3.5 py-1.5 bg-cyan-600 text-white text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Total Sales</span>
               <span>💰</span>
             </div>
-            <div className="p-5">
-              <p className="text-3xl font-black font-mono text-cyan-300">
+            <div className="px-3.5 py-3">
+              <p className="text-2xl font-bold font-mono tabular-nums text-cyan-300 leading-tight">
                 {formatCurrency(metrics?.totalRevenue || 0)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Period Total</p>
+              <p className="text-[10px] text-slate-400 mt-1 uppercase font-semibold">Period Total</p>
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-4 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+            <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Transactions</span>
               <span>📦</span>
             </div>
-            <div className="p-5">
-              <p className="text-3xl font-black font-mono text-white">
+            <div className="px-3.5 py-3">
+              <p className="text-2xl font-bold font-mono tabular-nums text-white leading-tight">
                 {Number(metrics?.totalOrders || 0).toLocaleString()}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Total Orders</p>
+              <p className="text-[10px] text-slate-400 mt-1 uppercase font-semibold">Total Orders</p>
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-4 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+            <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Avg Order Value</span>
               <span>💵</span>
             </div>
-            <div className="p-5">
-              <p className="text-3xl font-black font-mono text-white">
+            <div className="px-3.5 py-3">
+              <p className="text-2xl font-bold font-mono tabular-nums text-white leading-tight">
                 {formatCurrency(metrics?.avgOrderValue || 0)}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Per Transaction</p>
+              <p className="text-[10px] text-slate-400 mt-1 uppercase font-semibold">Per Transaction</p>
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-4 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[11px] font-black uppercase tracking-wider flex items-center justify-between">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+            <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Avg Items / Order</span>
               <span>🛒</span>
             </div>
-            <div className="p-5">
-              <p className="text-3xl font-black font-mono text-white">
+            <div className="px-3.5 py-3">
+              <p className="text-2xl font-bold font-mono tabular-nums text-white leading-tight">
                 {metrics?.avgOrderSize || 0}
               </p>
-              <p className="text-[11px] text-slate-400 mt-1.5 uppercase font-semibold">Items per Sale</p>
+              <p className="text-[10px] text-slate-400 mt-1 uppercase font-semibold">Items per Sale</p>
             </div>
           </div>
         </div>
 
         {/* Live Inventory Status & Low Stock Monitor (KDS Card) */}
-        <div className="bg-[#131C2B] border border-cyan-500/50 rounded-xl overflow-hidden shadow-lg">
-          <div className="px-5 py-2.5 bg-cyan-600 text-white flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-[#131C2B] border border-cyan-500/50 rounded-xl overflow-hidden shadow-md">
+          <div className="px-4 py-2 bg-cyan-600 text-white flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Package className="w-4 h-4" />
-              <span className="text-xs font-black uppercase tracking-wider">
+              <span className="text-xs font-bold uppercase tracking-wider">
                 Inventory Status — Live Stock Health
               </span>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setCurrentPage('inventory-reorder')}
-                className="px-3 py-1 bg-red-600 hover:bg-red-500 text-white rounded text-[11px] font-bold transition-colors"
+                className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-md text-[11px] font-semibold transition-colors"
               >
                 Restock List
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentPage('reports-inventory')}
-                className="px-3 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-cyan-200 border border-cyan-300/40 rounded text-[11px] font-bold transition-colors"
+                className="px-2.5 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-cyan-200 border border-cyan-300/40 rounded-md text-[11px] font-semibold transition-colors"
               >
                 Stock Status Report
               </button>
               <button
                 type="button"
                 onClick={() => setCurrentPage('products')}
-                className="px-3 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-white border border-white/25 rounded text-[11px] font-bold transition-colors"
+                className="px-2.5 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-white border border-white/25 rounded-md text-[11px] font-semibold transition-colors"
               >
                 Manage Products
               </button>
             </div>
           </div>
 
-          <div className="p-5">
+          <div className="p-3.5">
             {inventoryLoading ? (
-              <div className="py-6 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+              <div className="py-5 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
                 <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
                 Loading inventory status...
               </div>
             ) : !inventorySummary ? (
-              <div className="py-6 text-center text-xs text-slate-400">
+              <div className="py-5 text-center text-xs text-slate-400">
                 Unable to load inventory status.
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
                   <button
                     type="button"
                     onClick={() => setInventoryAlertTab('critical')}
-                    className={`text-left rounded-lg p-4 border transition-colors ${
+                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
                       inventoryAlertTab === 'critical'
                         ? 'bg-red-950/50 border-red-400'
                         : 'bg-[#162032] border-slate-700 hover:border-red-400/70'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] font-bold uppercase text-red-400">Low / Critical</span>
-                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-red-400">Low / Critical</span>
+                      <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
                     </div>
-                    <p className="text-2xl font-black font-mono text-red-400">
+                    <p className="text-xl font-bold font-mono tabular-nums text-red-400 leading-tight">
                       {inventorySummary.critical.length.toLocaleString()}
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-[10px] text-slate-400 mt-0.5">
                       {inventorySummary.criticalProducts} products · {inventorySummary.criticalIngredients} ingredients
                     </p>
                   </button>
@@ -272,50 +272,50 @@ export default function SupermarketDashboard({
                   <button
                     type="button"
                     onClick={() => setInventoryAlertTab('nearing')}
-                    className={`text-left rounded-lg p-4 border transition-colors ${
+                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
                       inventoryAlertTab === 'nearing'
                         ? 'bg-amber-950/50 border-amber-400'
                         : 'bg-[#162032] border-slate-700 hover:border-amber-400/70'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] font-bold uppercase text-amber-300">Nearing Reorder</span>
-                      <span>⏳</span>
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-amber-300">Nearing Reorder</span>
+                      <span className="text-xs">⏳</span>
                     </div>
-                    <p className="text-2xl font-black font-mono text-amber-300">
+                    <p className="text-xl font-bold font-mono tabular-nums text-amber-300 leading-tight">
                       {inventorySummary.nearing.length.toLocaleString()}
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-1">Within 1.5× reorder level</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Within 1.5× reorder level</p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setInventoryAlertTab('out')}
-                    className={`text-left rounded-lg p-4 border transition-colors ${
+                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
                       inventoryAlertTab === 'out'
                         ? 'bg-rose-950/50 border-rose-400'
                         : 'bg-[#162032] border-slate-700 hover:border-rose-400/70'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] font-bold uppercase text-rose-400">Out of Stock</span>
-                      <span>⛔</span>
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-rose-400">Out of Stock</span>
+                      <span className="text-xs">⛔</span>
                     </div>
-                    <p className="text-2xl font-black font-mono text-rose-400">
+                    <p className="text-xl font-bold font-mono tabular-nums text-rose-400 leading-tight">
                       {inventorySummary.outOfStock.length.toLocaleString()}
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-1">At or below 0 stock</p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">At or below 0 stock</p>
                   </button>
 
-                  <div className="bg-[#162032] rounded-lg p-4 border border-slate-700">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-[11px] font-bold uppercase text-cyan-300">Inventory Value</span>
-                      <span>💎</span>
+                  <div className="bg-[#162032] rounded-lg px-3.5 py-2.5 border border-slate-700">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-cyan-300">Inventory Value</span>
+                      <span className="text-xs">💎</span>
                     </div>
-                    <p className="text-2xl font-black font-mono text-cyan-300">
+                    <p className="text-xl font-bold font-mono tabular-nums text-cyan-300 leading-tight">
                       {formatCurrency(inventorySummary.totalValue)}
                     </p>
-                    <p className="text-[11px] text-slate-400 mt-1">
+                    <p className="text-[10px] text-slate-400 mt-0.5">
                       {inventorySummary.totalItems.toLocaleString()} items ({inventorySummary.healthyCount.toLocaleString()} healthy)
                     </p>
                   </div>
@@ -338,7 +338,7 @@ export default function SupermarketDashboard({
 
                   return (
                     <div className="bg-[#0F172A] rounded-lg border border-slate-800 overflow-hidden">
-                      <div className="px-4 py-2 bg-[#162032] border-b border-slate-800 flex items-center justify-between">
+                      <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-800 flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wide text-cyan-300">
                           {labelMap[inventoryAlertTab]} ({activeList.length.toLocaleString()})
                         </span>
@@ -346,14 +346,14 @@ export default function SupermarketDashboard({
                           <button
                             type="button"
                             onClick={() => setCurrentPage('reports-inventory')}
-                            className="text-xs font-bold text-cyan-400 hover:text-cyan-300"
+                            className="text-xs font-semibold text-cyan-400 hover:text-cyan-300"
                           >
                             View all {activeList.length.toLocaleString()} →
                           </button>
                         )}
                       </div>
                       {previewRows.length === 0 ? (
-                        <div className="p-6 text-center text-xs text-emerald-400 font-semibold">
+                        <div className="p-5 text-center text-xs text-emerald-400 font-semibold">
                           ✅ No items in this alert category!
                         </div>
                       ) : (
@@ -361,12 +361,12 @@ export default function SupermarketDashboard({
                           <table className="w-full text-xs font-data-table">
                             <thead className="bg-[#0B1220] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
                               <tr>
-                                <th className="text-left px-4 py-2">Item</th>
-                                <th className="text-left px-3 py-2">Type</th>
-                                <th className="text-right px-3 py-2">Current Stock</th>
-                                <th className="text-right px-3 py-2">Reorder Level</th>
-                                <th className="text-right px-3 py-2">Suggested Reorder</th>
-                                <th className="text-center px-3 py-2">Status</th>
+                                <th className="text-left px-3 py-1.5">Item</th>
+                                <th className="text-left px-3 py-1.5">Type</th>
+                                <th className="text-right px-3 py-1.5">Current Stock</th>
+                                <th className="text-right px-3 py-1.5">Reorder Level</th>
+                                <th className="text-right px-3 py-1.5">Suggested Reorder</th>
+                                <th className="text-center px-3 py-1.5">Status</th>
                               </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-800/80">
@@ -384,12 +384,12 @@ export default function SupermarketDashboard({
                                   cur <= 0 ? 'Out of Stock' : item.status === 'Critical' ? 'Critical' : 'Nearing Reorder';
                                 return (
                                   <tr key={`${item.itemType}-${item.id}`} className="hover:bg-[#162032]">
-                                    <td className="px-4 py-2 font-bold text-white">
+                                    <td className="px-3 py-1.5 font-semibold text-white">
                                       {item.name}
                                     </td>
-                                    <td className="px-3 py-2">
+                                    <td className="px-3 py-1.5">
                                       <span
-                                        className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                        className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
                                           item.itemType === 'Product'
                                             ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30'
                                             : 'bg-purple-950 text-purple-300 border border-purple-500/30'
@@ -399,20 +399,20 @@ export default function SupermarketDashboard({
                                       </span>
                                     </td>
                                     <td
-                                      className={`px-3 py-2 text-right font-mono font-bold ${
+                                      className={`px-3 py-1.5 text-right font-mono font-bold tabular-nums ${
                                         cur <= 0 ? 'text-rose-400' : cur <= reord ? 'text-red-400' : 'text-amber-300'
                                       }`}
                                     >
                                       {cur.toLocaleString()}
                                     </td>
-                                    <td className="px-3 py-2 text-right font-mono text-slate-400">
+                                    <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-400">
                                       {reord.toLocaleString()}
                                     </td>
-                                    <td className="px-3 py-2 text-right font-mono font-bold text-cyan-300">
+                                    <td className="px-3 py-1.5 text-right font-mono font-bold tabular-nums text-cyan-300">
                                       {sug > 0 ? `+${sug.toLocaleString()}` : '—'}
                                     </td>
-                                    <td className="px-3 py-2 text-center">
-                                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${badgeClass}`}>
+                                    <td className="px-3 py-1.5 text-center">
+                                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${badgeClass}`}>
                                         {badgeText}
                                       </span>
                                     </td>
@@ -432,16 +432,16 @@ export default function SupermarketDashboard({
         </div>
 
         {/* Charts Row 1: Sales Trend + Revenue by Category */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div className="lg:col-span-2 bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <div className="lg:col-span-2 bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 Sales Trend ({currency})
               </span>
               <span className="text-[11px] text-slate-400">Daily revenue over period</span>
             </div>
-            <div className="p-5">
+            <div className="p-3.5">
               {salesData && (
                 <Line
                   data={salesData}
@@ -467,9 +467,9 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg flex flex-col">
-            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md flex flex-col">
+            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 🎯 Revenue by Category
               </span>
               {modernCategoryChart && (
@@ -478,7 +478,7 @@ export default function SupermarketDashboard({
                 </span>
               )}
             </div>
-            <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+            <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
               {!modernCategoryChart ? (
                 <div className="py-12 text-center text-xs text-slate-500">No category revenue for this period.</div>
               ) : (
@@ -589,14 +589,14 @@ export default function SupermarketDashboard({
         </div>
 
         {/* Charts Row 2: Profit Analysis + Order Peak Times */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80">
-              <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80">
+              <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 📑 Profit & Margin Analysis ({currency})
               </span>
             </div>
-            <div className="p-5 h-72">
+            <div className="p-3.5 h-64">
               {profitData && (
                 <Line
                   data={profitData}
@@ -623,13 +623,13 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-            <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80">
-              <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80">
+              <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 🔥 Order Peak Times (24h)
               </span>
             </div>
-            <div className="p-5 h-72">
+            <div className="p-3.5 h-64">
               {peakTimeData && (
                 <Bar
                   data={peakTimeData}
@@ -658,21 +658,21 @@ export default function SupermarketDashboard({
 
         {/* Top Sellers & Slow Movers */}
         {(topProducts.length > 0 || lowProducts.length > 0) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-              <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 text-xs font-black uppercase tracking-wider text-cyan-300">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+              <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 text-xs font-bold uppercase tracking-wider text-cyan-300">
                 🏆 Top Selling Products
               </div>
               <div className="divide-y divide-slate-800">
                 {topProducts.map((p, i) => (
-                  <div key={`${p.name}-${i}`} className="px-5 py-3 flex items-center justify-between text-xs hover:bg-[#162032]">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-6 h-6 rounded bg-cyan-600/25 border border-cyan-500/40 text-cyan-300 font-mono font-bold flex items-center justify-center shrink-0">
+                  <div key={`${p.name}-${i}`} className="px-4 py-2 flex items-center justify-between text-xs hover:bg-[#162032]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-5 h-5 rounded bg-cyan-600/25 border border-cyan-500/40 text-cyan-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
                         {i + 1}
                       </span>
-                      <span className="font-bold text-white truncate">{p.name}</span>
+                      <span className="font-semibold text-white truncate">{p.name}</span>
                     </div>
-                    <div className="flex items-center gap-4 shrink-0 font-mono">
+                    <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
                       <span className="text-slate-400">{Number(p.quantity || 0)} sold</span>
                       <span className="font-bold text-cyan-300">{formatCurrency(p.revenue || 0)}</span>
                     </div>
@@ -681,20 +681,20 @@ export default function SupermarketDashboard({
               </div>
             </div>
 
-            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-lg">
-              <div className="px-5 py-2.5 bg-[#162032] border-b border-slate-700/80 text-xs font-black uppercase tracking-wider text-amber-300">
+            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
+              <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 text-xs font-bold uppercase tracking-wider text-amber-300">
                 📉 Slowest Moving Products
               </div>
               <div className="divide-y divide-slate-800">
                 {lowProducts.map((p, i) => (
-                  <div key={`${p.name}-${i}`} className="px-5 py-3 flex items-center justify-between text-xs hover:bg-[#162032]">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="w-6 h-6 rounded bg-slate-800 text-slate-400 font-mono font-bold flex items-center justify-center shrink-0">
+                  <div key={`${p.name}-${i}`} className="px-4 py-2 flex items-center justify-between text-xs hover:bg-[#162032]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-5 h-5 rounded bg-slate-800 text-slate-400 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
                         {i + 1}
                       </span>
-                      <span className="font-bold text-slate-200 truncate">{p.name}</span>
+                      <span className="font-semibold text-slate-200 truncate">{p.name}</span>
                     </div>
-                    <div className="flex items-center gap-4 shrink-0 font-mono">
+                    <div className="flex items-center gap-3 shrink-0 font-mono tabular-nums">
                       <span className="text-slate-400">{Number(p.quantity || 0)} sold</span>
                       <span className="font-bold text-amber-300">{formatCurrency(p.revenue || 0)}</span>
                     </div>
