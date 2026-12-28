@@ -17073,9 +17073,9 @@ function SettingsPage({
       description: 'Import your existing Chart of Accounts hierarchy with opening balances.'
     },
     products: {
-      columns: ['Name', 'Category', 'Price', 'SKU', 'Cost', 'Stock_Quantity', 'Low_Stock_Threshold'],
-      template: 'name,category,price,sku,cost,stock_quantity,low_stock_threshold\nCoca-Cola 330ml,Drinks,45.00,COKE-330,25.00,24,10',
-      description: 'Import your retail items and inventory catalog (Matches Stock Management process).'
+      columns: ['Name', 'Category', 'Price', 'SKU', 'Barcode', 'Cost', 'Stock_Quantity', 'Low_Stock_Threshold'],
+      template: 'name,category,price,sku,barcode,cost,stock_quantity,low_stock_threshold\nCoca-Cola 330ml,Drinks,45.00,COKE-330,4801981116003,25.00,24,10',
+      description: 'Import your retail items, barcodes, and inventory catalog (Matches Stock Management process).'
     },
     raw: {
       columns: ['Name', 'Unit', 'Current_Stock', 'Reorder_Level', 'Cost_Per_Unit', 'Supplier'],
@@ -18261,7 +18261,7 @@ function SettingsPage({
                     <div className="relative flex-1">
                       <input
                         type="file"
-                        accept=".csv,.xlsx,.xls"
+                        accept=".csv,text/csv"
                         onChange={handleFileSelect}
                         className="absolute inset-0 opacity-0 cursor-pointer z-10"
                       />

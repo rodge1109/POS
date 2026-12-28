@@ -593,6 +593,7 @@ router.post('/bulk', async (req, res) => {
     const catIdx = headers.indexOf('category');
     const priceIdx = headers.indexOf('price');
     const skuIdx = headers.indexOf('sku');
+    const barcodeIdx = headers.indexOf('barcode');
     const costIdx = headers.indexOf('cost');
     
     // Flexible header matching for stock
@@ -624,6 +625,7 @@ router.post('/bulk', async (req, res) => {
         category: category.trim(),
         price: priceIdx !== -1 ? parseSafeFloat(parts[priceIdx]) : 0,
         sku: skuIdx !== -1 ? (parts[skuIdx] ? parts[skuIdx].trim() : null) : null,
+        barcode: barcodeIdx !== -1 ? (parts[barcodeIdx] ? parts[barcodeIdx].trim() : null) : null,
         cost: costIdx !== -1 ? parseSafeFloat(parts[costIdx]) : 0,
         stock_quantity: stockIdx !== -1 ? parseSafeFloat(parts[stockIdx]) : 0,
         low_stock_threshold: lowIdx !== -1 ? parseSafeFloat(parts[lowIdx], 10) : 10
@@ -649,18 +651,20 @@ router.post('/bulk', async (req, res) => {
       const categories = finalRows.map(r => r.category);
       const prices = finalRows.map(r => r.price);
       const skus = finalRows.map(r => r.sku);
+      const barcodes = finalRows.map(r => r.barcode);
       const costs = finalRows.map(r => r.cost);
       const stocks = finalRows.map(r => r.stock_quantity);
       const lows = finalRows.map(r => r.low_stock_threshold);
       const companies = finalRows.map(() => req.company_id);
 
       const query = `
-        INSERT INTO products (name, category, price, sku, cost, stock_quantity, low_stock_threshold, company_id)
-        SELECT * FROM UNNEST($1::text[], $2::text[], $3::numeric[], $4::text[], $5::numeric[], $6::numeric[], $7::numeric[], $8::uuid[])
+        INSERT INTO products (name, category, price, sku, barcode, cost, stock_quantity, low_stock_threshold, company_id)
+        SELECT * FROM UNNEST($1::text[], $2::text[], $3::numeric[], $4::text[], $5::text[], $6::numeric[], $7::numeric[], $8::numeric[], $9::uuid[])
         ON CONFLICT (name, company_id) DO UPDATE SET
           category = EXCLUDED.category,
           price = EXCLUDED.price,
-          sku = EXCLUDED.sku,
+          sku = COALESCE(EXCLUDED.sku, products.sku),
+          barcode = COALESCE(EXCLUDED.barcode, products.barcode),
           cost = EXCLUDED.cost,
           stock_quantity = EXCLUDED.stock_quantity,
           low_stock_threshold = EXCLUDED.low_stock_threshold,
@@ -669,7 +673,7 @@ router.post('/bulk', async (req, res) => {
       `;
       
       log('Inserting/Updating products...');
-      const result = await client.query(query, [names, categories, prices, skus, costs, stocks, lows, companies]);
+      const result = await client.query(query, [names, categories, prices, skus, barcodes, costs, stocks, lows, companies]);
       const insertedProducts = result.rows;
       log(`Database operation finished. ${insertedProducts.length} rows processed.`);
 

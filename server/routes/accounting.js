@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../config/database.js';
+import { parseCsvLine } from '../utils/csvParser.js';
 
 const router = express.Router();
 
@@ -678,18 +679,94 @@ router.post('/accounts/:id/opening-balance', async (req, res) => {
     }
 });
 
-// 7. Batch Opening Balances (Migration Assistant)
+// 7. Batch Opening Balances (Migration Assistant — supports both JSON entries[] and CSV)
 router.post('/accounts/batch-opening-balance', async (req, res) => {
     const client = await pool.connect();
     try {
-        const { entries, date = new Date().toISOString().split('T')[0] } = req.body;
+        let { entries, csv, date = new Date().toISOString().split('T')[0] } = req.body;
         const company_id = req.company_id || 'd6797595-412e-4b3b-8378-4442a397d207';
 
-        if (!entries || !Array.isArray(entries) || entries.length === 0) {
-            return res.status(400).json({ success: false, error: 'No entries provided' });
+        await client.query('BEGIN');
+
+        let importedCount = 0;
+
+        // Support CSV upload from Settings -> Migration Tools
+        if (csv && typeof csv === 'string') {
+            const lines = csv.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length <= 1) {
+                await client.query('ROLLBACK');
+                return res.status(400).json({ success: false, error: 'No data rows found in CSV' });
+            }
+            const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().trim().replace(/^\uFEFF/, ''));
+            const codeIdx = headers.findIndex(h => h === 'code' || h === 'account code');
+            const nameIdx = headers.findIndex(h => h === 'account name' || h === 'name');
+            const typeIdx = headers.findIndex(h => h === 'type' || h === 'account type');
+            const catIdx = headers.findIndex(h => h === 'category');
+            const balIdx = headers.findIndex(h => h === 'balance' || h === 'opening balance' || h === 'amount');
+            const dateIdx = headers.findIndex(h => h === 'as of' || h === 'date');
+
+            if (codeIdx === -1 || nameIdx === -1) {
+                await client.query('ROLLBACK');
+                return res.status(400).json({ success: false, error: 'CSV must contain "Code" and "Account Name" headers' });
+            }
+
+            entries = [];
+            for (let i = 1; i < lines.length; i++) {
+                const parts = parseCsvLine(lines[i]);
+                const code = (parts[codeIdx] || '').trim();
+                const name = (parts[nameIdx] || '').trim();
+                if (!code || !name) continue;
+                const type = typeIdx !== -1 ? ((parts[typeIdx] || '').trim() || 'Asset') : 'Asset';
+                const category = catIdx !== -1 ? ((parts[catIdx] || '').trim() || 'General') : 'General';
+                const balRaw = balIdx !== -1 ? String(parts[balIdx] || '').replace(/[^\d.-]/g, '') : '0';
+                const amount = parseFloat(balRaw) || 0;
+                if (dateIdx !== -1 && parts[dateIdx] && /^\d{4}-\d{2}-\d{2}$/.test(parts[dateIdx].trim())) {
+                    date = parts[dateIdx].trim();
+                }
+
+                // Upsert account by (code, company_id)
+                const existingAcc = await client.query(
+                    'SELECT id FROM accounts WHERE code = $1 AND company_id = $2 LIMIT 1',
+                    [code, company_id]
+                );
+                let accountId;
+                if (existingAcc.rows.length > 0) {
+                    accountId = existingAcc.rows[0].id;
+                    await client.query(
+                        'UPDATE accounts SET name = $1, type = $2, category = $3 WHERE id = $4',
+                        [name, type, category, accountId]
+                    );
+                } else {
+                    const ins = await client.query(
+                        `INSERT INTO accounts (company_id, code, name, type, category, is_header)
+                         VALUES ($1, $2, $3, $4, $5, false) RETURNING id`,
+                        [company_id, code, name, type, category]
+                    );
+                    accountId = ins.rows[0].id;
+                }
+                importedCount += 1;
+                if (amount !== 0) {
+                    entries.push({ account_id: accountId, amount });
+                }
+            }
+
+            if (importedCount === 0) {
+                await client.query('ROLLBACK');
+                return res.status(400).json({ success: false, error: 'No valid account rows found in CSV' });
+            }
+        } else {
+            if (!entries || !Array.isArray(entries) || entries.length === 0) {
+                await client.query('ROLLBACK');
+                return res.status(400).json({ success: false, error: 'No entries provided' });
+            }
+            importedCount = entries.length;
         }
 
-        await client.query('BEGIN');
+        // If CSV had accounts but all balances were 0, commit accounts and return success
+        if (!entries || entries.length === 0) {
+            await client.query('COMMIT');
+            return res.json({ success: true, imported: importedCount, message: `Imported ${importedCount} account(s).` });
+        }
 
         // 1. Ensure Opening Balance Equity account exists (Code 3000)
         let equityRes = await client.query(
@@ -758,7 +835,7 @@ router.post('/accounts/batch-opening-balance', async (req, res) => {
         }
 
         await client.query('COMMIT');
-        res.json({ success: true, message: 'Migration batch processed successfully' });
+        res.json({ success: true, imported: importedCount, message: `Migration batch processed successfully (${importedCount} account(s)).` });
 
     } catch (error) {
         await client.query('ROLLBACK');

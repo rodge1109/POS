@@ -1153,4 +1153,101 @@ router.get('/receive/history', async (req, res) => {
   }
 });
 
+// POST bulk import suppliers/vendors via CSV (Migration Tools)
+router.post('/suppliers/bulk', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const { csv } = req.body;
+    if (!csv || typeof csv !== 'string') {
+      return res.status(400).json({ success: false, error: 'CSV content is required' });
+    }
+
+    const lines = csv.split(/\r?\n/).filter(l => l.trim().length > 0);
+    if (lines.length <= 1) {
+      return res.status(400).json({ success: false, error: 'No data rows found in CSV' });
+    }
+
+    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().trim().replace(/^\uFEFF/, ''));
+    const nameIdx = headers.findIndex(h => h === 'company name' || h === 'name' || h === 'supplier' || h === 'vendor');
+    const contactIdx = headers.findIndex(h => h === 'contact person' || h === 'contact' || h === 'contact_person');
+    const phoneIdx = headers.findIndex(h => h === 'phone' || h === 'mobile');
+    const emailIdx = headers.findIndex(h => h === 'email' || h === 'email address');
+    const addressIdx = headers.findIndex(h => h === 'address');
+
+    if (nameIdx === -1) {
+      return res.status(400).json({ success: false, error: 'CSV must contain a "Company Name" or "Name" header' });
+    }
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const parts = parseCsvLine(lines[i]);
+      const name = (parts[nameIdx] || '').trim();
+      if (!name) continue;
+      rows.push({
+        name,
+        contact_person: contactIdx !== -1 ? ((parts[contactIdx] || '').trim() || null) : null,
+        phone: phoneIdx !== -1 ? ((parts[phoneIdx] || '').trim() || null) : null,
+        email: emailIdx !== -1 ? ((parts[emailIdx] || '').trim() || null) : null,
+        address: addressIdx !== -1 ? ((parts[addressIdx] || '').trim() || null) : null,
+      });
+    }
+
+    if (rows.length === 0) {
+      return res.status(400).json({ success: false, error: 'No valid supplier rows found in CSV' });
+    }
+
+    await client.query('BEGIN');
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS vendors (
+        id SERIAL PRIMARY KEY,
+        company_id UUID NOT NULL,
+        name TEXT NOT NULL,
+        contact_person TEXT,
+        email TEXT,
+        phone TEXT,
+        address TEXT,
+        tin TEXT,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+
+    let imported = 0;
+    for (const r of rows) {
+      const existing = await client.query(
+        'SELECT id FROM vendors WHERE LOWER(name) = LOWER($1) AND company_id::text = $2::text LIMIT 1',
+        [r.name, req.company_id]
+      );
+      if (existing.rows.length > 0) {
+        await client.query(
+          `UPDATE vendors
+           SET contact_person = COALESCE($1, contact_person),
+               phone = COALESCE($2, phone),
+               email = COALESCE($3, email),
+               address = COALESCE($4, address),
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $5`,
+          [r.contact_person, r.phone, r.email, r.address, existing.rows[0].id]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO vendors (company_id, name, contact_person, phone, email, address)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [req.company_id, r.name, r.contact_person, r.phone, r.email, r.address]
+        );
+      }
+      imported += 1;
+    }
+
+    await client.query('COMMIT');
+    res.json({ success: true, imported, message: `Imported ${imported} supplier(s).` });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error bulk importing suppliers:', error);
+    res.status(500).json({ success: false, error: 'Failed to import suppliers: ' + error.message });
+  } finally {
+    client.release();
+  }
+});
+
 export default router;

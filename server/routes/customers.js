@@ -1,5 +1,6 @@
 import express from 'express';
 import pool from '../config/database.js';
+import { parseCsvLine } from '../utils/csvParser.js';
 
 const router = express.Router();
 
@@ -416,6 +417,94 @@ router.put('/:id/pin', async (req, res) => {
   } catch (error) {
     console.error('Error updating PIN:', error);
     res.status(500).json({ success: false, error: 'Failed to update PIN' });
+  }
+});
+
+// POST bulk import customers via CSV (Migration Tools)
+router.post('/bulk', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    const { csv } = req.body;
+    if (!csv || typeof csv !== 'string') {
+      return res.status(400).json({ success: false, error: 'CSV content is required' });
+    }
+
+    const lines = csv.split(/\r?\n/).filter(l => l.trim().length > 0);
+    if (lines.length <= 1) {
+      return res.status(400).json({ success: false, error: 'No data rows found in CSV' });
+    }
+
+    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().trim().replace(/^\uFEFF/, ''));
+    const nameIdx = headers.findIndex(h => h === 'name' || h === 'customer name' || h === 'full name');
+    const phoneIdx = headers.findIndex(h => h === 'phone' || h === 'mobile' || h === 'contact');
+    const emailIdx = headers.findIndex(h => h === 'email' || h === 'email address');
+    const addressIdx = headers.findIndex(h => h === 'address');
+
+    if (nameIdx === -1) {
+      return res.status(400).json({ success: false, error: 'CSV must contain a "Name" header' });
+    }
+
+    const rows = [];
+    for (let i = 1; i < lines.length; i++) {
+      const parts = parseCsvLine(lines[i]);
+      const name = (parts[nameIdx] || '').trim();
+      if (!name) continue;
+      rows.push({
+        name,
+        phone: phoneIdx !== -1 ? ((parts[phoneIdx] || '').trim() || null) : null,
+        email: emailIdx !== -1 ? ((parts[emailIdx] || '').trim() || null) : null,
+        address: addressIdx !== -1 ? ((parts[addressIdx] || '').trim() || null) : null,
+      });
+    }
+
+    if (rows.length === 0) {
+      return res.status(400).json({ success: false, error: 'No valid customer rows found in CSV' });
+    }
+
+    await client.query('BEGIN');
+    let imported = 0;
+    for (const r of rows) {
+      let existing = null;
+      if (r.phone) {
+        const q = await client.query(
+          'SELECT id FROM customers WHERE phone = $1 AND company_id::text = $2::text LIMIT 1',
+          [r.phone, req.company_id]
+        );
+        if (q.rows.length > 0) existing = q.rows[0].id;
+      }
+      if (!existing) {
+        const q = await client.query(
+          'SELECT id FROM customers WHERE LOWER(name) = LOWER($1) AND company_id::text = $2::text LIMIT 1',
+          [r.name, req.company_id]
+        );
+        if (q.rows.length > 0) existing = q.rows[0].id;
+      }
+
+      if (existing) {
+        await client.query(
+          `UPDATE customers
+           SET name = $1, phone = COALESCE($2, phone), email = COALESCE($3, email), address = COALESCE($4, address)
+           WHERE id = $5 AND company_id::text = $6::text`,
+          [r.name, r.phone, r.email, r.address, existing, req.company_id]
+        );
+      } else {
+        await client.query(
+          `INSERT INTO customers (name, phone, email, address, company_id)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [r.name, r.phone, r.email, r.address, req.company_id]
+        );
+      }
+      imported += 1;
+    }
+
+    await client.query('COMMIT');
+    res.json({ success: true, imported, message: `Imported ${imported} customer(s).` });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error bulk importing customers:', error);
+    res.status(500).json({ success: false, error: 'Failed to import customers: ' + error.message });
+  } finally {
+    client.release();
   }
 });
 
