@@ -201,236 +201,6 @@ export default function SupermarketDashboard({
           </div>
         </div>
 
-        {/* Live Inventory Status & Low Stock Monitor (KDS Card) */}
-        <div className="bg-[#131C2B] border border-cyan-500/50 rounded-xl overflow-hidden shadow-md">
-          <div className="px-4 py-2 bg-cyan-600 text-white flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Package className="w-4 h-4" />
-              <span className="text-xs font-bold uppercase tracking-wider">
-                Inventory Status — Live Stock Health
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setCurrentPage('inventory-reorder')}
-                className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-md text-[11px] font-semibold transition-colors"
-              >
-                Restock List
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentPage('reports-inventory')}
-                className="px-2.5 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-cyan-200 border border-cyan-300/40 rounded-md text-[11px] font-semibold transition-colors"
-              >
-                Stock Status Report
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrentPage('products')}
-                className="px-2.5 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-white border border-white/25 rounded-md text-[11px] font-semibold transition-colors"
-              >
-                Manage Products
-              </button>
-            </div>
-          </div>
-
-          <div className="p-3.5">
-            {inventoryLoading ? (
-              <div className="py-5 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
-                <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
-                Loading inventory status...
-              </div>
-            ) : !inventorySummary ? (
-              <div className="py-5 text-center text-xs text-slate-400">
-                Unable to load inventory status.
-              </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
-                  <button
-                    type="button"
-                    onClick={() => setInventoryAlertTab('critical')}
-                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
-                      inventoryAlertTab === 'critical'
-                        ? 'bg-red-950/50 border-red-400'
-                        : 'bg-[#162032] border-slate-700 hover:border-red-400/70'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-[10px] font-bold uppercase text-red-400">Low / Critical</span>
-                      <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
-                    </div>
-                    <p className="text-xl font-bold font-mono tabular-nums text-red-400 leading-tight">
-                      {inventorySummary.critical.length.toLocaleString()}
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      {inventorySummary.criticalProducts} products · {inventorySummary.criticalIngredients} ingredients
-                    </p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setInventoryAlertTab('nearing')}
-                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
-                      inventoryAlertTab === 'nearing'
-                        ? 'bg-amber-950/50 border-amber-400'
-                        : 'bg-[#162032] border-slate-700 hover:border-amber-400/70'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-[10px] font-bold uppercase text-amber-300">Nearing Reorder</span>
-                      <span className="text-xs">⏳</span>
-                    </div>
-                    <p className="text-xl font-bold font-mono tabular-nums text-amber-300 leading-tight">
-                      {inventorySummary.nearing.length.toLocaleString()}
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">Within 1.5× reorder level</p>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setInventoryAlertTab('out')}
-                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
-                      inventoryAlertTab === 'out'
-                        ? 'bg-rose-950/50 border-rose-400'
-                        : 'bg-[#162032] border-slate-700 hover:border-rose-400/70'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-[10px] font-bold uppercase text-rose-400">Out of Stock</span>
-                      <span className="text-xs">⛔</span>
-                    </div>
-                    <p className="text-xl font-bold font-mono tabular-nums text-rose-400 leading-tight">
-                      {inventorySummary.outOfStock.length.toLocaleString()}
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">At or below 0 stock</p>
-                  </button>
-
-                  <div className="bg-[#162032] rounded-lg px-3.5 py-2.5 border border-slate-700">
-                    <div className="flex items-center justify-between mb-0.5">
-                      <span className="text-[10px] font-bold uppercase text-cyan-300">Inventory Value</span>
-                      <span className="text-xs">💎</span>
-                    </div>
-                    <p className="text-xl font-bold font-mono tabular-nums text-cyan-300 leading-tight">
-                      {formatCurrency(inventorySummary.totalValue)}
-                    </p>
-                    <p className="text-[10px] text-slate-400 mt-0.5">
-                      {inventorySummary.totalItems.toLocaleString()} items ({inventorySummary.healthyCount.toLocaleString()} healthy)
-                    </p>
-                  </div>
-                </div>
-
-                {/* Urgent Items Dark Table */}
-                {(() => {
-                  const activeList =
-                    inventoryAlertTab === 'out'
-                      ? inventorySummary.outOfStock
-                      : inventoryAlertTab === 'nearing'
-                      ? inventorySummary.nearing
-                      : inventorySummary.critical;
-                  const labelMap = {
-                    critical: 'Critical / Low Stock Items',
-                    nearing: 'Items Nearing Reorder Level',
-                    out: 'Out of Stock Items',
-                  };
-                  const previewRows = activeList.slice(0, 8);
-
-                  return (
-                    <div className="bg-[#0F172A] rounded-lg border border-slate-800 overflow-hidden">
-                      <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-800 flex items-center justify-between">
-                        <span className="text-[11px] font-bold uppercase tracking-wide text-cyan-300">
-                          {labelMap[inventoryAlertTab]} ({activeList.length.toLocaleString()})
-                        </span>
-                        {activeList.length > 8 && (
-                          <button
-                            type="button"
-                            onClick={() => setCurrentPage('reports-inventory')}
-                            className="text-xs font-semibold text-cyan-400 hover:text-cyan-300"
-                          >
-                            View all {activeList.length.toLocaleString()} →
-                          </button>
-                        )}
-                      </div>
-                      {previewRows.length === 0 ? (
-                        <div className="p-5 text-center text-xs text-emerald-400 font-semibold">
-                          ✅ No items in this alert category!
-                        </div>
-                      ) : (
-                        <div className="overflow-x-auto">
-                          <table className="w-full text-xs font-data-table">
-                            <thead className="bg-[#0B1220] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-                              <tr>
-                                <th className="text-left px-3 py-1.5">Item</th>
-                                <th className="text-left px-3 py-1.5">Type</th>
-                                <th className="text-right px-3 py-1.5">Current Stock</th>
-                                <th className="text-right px-3 py-1.5">Reorder Level</th>
-                                <th className="text-right px-3 py-1.5">Suggested Reorder</th>
-                                <th className="text-center px-3 py-1.5">Status</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-800/80">
-                              {previewRows.map((item) => {
-                                const cur = Number(item.current_stock || 0);
-                                const reord = Number(item.reorder_level || 0);
-                                const sug = Number(item.suggested_reorder_qty || 0);
-                                const badgeClass =
-                                  cur <= 0
-                                    ? 'bg-rose-950/80 text-rose-300 border border-rose-500/40'
-                                    : item.status === 'Critical'
-                                    ? 'bg-red-950/80 text-red-300 border border-red-500/40'
-                                    : 'bg-amber-950/80 text-amber-300 border border-amber-500/40';
-                                const badgeText =
-                                  cur <= 0 ? 'Out of Stock' : item.status === 'Critical' ? 'Critical' : 'Nearing Reorder';
-                                return (
-                                  <tr key={`${item.itemType}-${item.id}`} className="hover:bg-[#162032]">
-                                    <td className="px-3 py-1.5 font-semibold text-white">
-                                      {item.name}
-                                    </td>
-                                    <td className="px-3 py-1.5">
-                                      <span
-                                        className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
-                                          item.itemType === 'Product'
-                                            ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30'
-                                            : 'bg-purple-950 text-purple-300 border border-purple-500/30'
-                                        }`}
-                                      >
-                                        {item.itemType}
-                                      </span>
-                                    </td>
-                                    <td
-                                      className={`px-3 py-1.5 text-right font-mono font-bold tabular-nums ${
-                                        cur <= 0 ? 'text-rose-400' : cur <= reord ? 'text-red-400' : 'text-amber-300'
-                                      }`}
-                                    >
-                                      {cur.toLocaleString()}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-400">
-                                      {reord.toLocaleString()}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-right font-mono font-bold tabular-nums text-cyan-300">
-                                      {sug > 0 ? `+${sug.toLocaleString()}` : '—'}
-                                    </td>
-                                    <td className="px-3 py-1.5 text-center">
-                                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${badgeClass}`}>
-                                        {badgeText}
-                                      </span>
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-              </>
-            )}
-          </div>
-        </div>
-
         {/* Charts Row 1: Sales Trend + Revenue by Category */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
           <div className="lg:col-span-2 bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
@@ -704,6 +474,236 @@ export default function SupermarketDashboard({
             </div>
           </div>
         )}
+
+        {/* Live Inventory Status & Low Stock Monitor (KDS Card) */}
+        <div className="bg-[#131C2B] border border-cyan-500/50 rounded-xl overflow-hidden shadow-md">
+          <div className="px-4 py-2 bg-cyan-600 text-white flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Package className="w-4 h-4" />
+              <span className="text-xs font-bold uppercase tracking-wider">
+                Inventory Status — Live Stock Health
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCurrentPage('inventory-reorder')}
+                className="px-2.5 py-1 bg-red-600 hover:bg-red-500 text-white rounded-md text-[11px] font-semibold transition-colors"
+              >
+                Restock List
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage('reports-inventory')}
+                className="px-2.5 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-cyan-200 border border-cyan-300/40 rounded-md text-[11px] font-semibold transition-colors"
+              >
+                Stock Status Report
+              </button>
+              <button
+                type="button"
+                onClick={() => setCurrentPage('products')}
+                className="px-2.5 py-1 bg-[#0B1220]/70 hover:bg-[#0B1220] text-white border border-white/25 rounded-md text-[11px] font-semibold transition-colors"
+              >
+                Manage Products
+              </button>
+            </div>
+          </div>
+
+          <div className="p-3.5">
+            {inventoryLoading ? (
+              <div className="py-5 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+                <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
+                Loading inventory status...
+              </div>
+            ) : !inventorySummary ? (
+              <div className="py-5 text-center text-xs text-slate-400">
+                Unable to load inventory status.
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mb-3">
+                  <button
+                    type="button"
+                    onClick={() => setInventoryAlertTab('critical')}
+                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
+                      inventoryAlertTab === 'critical'
+                        ? 'bg-red-950/50 border-red-400'
+                        : 'bg-[#162032] border-slate-700 hover:border-red-400/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-red-400">Low / Critical</span>
+                      <AlertTriangle className="w-3.5 h-3.5 text-red-400" />
+                    </div>
+                    <p className="text-xl font-bold font-mono tabular-nums text-red-400 leading-tight">
+                      {inventorySummary.critical.length.toLocaleString()}
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      {inventorySummary.criticalProducts} products · {inventorySummary.criticalIngredients} ingredients
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInventoryAlertTab('nearing')}
+                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
+                      inventoryAlertTab === 'nearing'
+                        ? 'bg-amber-950/50 border-amber-400'
+                        : 'bg-[#162032] border-slate-700 hover:border-amber-400/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-amber-300">Nearing Reorder</span>
+                      <span className="text-xs">⏳</span>
+                    </div>
+                    <p className="text-xl font-bold font-mono tabular-nums text-amber-300 leading-tight">
+                      {inventorySummary.nearing.length.toLocaleString()}
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">Within 1.5× reorder level</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setInventoryAlertTab('out')}
+                    className={`text-left rounded-lg px-3.5 py-2.5 border transition-colors ${
+                      inventoryAlertTab === 'out'
+                        ? 'bg-rose-950/50 border-rose-400'
+                        : 'bg-[#162032] border-slate-700 hover:border-rose-400/70'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-rose-400">Out of Stock</span>
+                      <span className="text-xs">⛔</span>
+                    </div>
+                    <p className="text-xl font-bold font-mono tabular-nums text-rose-400 leading-tight">
+                      {inventorySummary.outOfStock.length.toLocaleString()}
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">At or below 0 stock</p>
+                  </button>
+
+                  <div className="bg-[#162032] rounded-lg px-3.5 py-2.5 border border-slate-700">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-[10px] font-bold uppercase text-cyan-300">Inventory Value</span>
+                      <span className="text-xs">💎</span>
+                    </div>
+                    <p className="text-xl font-bold font-mono tabular-nums text-cyan-300 leading-tight">
+                      {formatCurrency(inventorySummary.totalValue)}
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      {inventorySummary.totalItems.toLocaleString()} items ({inventorySummary.healthyCount.toLocaleString()} healthy)
+                    </p>
+                  </div>
+                </div>
+
+                {/* Urgent Items Dark Table */}
+                {(() => {
+                  const activeList =
+                    inventoryAlertTab === 'out'
+                      ? inventorySummary.outOfStock
+                      : inventoryAlertTab === 'nearing'
+                      ? inventorySummary.nearing
+                      : inventorySummary.critical;
+                  const labelMap = {
+                    critical: 'Critical / Low Stock Items',
+                    nearing: 'Items Nearing Reorder Level',
+                    out: 'Out of Stock Items',
+                  };
+                  const previewRows = activeList.slice(0, 8);
+
+                  return (
+                    <div className="bg-[#0F172A] rounded-lg border border-slate-800 overflow-hidden">
+                      <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-800 flex items-center justify-between">
+                        <span className="text-[11px] font-bold uppercase tracking-wide text-cyan-300">
+                          {labelMap[inventoryAlertTab]} ({activeList.length.toLocaleString()})
+                        </span>
+                        {activeList.length > 8 && (
+                          <button
+                            type="button"
+                            onClick={() => setCurrentPage('reports-inventory')}
+                            className="text-xs font-semibold text-cyan-400 hover:text-cyan-300"
+                          >
+                            View all {activeList.length.toLocaleString()} →
+                          </button>
+                        )}
+                      </div>
+                      {previewRows.length === 0 ? (
+                        <div className="p-5 text-center text-xs text-emerald-400 font-semibold">
+                          ✅ No items in this alert category!
+                        </div>
+                      ) : (
+                        <div className="overflow-x-auto">
+                          <table className="w-full text-xs font-data-table">
+                            <thead className="bg-[#0B1220] border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                              <tr>
+                                <th className="text-left px-3 py-1.5">Item</th>
+                                <th className="text-left px-3 py-1.5">Type</th>
+                                <th className="text-right px-3 py-1.5">Current Stock</th>
+                                <th className="text-right px-3 py-1.5">Reorder Level</th>
+                                <th className="text-right px-3 py-1.5">Suggested Reorder</th>
+                                <th className="text-center px-3 py-1.5">Status</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-800/80">
+                              {previewRows.map((item) => {
+                                const cur = Number(item.current_stock || 0);
+                                const reord = Number(item.reorder_level || 0);
+                                const sug = Number(item.suggested_reorder_qty || 0);
+                                const badgeClass =
+                                  cur <= 0
+                                    ? 'bg-rose-950/80 text-rose-300 border border-rose-500/40'
+                                    : item.status === 'Critical'
+                                    ? 'bg-red-950/80 text-red-300 border border-red-500/40'
+                                    : 'bg-amber-950/80 text-amber-300 border border-amber-500/40';
+                                const badgeText =
+                                  cur <= 0 ? 'Out of Stock' : item.status === 'Critical' ? 'Critical' : 'Nearing Reorder';
+                                return (
+                                  <tr key={`${item.itemType}-${item.id}`} className="hover:bg-[#162032]">
+                                    <td className="px-3 py-1.5 font-semibold text-white">
+                                      {item.name}
+                                    </td>
+                                    <td className="px-3 py-1.5">
+                                      <span
+                                        className={`px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                          item.itemType === 'Product'
+                                            ? 'bg-cyan-950 text-cyan-300 border border-cyan-500/30'
+                                            : 'bg-purple-950 text-purple-300 border border-purple-500/30'
+                                        }`}
+                                      >
+                                        {item.itemType}
+                                      </span>
+                                    </td>
+                                    <td
+                                      className={`px-3 py-1.5 text-right font-mono font-bold tabular-nums ${
+                                        cur <= 0 ? 'text-rose-400' : cur <= reord ? 'text-red-400' : 'text-amber-300'
+                                      }`}
+                                    >
+                                      {cur.toLocaleString()}
+                                    </td>
+                                    <td className="px-3 py-1.5 text-right font-mono tabular-nums text-slate-400">
+                                      {reord.toLocaleString()}
+                                    </td>
+                                    <td className="px-3 py-1.5 text-right font-mono font-bold tabular-nums text-cyan-300">
+                                      {sug > 0 ? `+${sug.toLocaleString()}` : '—'}
+                                    </td>
+                                    <td className="px-3 py-1.5 text-center">
+                                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold ${badgeClass}`}>
+                                        {badgeText}
+                                      </span>
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
