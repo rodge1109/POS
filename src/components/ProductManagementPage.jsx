@@ -1179,13 +1179,13 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
   };
 
   return (
-    <div className="bg-gray-100 min-h-screen pt-10 pb-20 md:pb-8 font-sans antialiased text-sm text-gray-800">
-      <div className="max-w-7xl mx-auto px-4">
+    <div className="bg-gray-100 min-h-screen px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
+      <div className="w-full max-w-[1600px] mx-auto">
         {/* Header with Tabs */}
-        <div className="bg-white rounded-lg shadow-sm p-4 mb-4">
-          <div className="flex flex-col sm:flex-row gap-4 items-center justify-between mb-4">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-bold text-gray-800">Product Management</h1>
+        <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3 mb-3">
+          <div className="flex flex-col sm:flex-row gap-2.5 items-start sm:items-center justify-between mb-2.5">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-lg font-bold text-gray-900 tracking-tight">Product Management</h1>
               {lowStockCount > 0 && (
                 <button
                   type="button"
@@ -1194,14 +1194,14 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                     setStockFilter(prev => prev === 'low' ? 'all' : 'low');
                   }}
                   title={stockFilter === 'low' ? 'Click to clear Low Stock filter' : 'Click to filter Low Stock items'}
-                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 transition-all cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
                     stockFilter === 'low'
-                      ? 'bg-red-600 text-white ring-2 ring-red-300 shadow-sm'
-                      : 'bg-red-100 text-red-700 hover:bg-red-200'
+                      ? 'bg-red-600 text-white ring-2 ring-red-300 shadow-xs'
+                      : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
                   }`}
                 >
                   ⚠️ {lowStockCount} Low Stock
-                  {stockFilter === 'low' && <span className="ml-1 text-xs">✕</span>}
+                  {stockFilter === 'low' && <span className="ml-0.5 text-[11px]">✕</span>}
                 </button>
               )}
               {nearingReorderCount > 0 && (
@@ -1212,14 +1212,14 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                     setStockFilter(prev => prev === 'nearing' ? 'all' : 'nearing');
                   }}
                   title={stockFilter === 'nearing' ? 'Click to clear Nearing Reorder filter' : 'Click to filter items nearing reorder level'}
-                  className={`px-3 py-1 rounded-full text-sm font-medium flex items-center gap-1 transition-all cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
                     stockFilter === 'nearing'
-                      ? 'bg-amber-500 text-white ring-2 ring-amber-300 shadow-sm'
-                      : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
+                      ? 'bg-amber-500 text-white ring-2 ring-amber-300 shadow-xs'
+                      : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
                   }`}
                 >
                   ⏳ {nearingReorderCount} Nearing Reorder
-                  {stockFilter === 'nearing' && <span className="ml-1 text-xs">✕</span>}
+                  {stockFilter === 'nearing' && <span className="ml-0.5 text-[11px]">✕</span>}
                 </button>
               )}
             </div>
@@ -1229,7 +1229,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   type="button"
                   onClick={handleBulkDelete}
                   disabled={bulkDeleteState.running}
-                  className="bg-red-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-red-700 transition-colors text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="bg-red-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-red-700 transition-colors text-xs disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {bulkDeleteState.running
                     ? `Deleting ${bulkDeleteState.done}/${bulkDeleteState.total}...`
@@ -1239,24 +1239,24 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               {activeTab === 'products' && (
                 <button
                   onClick={openAddModal}
-                  className="bg-cyan-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-cyan-700 transition-colors flex items-center gap-2"
+                  className="bg-cyan-600 text-white px-4 py-1.5 rounded-lg font-semibold text-xs hover:bg-cyan-700 transition-colors flex items-center gap-1.5 shadow-xs"
                 >
-                  <Plus className="w-5 h-5" />
+                  <Plus className="w-4 h-4" />
                   Add Product
                 </button>
               )}
               {activeTab === 'combos' && (
                 <button
                   onClick={openAddComboModal}
-                  className="bg-cyan-600 text-white px-6 py-2 rounded-lg font-medium hover:bg-cyan-700 transition-colors flex items-center gap-2"
+                  className="bg-cyan-600 text-white px-4 py-1.5 rounded-lg font-semibold text-xs hover:bg-cyan-700 transition-colors flex items-center gap-1.5 shadow-xs"
                 >
-                  <Plus className="w-5 h-5" />
+                  <Plus className="w-4 h-4" />
                   Add Combo
                 </button>
               )}
             </div>
           </div>
-          <div className="flex gap-2 flex-wrap">
+          <div className="flex gap-1.5 flex-wrap pt-1 border-t border-gray-100">
             {[
               { id: 'products', label: 'Products' },
               { id: 'combos', label: 'Combos' },
@@ -1267,9 +1267,9 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 font-medium transition-colors ${activeTab === tab.id
-                  ? 'bg-cyan-600 text-white'
-                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors ${activeTab === tab.id
+                  ? 'bg-cyan-600 text-white shadow-xs'
+                  : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
                   }`}
               >
                 {tab.label}
@@ -1298,21 +1298,21 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
             )}
 
             {/* Filters */}
-            <div className="bg-white rounded-lg shadow-sm p-4 mb-4 flex flex-col sm:flex-row gap-4">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-2.5 mb-3 flex flex-col sm:flex-row gap-2">
               <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <input
                   type="text"
                   placeholder="Search by name or barcode..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  className="w-full pl-9 pr-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
                 />
               </div>
               <select
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500 bg-white"
               >
                 {categories.map(cat => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -1321,8 +1321,8 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               <select
                 value={stockFilter}
                 onChange={(e) => setStockFilter(e.target.value)}
-                className={`px-4 py-2 border rounded-lg focus:outline-none focus:border-cyan-500 ${
-                  stockFilter !== 'all' ? 'border-cyan-500 bg-cyan-50 text-cyan-800 font-medium' : 'border-gray-300'
+                className={`px-3 py-1.5 text-xs border rounded-lg focus:outline-none focus:border-cyan-500 ${
+                  stockFilter !== 'all' ? 'border-cyan-500 bg-cyan-50 text-cyan-800 font-semibold' : 'border-gray-300 bg-white'
                 }`}
               >
                 <option value="all">All Stock Levels</option>
@@ -1342,7 +1342,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                     startInlineBarcodeEdit(paginatedProducts[0]);
                   }
                 }}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors border ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors border ${
                   editingBarcodeId !== null
                     ? 'bg-cyan-600 text-white border-cyan-600 hover:bg-cyan-700'
                     : 'bg-gray-50 text-gray-700 border-gray-300 hover:border-cyan-500 hover:text-cyan-700'
@@ -1373,12 +1373,12 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
             )}
 
             {/* Products Table */}
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full font-data-table">
                   <thead className="bg-gray-50 border-b border-gray-200">
                     <tr>
-                      <th className="text-center px-3 py-3 text-sm font-semibold text-gray-600">
+                      <th className="text-center px-2.5 py-2 text-xs font-semibold text-gray-500 w-10">
                         <input
                           type="checkbox"
                           checked={isAllFilteredSelected}
@@ -1400,7 +1400,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           <th
                             key={col.key}
                             onClick={() => handleSort(col.key)}
-                            className={`${col.align} px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none hover:bg-gray-100 hover:text-cyan-700 transition-colors whitespace-nowrap`}
+                            className={`${col.align} px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500 cursor-pointer select-none hover:bg-gray-100 hover:text-cyan-700 transition-colors whitespace-nowrap`}
                             title={`Sort by ${col.label}`}
                           >
                             <span className="inline-flex items-center gap-1">
@@ -1412,13 +1412,13 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           </th>
                         );
                       })}
-                      <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
+                      <th className="text-center px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200">
+                  <tbody className="divide-y divide-gray-100">
                     {paginatedProducts.map(product => (
-                      <tr key={product.id} className="hover:bg-gray-50">
-                        <td className="px-3 py-3 text-center">
+                      <tr key={product.id} className="hover:bg-gray-50/80 transition-colors">
+                        <td className="px-2.5 py-2 text-center">
                           <input
                             type="checkbox"
                             checked={selectedProductIds.includes(String(product.id))}
@@ -1427,40 +1427,40 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                             title={`Select ${product.name}`}
                           />
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center overflow-hidden border border-gray-100">
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 bg-gray-100 rounded-md flex items-center justify-center overflow-hidden border border-gray-200/70 shrink-0">
                               {product.image && (product.image.startsWith('http') || product.image.startsWith('assets/') || product.image.startsWith('/')) ? (
                                 <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-gray-50 text-gray-300">
                                   {product.image && product.image.length < 5 ? (
-                                    <span className="text-lg">{product.image}</span>
+                                    <span className="text-sm">{product.image}</span>
                                   ) : (
-                                    <UtensilsCrossed className="w-5 h-5 opacity-40" />
+                                    <UtensilsCrossed className="w-4 h-4 opacity-40" />
                                   )}
                                 </div>
                               )}
                             </div>
-                            <div>
-                              <p className="font-medium text-gray-800">{product.name}</p>
+                            <div className="min-w-0">
+                              <p className="font-medium text-gray-900 leading-tight">{product.name}</p>
                               {product.popular && (
-                                <span className="text-xs bg-cyan-100 text-cyan-700 px-2 py-0.5 rounded-full">Popular</span>
+                                <span className="inline-block mt-0.5 text-[10px] font-semibold bg-cyan-50 text-cyan-700 border border-cyan-200 px-1.5 py-0 rounded-full">Popular</span>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-gray-600">{product.category}</td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2 text-xs text-gray-600">{product.category}</td>
+                        <td className="px-3 py-2 tabular-nums">
                           {product.sizes ? (
-                            <span className="text-gray-600 text-sm">
+                            <span className="text-gray-700 text-xs font-medium">
                               Php {Math.min(...product.sizes.map(s => s.price)).toFixed(2)} - {Math.max(...product.sizes.map(s => s.price)).toFixed(2)}
                             </span>
                           ) : (
-                            <span className="text-gray-800 font-medium">Php {product.price?.toFixed(2) || '—'}</span>
+                            <span className="text-gray-900 text-xs font-semibold">Php {product.price?.toFixed(2) || '—'}</span>
                           )}
                         </td>
-                        <td className="px-4 py-3">
+                        <td className="px-3 py-2">
                           {editingBarcodeId === product.id ? (
                             <div className="flex items-center gap-1.5">
                               <input
@@ -1504,7 +1504,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                               type="button"
                               onClick={() => startInlineBarcodeEdit(product)}
                               title="Click to scan or edit barcode inline"
-                              className={`group inline-flex items-center gap-1.5 tabular-nums text-sm px-2 py-1 -mx-2 rounded-md hover:bg-cyan-50 hover:text-cyan-700 transition-colors ${
+                              className={`group inline-flex items-center gap-1.5 tabular-nums text-xs px-1.5 py-0.5 -mx-1.5 rounded hover:bg-cyan-50 hover:text-cyan-700 transition-colors ${
                                 product.barcode ? 'text-gray-800' : 'text-gray-400'
                               }`}
                             >
@@ -1515,13 +1515,13 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                             </button>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-center">
+                        <td className="px-3 py-2 text-center tabular-nums">
                           {product.ingredient_count > 0 ? (
-                            <span className="text-[10px] uppercase font-bold tracking-wider text-blue-600 bg-blue-50 px-2 py-1 rounded">
+                            <span className="text-[10px] uppercase font-bold tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
                               Composite
                             </span>
                           ) : (
-                            <span className={`text-xs px-2 py-1 rounded-full font-medium ${product.stock_quantity <= product.low_stock_threshold
+                            <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${product.stock_quantity <= product.low_stock_threshold
                               ? 'bg-red-100 text-red-700'
                               : 'bg-gray-100 text-gray-700'
                               }`}>
@@ -1530,29 +1530,29 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                             </span>
                           )}
                         </td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`text-xs px-2 py-1 rounded-full ${product.active !== false ? 'bg-cyan-100 text-cyan-700' : 'bg-gray-100 text-gray-500'}`}>
+                        <td className="px-3 py-2 text-center">
+                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${product.active !== false ? 'bg-cyan-100 text-cyan-700' : 'bg-gray-100 text-gray-500'}`}>
                             {product.active !== false ? 'Active' : 'Inactive'}
                           </span>
                         </td>
-                        <td className="px-4 py-3">
-                          <div className="flex items-center justify-center gap-2">
+                        <td className="px-3 py-2">
+                          <div className="flex items-center justify-center gap-1">
                             <button
                               onClick={() => openEditModal(product)}
-                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
                               title="Edit"
                             >
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                               </svg>
                             </button>
                             <button
                               onClick={() => handleDelete(product)}
                               disabled={bulkDeleteState.running}
-                              className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Delete"
                             >
-                              <Trash2 className="w-5 h-5" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
                           </div>
                         </td>
@@ -1560,7 +1560,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                     ))}
                     {filteredProducts.length === 0 && (
                       <tr>
-                        <td colSpan={8} className="px-4 py-8 text-center text-gray-500">
+                        <td colSpan={8} className="px-3 py-6 text-center text-xs text-gray-500">
                           No products found
                         </td>
                       </tr>
@@ -1571,39 +1571,39 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               
               {/* Pagination Controls */}
               {totalPages > 1 && (
-                <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 flex items-center justify-between sm:px-6">
+                <div className="px-3 py-2 bg-gray-50 border-t border-gray-200 flex items-center justify-between">
                   <div className="flex-1 flex justify-between sm:hidden">
                     <button
                       onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                       disabled={currentPage === 1}
-                      className="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+                      className="relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
                     >
                       Previous
                     </button>
                     <button
                       onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                       disabled={currentPage === totalPages}
-                      className="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+                      className="ml-2 relative inline-flex items-center px-3 py-1.5 border border-gray-300 text-xs font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
                     >
                       Next
                     </button>
                   </div>
                   <div className="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
                     <div>
-                      <p className="text-sm text-gray-700">
-                        Showing <span className="font-medium">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-medium">{Math.min(currentPage * itemsPerPage, filteredProducts.length)}</span> of{' '}
-                        <span className="font-medium">{filteredProducts.length}</span> results
+                      <p className="text-xs text-gray-600 tabular-nums">
+                        Showing <span className="font-semibold text-gray-900">{(currentPage - 1) * itemsPerPage + 1}</span> to <span className="font-semibold text-gray-900">{Math.min(currentPage * itemsPerPage, filteredProducts.length)}</span> of{' '}
+                        <span className="font-semibold text-gray-900">{filteredProducts.length}</span> results
                       </p>
                     </div>
                     <div>
-                      <nav className="relative z-0 inline-flex rounded-md shadow-sm -space-x-px" aria-label="Pagination">
+                      <nav className="relative z-0 inline-flex rounded-md shadow-xs -space-x-px" aria-label="Pagination">
                         <button
                           onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                           disabled={currentPage === 1}
-                          className="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                          className="relative inline-flex items-center px-2 py-1.5 rounded-l-md border border-gray-300 bg-white text-xs font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                         >
                           <span className="sr-only">Previous</span>
-                          <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                          <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
                           </svg>
                         </button>
@@ -1615,27 +1615,27 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                               <button
                                 key={pageNum}
                                 onClick={() => setCurrentPage(pageNum)}
-                                className={`relative inline-flex items-center px-4 py-2 border text-sm font-medium ${
+                                className={`relative inline-flex items-center px-3 py-1.5 border text-xs font-medium tabular-nums ${
                                   currentPage === pageNum
-                                    ? 'z-10 bg-cyan-50 border-cyan-500 text-cyan-600'
-                                    : 'bg-white border-gray-300 text-gray-500 hover:bg-gray-50'
+                                    ? 'z-10 bg-cyan-50 border-cyan-500 text-cyan-700 font-semibold'
+                                    : 'bg-white border-gray-300 text-gray-600 hover:bg-gray-50'
                                 }`}
                               >
                                 {pageNum}
                               </button>
                             );
                           } else if (pageNum === currentPage - 3 || pageNum === currentPage + 3) {
-                            return <span key={pageNum} className="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">...</span>;
+                            return <span key={pageNum} className="relative inline-flex items-center px-2.5 py-1.5 border border-gray-300 bg-white text-xs font-medium text-gray-500">...</span>;
                           }
                           return null;
                         })}
                         <button
                           onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                           disabled={currentPage === totalPages}
-                          className="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
+                          className="relative inline-flex items-center px-2 py-1.5 rounded-r-md border border-gray-300 bg-white text-xs font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50"
                         >
                           <span className="sr-only">Next</span>
-                          <svg className="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                          <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                             <path fillRule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clipRule="evenodd" />
                           </svg>
                         </button>
@@ -1650,48 +1650,48 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
 
         {/* Combos Tab */}
         {activeTab === 'combos' && (
-          <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+          <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full font-data-table">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Combo</th>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Items Included</th>
-                    <th className="text-left px-4 py-3 text-sm font-semibold text-gray-600">Price</th>
-                    <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Status</th>
-                    <th className="text-center px-4 py-3 text-sm font-semibold text-gray-600">Actions</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Combo</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Items Included</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Price</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody className="divide-y divide-gray-100">
                   {combos.map(combo => (
-                    <tr key={combo.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-3">
+                    <tr key={combo.id} className="hover:bg-gray-50/80 transition-colors">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center gap-2.5">
                           {combo.image ? (
                             <img
                               src={combo.image}
                               alt={combo.name}
-                              className="w-12 h-12 object-cover rounded-lg"
+                              className="w-9 h-9 object-cover rounded-md shrink-0"
                               onError={(e) => {
                                 e.target.onerror = null;
                                 e.target.src = '';
-                                e.target.parentElement.innerHTML = `<div class="w-12 h-12 bg-cyan-100 rounded-lg flex items-center justify-center"><span class="text-cyan-600 font-bold text-sm">C${combo.id}</span></div>`;
+                                e.target.parentElement.innerHTML = `<div class="w-9 h-9 bg-cyan-100 rounded-md flex items-center justify-center"><span class="text-cyan-600 font-bold text-xs">C${combo.id}</span></div>`;
                               }}
                             />
                           ) : (
-                            <div className="w-12 h-12 bg-cyan-100 rounded-lg flex items-center justify-center">
-                              <span className="text-cyan-600 font-bold text-sm">C{combo.id}</span>
+                            <div className="w-9 h-9 bg-cyan-100 rounded-md flex items-center justify-center shrink-0">
+                              <span className="text-cyan-600 font-bold text-xs">C{combo.id}</span>
                             </div>
                           )}
                           <div>
-                            <p className="font-medium text-gray-800">{combo.name}</p>
+                            <p className="font-medium text-gray-900 leading-tight">{combo.name}</p>
                             {combo.description && (
                               <p className="text-xs text-gray-500 truncate max-w-xs">{combo.description}</p>
                             )}
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-600 text-sm">
+                      <td className="px-3 py-2 text-gray-600 text-xs">
                         {combo.items.map((item, idx) => (
                           <span key={idx}>
                             {item.quantity}x {item.product_name}{item.size_name ? ` (${item.size_name})` : ''}
@@ -1699,31 +1699,31 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           </span>
                         ))}
                       </td>
-                      <td className="px-4 py-3">
-                        <span className="text-cyan-600 font-bold">Php {combo.price.toFixed(2)}</span>
+                      <td className="px-3 py-2 tabular-nums">
+                        <span className="text-cyan-700 font-semibold text-xs">Php {combo.price.toFixed(2)}</span>
                       </td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`text-xs px-2 py-1 rounded-full ${combo.active !== false ? 'bg-cyan-100 text-cyan-700' : 'bg-gray-100 text-gray-500'}`}>
+                      <td className="px-3 py-2 text-center">
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${combo.active !== false ? 'bg-cyan-100 text-cyan-700' : 'bg-gray-100 text-gray-500'}`}>
                           {combo.active !== false ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-center gap-2">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center justify-center gap-1">
                           <button
                             onClick={() => openEditComboModal(combo)}
-                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
                             title="Edit"
                           >
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                             </svg>
                           </button>
                           <button
                             onClick={() => handleDeleteCombo(combo)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
                             title="Delete"
                           >
-                            <Trash2 className="w-5 h-5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
@@ -1731,7 +1731,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   ))}
                   {combos.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-8 text-center text-gray-500">
+                      <td colSpan={5} className="px-3 py-6 text-center text-xs text-gray-500">
                         No combos yet. Click "Add Combo" to create one.
                       </td>
                     </tr>
@@ -1743,64 +1743,66 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
         )}
         {/* Categories Tab */}
         {activeTab === 'categories' && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-base font-bold text-gray-800 mb-3">Add Category</h3>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={newCategoryName}
-                  onChange={(e) => setNewCategoryName(e.target.value)}
-                  placeholder="Category name"
-                  className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
-                />
-                <button
-                  type="button"
-                  onClick={addCategory}
-                  className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700"
-                >
-                  Add
-                </button>
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-3.5">
+                <h3 className="text-sm font-bold text-gray-900 mb-2">Add Category</h3>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="Category name"
+                    className="flex-1 px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={addCategory}
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors"
+                  >
+                    Add
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-3.5">
+                <h3 className="text-sm font-bold text-gray-900 mb-2">Rename Category</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <select
+                    value={renameFrom}
+                    onChange={(e) => setRenameFrom(e.target.value)}
+                    className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500 bg-white"
+                  >
+                    <option value="">Select category</option>
+                    {categories.filter(c => c !== 'All' && c !== 'Combos').map(cat => (
+                      <option key={cat} value={cat}>{cat}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={renameTo}
+                    onChange={(e) => setRenameTo(e.target.value)}
+                    placeholder="New category name"
+                    className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  />
+                  <button
+                    type="button"
+                    disabled={categorySaving}
+                    onClick={renameCategory}
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                  >
+                    {categorySaving ? 'Saving...' : 'Apply Rename'}
+                  </button>
+                </div>
               </div>
             </div>
 
-            <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-base font-bold text-gray-800 mb-3">Rename Category</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-                <select
-                  value={renameFrom}
-                  onChange={(e) => setRenameFrom(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
-                >
-                  <option value="">Select category</option>
-                  {categories.filter(c => c !== 'All' && c !== 'Combos').map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  value={renameTo}
-                  onChange={(e) => setRenameTo(e.target.value)}
-                  placeholder="New category name"
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
-                />
-                <button
-                  type="button"
-                  disabled={categorySaving}
-                  onClick={renameCategory}
-                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60"
-                >
-                  {categorySaving ? 'Saving...' : 'Apply Rename'}
-                </button>
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+              <div className="px-3.5 py-2.5 border-b border-gray-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900">Current Categories</h3>
+                <span className="text-[11px] text-gray-400">Click ✕ on a category to delete it</span>
               </div>
-            </div>
-
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-              <div className="px-4 py-3 border-b border-gray-200 flex items-center justify-between">
-                <h3 className="text-base font-bold text-gray-800">Current Categories</h3>
-                <span className="text-xs text-gray-400">Click ✕ on a category to delete it</span>
-              </div>
-              <div className="p-4 flex flex-wrap gap-2">
+              <div className="p-3.5 flex flex-wrap gap-1.5">
                 {categories.filter(c => c !== 'All' && c !== 'Combos').map(cat => {
                   const count = regularProducts.filter(
                     p => String(p.category || '').toLowerCase() === String(cat).toLowerCase()
@@ -1809,17 +1811,17 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   return (
                     <span
                       key={cat}
-                      className="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 bg-gray-100 text-gray-700 rounded-full text-sm border border-gray-200"
+                      className="inline-flex items-center gap-1 pl-2.5 pr-1.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs border border-gray-200"
                     >
                       <span className="font-medium">{cat}</span>
-                      <span className="text-xs text-gray-400 tabular-nums">({count})</span>
+                      <span className="text-[11px] text-gray-400 tabular-nums">({count})</span>
                       {canDelete && (
                         <button
                           type="button"
                           disabled={categorySaving}
                           onClick={() => deleteCategory(cat)}
                           title={`Delete category "${cat}"`}
-                          className="ml-0.5 w-5 h-5 rounded-full flex items-center justify-center text-gray-400 hover:bg-red-100 hover:text-red-600 transition-colors disabled:opacity-40"
+                          className="ml-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] text-gray-400 hover:bg-red-100 hover:text-red-600 transition-colors disabled:opacity-40"
                         >
                           ✕
                         </button>
@@ -1834,21 +1836,21 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
 
         {/* Modifiers Tab */}
         {activeTab === 'modifiers' && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-base font-bold text-gray-800 mb-3">Add Modifier</h3>
+          <div className="space-y-3">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-3.5">
+              <h3 className="text-sm font-bold text-gray-900 mb-2">Add Modifier</h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                 <input
                   type="text"
                   value={modifierForm.name}
                   onChange={(e) => setModifierForm(prev => ({ ...prev, name: e.target.value }))}
                   placeholder="Modifier name"
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
                 />
                 <select
                   value={modifierForm.type}
                   onChange={(e) => setModifierForm(prev => ({ ...prev, type: e.target.value }))}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500 bg-white"
                 >
                   <option value="addon">Add-on</option>
                   <option value="option">Option</option>
@@ -1859,47 +1861,47 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   value={modifierForm.price}
                   onChange={(e) => setModifierForm(prev => ({ ...prev, price: e.target.value }))}
                   placeholder="Price"
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
                 />
                 <button
                   type="button"
                   onClick={addModifier}
-                  className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700"
+                  className="px-3.5 py-1.5 text-xs font-semibold bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 transition-colors"
                 >
                   Save Modifier
                 </button>
               </div>
-              <p className="text-xs text-gray-500 mt-2">Modifiers are stored in database.</p>
+              <p className="text-[11px] text-gray-500 mt-1.5">Modifiers are stored in database.</p>
             </div>
 
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
               <table className="w-full font-data-table">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Name</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Type</th>
-                    <th className="text-right px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Price</th>
-                    <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
-                    <th className="text-center px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Name</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Type</th>
+                    <th className="text-right px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Price</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Status</th>
+                    <th className="text-center px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody className="divide-y divide-gray-100">
                   {modifiers.map(mod => (
-                    <tr key={mod.id}>
-                      <td className="px-4 py-3 text-gray-800">{mod.name}</td>
-                      <td className="px-4 py-3 text-gray-600 capitalize">{mod.type}</td>
-                      <td className="px-4 py-3 text-right text-gray-700">Php {Number(mod.price || 0).toFixed(2)}</td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`text-xs px-2 py-1 rounded-full ${mod.active ? 'bg-cyan-100 text-cyan-700' : 'bg-gray-100 text-gray-500'}`}>
+                    <tr key={mod.id} className="hover:bg-gray-50/80 transition-colors">
+                      <td className="px-3 py-2 text-xs font-medium text-gray-900">{mod.name}</td>
+                      <td className="px-3 py-2 text-xs text-gray-600 capitalize">{mod.type}</td>
+                      <td className="px-3 py-2 text-xs text-right tabular-nums text-gray-700">Php {Number(mod.price || 0).toFixed(2)}</td>
+                      <td className="px-3 py-2 text-center">
+                        <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${mod.active ? 'bg-cyan-100 text-cyan-700' : 'bg-gray-100 text-gray-500'}`}>
                           {mod.active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-4 py-3">
-                        <div className="flex items-center justify-center gap-2">
-                          <button type="button" onClick={() => toggleModifier(mod.id)} className="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded">
+                      <td className="px-3 py-2">
+                        <div className="flex items-center justify-center gap-1.5">
+                          <button type="button" onClick={() => toggleModifier(mod.id)} className="px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded transition-colors">
                             Toggle
                           </button>
-                          <button type="button" onClick={() => removeModifier(mod.id)} className="px-2 py-1 text-xs bg-red-100 text-red-700 rounded">
+                          <button type="button" onClick={() => removeModifier(mod.id)} className="px-2 py-0.5 text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100 rounded transition-colors">
                             Delete
                           </button>
                         </div>
@@ -1908,7 +1910,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   ))}
                   {modifiers.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-gray-500">No modifiers yet.</td>
+                      <td colSpan={5} className="px-3 py-6 text-center text-xs text-gray-500">No modifiers yet.</td>
                     </tr>
                   )}
                 </tbody>
@@ -1919,14 +1921,14 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
 
         {/* Pricing Tab */}
         {activeTab === 'pricing' && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-lg shadow-sm p-4">
-              <h3 className="text-base font-bold text-gray-800 mb-3">Bulk Pricing Update</h3>
+          <div className="space-y-3">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-3.5">
+              <h3 className="text-sm font-bold text-gray-900 mb-2">Bulk Pricing Update</h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
                 <select
                   value={pricingCategory}
                   onChange={(e) => setPricingCategory(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500 bg-white"
                 >
                   <option value="All">All Categories</option>
                   {categories.filter(c => c !== 'All' && c !== 'Combos').map(cat => (
@@ -1936,7 +1938,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                 <select
                   value={priceAdjustType}
                   onChange={(e) => setPriceAdjustType(e.target.value)}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500 bg-white"
                 >
                   <option value="percent">Percent (%)</option>
                   <option value="fixed">Fixed Amount (Php)</option>
@@ -1947,38 +1949,38 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   value={priceAdjustValue}
                   onChange={(e) => setPriceAdjustValue(e.target.value)}
                   placeholder={priceAdjustType === 'percent' ? 'e.g. 5 or -5' : 'e.g. 10 or -10'}
-                  className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
+                  className="px-3 py-1.5 text-xs border border-gray-300 rounded-lg focus:outline-none focus:border-cyan-500"
                 />
                 <button
                   type="button"
                   disabled={pricingSaving}
                   onClick={applyPricingAdjustment}
-                  className="px-4 py-2 bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-60"
+                  className="px-3.5 py-1.5 text-xs font-semibold bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-60 transition-colors"
                 >
                   {pricingSaving ? 'Applying...' : 'Apply Pricing'}
                 </button>
               </div>
-              <p className="text-xs text-gray-500 mt-2">Updates regular prices and size prices for matched products.</p>
+              <p className="text-[11px] text-gray-500 mt-1.5">Updates regular prices and size prices for matched products.</p>
             </div>
 
-            <div className="bg-white rounded-lg shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
               <table className="w-full font-data-table">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Product</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Category</th>
-                    <th className="text-left px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">Current Price</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Product</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Category</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Current Price</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
+                <tbody className="divide-y divide-gray-100">
                   {regularProducts
                     .filter(p => pricingCategory === 'All' || p.category === pricingCategory)
                     .slice(0, 100)
                     .map(p => (
-                      <tr key={p.id}>
-                        <td className="px-4 py-3 text-gray-800">{p.name}</td>
-                        <td className="px-4 py-3 text-gray-600">{p.category}</td>
-                        <td className="px-4 py-3 text-gray-700">
+                      <tr key={p.id} className="hover:bg-gray-50/80 transition-colors">
+                        <td className="px-3 py-2 text-xs font-medium text-gray-900">{p.name}</td>
+                        <td className="px-3 py-2 text-xs text-gray-600">{p.category}</td>
+                        <td className="px-3 py-2 text-xs tabular-nums font-medium text-gray-800">
                           {Array.isArray(p.sizes) && p.sizes.length > 0
                             ? `Php ${Math.min(...p.sizes.map(s => Number(s.price || 0))).toFixed(2)} - ${Math.max(...p.sizes.map(s => Number(s.price || 0))).toFixed(2)}`
                             : `Php ${Number(p.price || 0).toFixed(2)}`}
