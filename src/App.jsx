@@ -1771,6 +1771,7 @@ export default function App() {
             paymentStatus={paymentStatus}
             triggerPrint={triggerPrint}
             lastOrderData={lastOrderData}
+            autoPrint={sysConfig.printer_auto_receipt !== 'false'}
           />
         )}
         {currentPage === 'payment-failed' && <PaymentFailedPage setCurrentPage={setCurrentPage} orderNumber={pendingOrderNumber} />}
@@ -5651,7 +5652,7 @@ function CheckoutPage({ setCurrentPage, clearCart, setPendingOrderNumber, taxRat
 }
 
 // Confirmation Page
-function ConfirmationPage({ setCurrentPage, orderNumber, paymentStatus, triggerPrint, lastOrderData }) {
+function ConfirmationPage({ setCurrentPage, orderNumber, paymentStatus, triggerPrint, lastOrderData, autoPrint = true }) {
   const API_URL = import.meta.env.VITE_API_URL || (window.location.origin.includes('localhost') ? 'http://localhost:5000/api' : '/api');
   const displayOrderNumber = orderNumber || `ORD-${Date.now()}`;
   const [orderStatus, setOrderStatus] = useState('received');
@@ -5680,11 +5681,12 @@ function ConfirmationPage({ setCurrentPage, orderNumber, paymentStatus, triggerP
   // Status step helper
   // Auto-print receipt when confirmation page is shown
   useEffect(() => {
+    if (!autoPrint) return;
     const timer = setTimeout(() => {
       triggerPrint(lastOrderData);
     }, 1200);
     return () => clearTimeout(timer);
-  }, []);
+  }, [autoPrint]);
 
   const isStepDone = (step) => {
     const flow = ['received', 'preparing', 'completed'];
@@ -8022,37 +8024,41 @@ function POSPage({
           customerName: selectedCustomer?.name
         });
 
-        // Show success overlay IMMEDIATELY
+        // Show success overlay only if Auto-print Receipt is enabled
         setSuccessOrderNumber(result.orderNumber);
         setSuccessChange(change);
         setSuccessMessage('Payment Successful!');
         setShowPaymentModal(false);
-        setShowSuccessOverlay(true);
+        if (sysConfig?.printer_auto_receipt !== 'false') {
+          setShowSuccessOverlay(true);
+        }
         setIsProcessingPayment(false);
         speak(phrases.paid(total, change, paymentMethod), 'checkout');
         if (onRefreshShift) onRefreshShift();
 
-        // Auto-print receipt if Bluetooth is connected or per system config
-        triggerPrint({
-          orderNumber: result.orderNumber,
-          items: cartItems.map(item => ({
-            name: item.name,
-            quantity: item.quantity,
-            price: item.price,
-            selectedSize: item.selectedSize,
-            notes: item.notes
-          })),
-          subtotal: getTotalPrice(),
-          tax_amount: tax,
-          discount_amount: discountAmount,
-          total_amount: total,
-          payment_method: paymentMethod,
-          amount_received: received,
-          change: change,
-          date: new Date(),
-          service_type: serviceType,
-          customerName: selectedCustomer?.name
-        });
+        // Auto-print receipt only if Auto-print Receipt is enabled
+        if (sysConfig?.printer_auto_receipt !== 'false') {
+          triggerPrint({
+            orderNumber: result.orderNumber,
+            items: cartItems.map(item => ({
+              name: item.name,
+              quantity: item.quantity,
+              price: item.price,
+              selectedSize: item.selectedSize,
+              notes: item.notes
+            })),
+            subtotal: getTotalPrice(),
+            tax_amount: tax,
+            discount_amount: discountAmount,
+            total_amount: total,
+            payment_method: paymentMethod,
+            amount_received: received,
+            change: change,
+            date: new Date(),
+            service_type: serviceType,
+            customerName: selectedCustomer?.name
+          });
+        }
 
         // Defer non-critical cleanup to next tick to keep UI snappy
         setTimeout(() => {
@@ -8097,7 +8103,9 @@ function POSPage({
           setSuccessChange(change);
           setSuccessMessage('Saved Offline — Will sync when back online');
           setShowPaymentModal(false);
-          setShowSuccessOverlay(true);
+          if (sysConfig?.printer_auto_receipt !== 'false') {
+            setShowSuccessOverlay(true);
+          }
           clearCart();
           setAmountReceived('');
           setServiceType('dine-in');
