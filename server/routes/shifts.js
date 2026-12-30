@@ -6,6 +6,137 @@ import { verifyToken } from './auth.js';
 const router = express.Router();
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
 
+let _expensesTableReady = false;
+async function ensureExpensesTable() {
+  if (_expensesTableReady) return;
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS cash_drawer_expenses (
+      id SERIAL PRIMARY KEY,
+      company_id UUID NOT NULL,
+      shift_id INTEGER,
+      employee_id INTEGER,
+      employee_name TEXT,
+      category TEXT NOT NULL,
+      amount NUMERIC(12,2) NOT NULL,
+      remarks TEXT,
+      created_at TIMESTAMPTZ DEFAULT NOW()
+    )
+  `);
+  _expensesTableReady = true;
+}
+
+// GET /api/shifts/expenses
+router.get('/expenses', verifyToken, async (req, res) => {
+  try {
+    await ensureExpensesTable();
+    const emp = req.user;
+    if (!emp) return res.status(401).json({ success: false, error: 'Not logged in' });
+
+    const shiftRes = await pool.query(
+      `SELECT id, employee_id, start_time, opening_cash
+       FROM shifts
+       WHERE company_id = $1 AND status = 'active'
+       ORDER BY (employee_id = $2) DESC, start_time DESC
+       LIMIT 1`,
+      [req.company_id, emp.id]
+    );
+    const activeShift = shiftRes.rows[0] || null;
+
+    const { scope } = req.query;
+    let expRes;
+    if (activeShift && scope !== 'all') {
+      expRes = await pool.query(
+        `SELECT * FROM cash_drawer_expenses
+         WHERE company_id = $1 AND shift_id = $2
+         ORDER BY created_at DESC`,
+        [req.company_id, activeShift.id]
+      );
+    } else {
+      expRes = await pool.query(
+        `SELECT * FROM cash_drawer_expenses
+         WHERE company_id = $1
+         ORDER BY created_at DESC
+         LIMIT 100`,
+        [req.company_id]
+      );
+    }
+
+    const totalAmount = expRes.rows.reduce((sum, r) => sum + (parseFloat(r.amount) || 0), 0);
+    res.json({
+      success: true,
+      data: {
+        active_shift: activeShift,
+        expenses: expRes.rows,
+        total_amount: Math.round(totalAmount * 100) / 100,
+        count: expRes.rows.length
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching cash drawer expenses:', error);
+    res.status(500).json({ success: false, error: 'Failed to load expenses' });
+  }
+});
+
+// POST /api/shifts/expenses
+router.post('/expenses', verifyToken, async (req, res) => {
+  try {
+    await ensureExpensesTable();
+    const emp = req.user;
+    if (!emp) return res.status(401).json({ success: false, error: 'Not logged in' });
+
+    const { category, amount, remarks } = req.body;
+    const cleanCat = String(category || '').trim();
+    const numAmount = parseFloat(amount);
+
+    if (!cleanCat) {
+      return res.status(400).json({ success: false, error: 'Expense category is required' });
+    }
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ success: false, error: 'Expense amount must be greater than 0' });
+    }
+
+    const shiftRes = await pool.query(
+      `SELECT id FROM shifts
+       WHERE company_id = $1 AND status = 'active'
+       ORDER BY (employee_id = $2) DESC, start_time DESC
+       LIMIT 1`,
+      [req.company_id, emp.id]
+    );
+    const shiftId = shiftRes.rows[0]?.id || null;
+
+    const insertRes = await pool.query(
+      `INSERT INTO cash_drawer_expenses
+        (company_id, shift_id, employee_id, employee_name, category, amount, remarks)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       RETURNING *`,
+      [req.company_id, shiftId, emp.id, emp.name || emp.username || 'Staff', cleanCat, numAmount, String(remarks || '').trim()]
+    );
+
+    res.json({ success: true, data: insertRes.rows[0] });
+  } catch (error) {
+    console.error('Error saving cash drawer expense:', error);
+    res.status(500).json({ success: false, error: 'Failed to record expense' });
+  }
+});
+
+// DELETE /api/shifts/expenses/:id
+router.delete('/expenses/:id', verifyToken, async (req, res) => {
+  try {
+    await ensureExpensesTable();
+    const emp = req.user;
+    if (!emp) return res.status(401).json({ success: false, error: 'Not logged in' });
+
+    await pool.query(
+      'DELETE FROM cash_drawer_expenses WHERE id = $1 AND company_id = $2',
+      [req.params.id, req.company_id]
+    );
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Error deleting cash drawer expense:', error);
+    res.status(500).json({ success: false, error: 'Failed to delete expense' });
+  }
+});
+
 // The custom getEmployee function is no longer needed as we use the global verifyToken middleware 
 // which populates req.user and req.company_id automatically.
 

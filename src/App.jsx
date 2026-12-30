@@ -5,6 +5,7 @@ import VoiceAnnouncementSettings from './components/VoiceAnnouncementSettings';
 import PosAiAssistant from './components/PosAiAssistant';
 import SupermarketTerminal, { SupermarketCheckoutModal } from './components/SupermarketTerminal';
 import SupermarketDashboard from './components/SupermarketDashboard';
+import CashDrawerExpensesPage from './components/CashDrawerExpensesPage';
 
 
 // ─── Offline DB (IndexedDB) — loaded dynamically so a failure never crashes the app ───
@@ -1957,6 +1958,18 @@ export default function App() {
             <EmployeeLoginPage onLogin={(emp) => handleEmployeeLogin(emp, 'accounting')} onAction={(page) => setCurrentPage(page)} onBack={() => setCurrentPage('home')} isOnline={isOnline} />
           )
         )}
+        {currentPage === 'expenses' && (
+          employee ? (
+            <CashDrawerExpensesPage
+              apiUrl={API_URL}
+              fetchWithAuth={fetchWithAuth}
+              currency={sysConfig.currency || 'PHP'}
+              setCurrentPage={setCurrentPage}
+            />
+          ) : (
+            <EmployeeLoginPage onLogin={(emp) => handleEmployeeLogin(emp, 'expenses')} onAction={(page) => setCurrentPage(page)} onBack={() => setCurrentPage('home')} isOnline={isOnline} />
+          )
+        )}
         {/* Inventory Pages */}
         {currentPage.startsWith('inventory') && (
           employee ? (
@@ -2753,6 +2766,7 @@ const navItems = [
   // {
   //   id: 'accounting', icon: Calculator, label: 'Back Office', roles: ['admin'], desc: 'Expense & Accounting'
   // },
+  { id: 'expenses', icon: Receipt, label: 'Expenses', desc: 'Cash Drawer Expenses' },
   {
     id: 'reports', icon: FileText, label: 'Reports', roles: ['admin', 'manager'], sub: [
       { id: 'reports-sales', label: 'Sales Reports' },
@@ -2791,7 +2805,11 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
           // 2. Fallback to role-based access if no specific permissions
           if (employee) {
             if (employee.permissions && Array.isArray(employee.permissions) && employee.permissions.length > 0) {
-              if (!employee.permissions.includes(item.id)) return null;
+              if (item.id === 'expenses') {
+                if (!employee.permissions.includes('expenses') && !employee.permissions.includes('pos') && employee.role !== 'admin') return null;
+              } else if (!employee.permissions.includes(item.id)) {
+                return null;
+              }
             } else if (item.roles && !item.roles.includes(employee.role)) {
               return null;
             }
