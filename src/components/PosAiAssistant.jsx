@@ -1,14 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, X, ArrowRight, RotateCcw, Mic, Volume2, VolumeX, AlertCircle, ExternalLink, Database, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { Sparkles, X, ArrowRight, RotateCcw, Mic, Camera, Volume2, VolumeX, AlertCircle, ExternalLink, Database, CheckCircle2, ShieldAlert } from 'lucide-react';
 import { API_URL } from '../utils/apiConfig';
 import { speak, getTtsSettings } from '../utils/tts';
 
 const QUICK_PROMPTS = [
   { label: '💰 Sales Today', query: 'What are my sales today?' },
-  { label: '📦 Low Stock', query: 'What items are low on stock?' },
-  { label: '🏆 Top Sellers', query: 'What are my top 5 best sellers this week?' },
-  { label: '🧾 Cash Drawer', query: 'How much cash should be in the drawer for the open shift?' },
-  { label: '🔎 Find a Report', query: 'Where can I find the profit report?' },
+  { label: '📈 Reorder Forecast', query: 'Which items will run out soon based on sales velocity?' },
+  { label: '⏳ Expiring Soon', query: 'What items or batches expire in the next 30 days?' },
+  { label: '⚠️ Margin Check', query: 'Show products selling below cost or low margin' },
+  { label: '🧾 Shift Recon', query: 'Give me the cash drawer reconciliation for the active shift' },
 ];
 
 const TOOL_LABELS = {
@@ -21,9 +21,16 @@ const TOOL_LABELS = {
   find_page: 'POS pages',
   file_search: 'Knowledge base',
   propose_stock_adjustment: 'Stock adjustment',
+  propose_batch_restock: 'Batch restock',
   propose_add_product: 'Add product',
   propose_update_product: 'Update product',
   propose_delete_product: 'Deactivate product',
+  propose_record_expense: 'Cash expense',
+  propose_bulk_price_update: 'Bulk price update',
+  get_expiring_items: 'Expiry check',
+  get_reorder_forecast: 'Reorder forecast',
+  get_margin_alerts: 'Margin check',
+  get_shift_reconciliation: 'Shift recon',
 };
 
 const VOICE_KEY = 'pos_ai_voice_replies';
@@ -85,10 +92,12 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate, onDa
   const [messages, setMessages] = useState(() => [welcome()]);
   const [voiceReplies, setVoiceReplies] = useState(() => localStorage.getItem(VOICE_KEY) === 'true');
   const [isListening, setIsListening] = useState(false);
+  const [attachedImage, setAttachedImage] = useState(null); // { dataUrl, base64, mimeType, name }
   const [error, setError] = useState('');
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const imageInputRef = useRef(null);
   const recognitionRef = useRef(null);
 
   useEffect(() => {
@@ -117,11 +126,51 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate, onDa
     setMessages([welcome()]);
   };
 
+  const handleImagePick = (e) => {
+    const file = e.target.files?.[0];
+    if (e.target) e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setError('Please select an image file (JPG, PNG, WEBP).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1200;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        const base64 = dataUrl.split(',')[1] || '';
+        setAttachedImage({ dataUrl, base64, mimeType: 'image/jpeg', name: file.name });
+        setError('');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const sendMessage = async (textOverride, fromVoice = false) => {
     const trimmed = (typeof textOverride === 'string' ? textOverride : input).trim();
-    if (!trimmed || isSending) return;
-    setMessages(prev => [...prev, { id: 'u-' + Date.now(), role: 'user', text: trimmed }]);
-    if (typeof textOverride !== 'string') setInput('');
+    const imgToSend = typeof textOverride === 'string' ? null : attachedImage;
+    if ((!trimmed && !imgToSend) || isSending) return;
+
+    const displayText = trimmed || '📷 Uploaded delivery invoice / receipt photo';
+    setMessages(prev => [...prev, {
+      id: 'u-' + Date.now(),
+      role: 'user',
+      text: displayText,
+      imagePreview: imgToSend?.dataUrl || null,
+    }]);
+    if (typeof textOverride !== 'string') {
+      setInput('');
+      setAttachedImage(null);
+    }
     setIsSending(true);
     setError('');
     window.speechSynthesis?.cancel();
@@ -131,7 +180,13 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate, onDa
       const res = await fetch(`${API_URL}/assistant/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ message: trimmed, previousInteractionId: interactionId || undefined, currentPage }),
+        body: JSON.stringify({
+          message: trimmed,
+          imageBase64: imgToSend?.base64 || undefined,
+          imageMimeType: imgToSend?.mimeType || undefined,
+          previousInteractionId: interactionId || undefined,
+          currentPage,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) throw new Error(data.error || `Request failed (${res.status})`);
@@ -251,7 +306,10 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate, onDa
           <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5 bg-white">
             {messages.map(msg => msg.role === 'user' ? (
               <div key={msg.id} className="flex justify-end">
-                <div className="max-w-[82%] rounded-2xl rounded-br-sm px-4 py-2.5 text-[13px] bg-cyan-600 text-white">
+                <div className="max-w-[82%] rounded-2xl rounded-br-sm px-4 py-2.5 text-[13px] bg-cyan-600 text-white space-y-2">
+                  {msg.imagePreview && (
+                    <img src={msg.imagePreview} alt="Uploaded receipt" className="max-h-40 rounded-lg border border-white/20 object-cover" />
+                  )}
                   <p className="leading-relaxed whitespace-pre-wrap">{msg.text}</p>
                 </div>
               </div>
@@ -377,19 +435,36 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate, onDa
                 ))}
               </div>
             )}
+            {attachedImage && (
+              <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-cyan-50 border border-cyan-200 text-xs">
+                <div className="flex items-center gap-2 min-w-0">
+                  <img src={attachedImage.dataUrl} alt="Invoice preview" className="w-8 h-8 rounded object-cover border border-cyan-200 shrink-0" />
+                  <span className="truncate font-semibold text-cyan-900">{attachedImage.name}</span>
+                </div>
+                <button type="button" onClick={() => setAttachedImage(null)} className="text-slate-500 hover:text-slate-900 p-0.5" title="Remove image">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
             <form onSubmit={(e) => { e.preventDefault(); sendMessage(); }}
-              className={`flex items-center gap-2 rounded-xl border bg-white px-3 py-2 transition-colors ${isListening ? 'border-red-400' : 'border-slate-300 focus-within:border-cyan-600'}`}>
+              className={`flex items-center gap-1.5 rounded-xl border bg-white px-2.5 py-2 transition-colors ${isListening ? 'border-red-400' : 'border-slate-300 focus-within:border-cyan-600'}`}>
+              <input ref={imageInputRef} type="file" accept="image/*" className="hidden" onChange={handleImagePick} />
+              <button type="button" onClick={() => imageInputRef.current?.click()} disabled={isSending}
+                className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 bg-slate-100 text-slate-600 hover:bg-cyan-50 hover:text-cyan-700 transition-colors"
+                title="Upload delivery invoice / receipt photo for batch restock">
+                <Camera className="w-4 h-4" />
+              </button>
               <button type="button" onClick={toggleListening} disabled={isSending}
                 className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${isListening ? 'bg-red-500 text-white animate-pulse' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}
                 title={isListening ? 'Stop listening' : 'Tap to speak'}>
                 <Mic className="w-4 h-4" />
               </button>
               <input ref={inputRef} type="text" value={input} onChange={e => setInput(e.target.value)}
-                placeholder={isListening ? 'Listening… speak now' : 'Ask about sales, stock, reports…'}
+                placeholder={isListening ? 'Listening… speak now' : attachedImage ? 'Add note or press Send…' : 'Ask, command, or upload invoice…'}
                 disabled={isSending}
                 className="flex-1 border-0 shadow-none ring-0 bg-transparent p-0 text-[13px] text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0" />
-              <button type="submit" disabled={isSending || !input.trim()}
-                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${input.trim() && !isSending ? 'bg-cyan-600 hover:bg-cyan-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`}
+              <button type="submit" disabled={isSending || (!input.trim() && !attachedImage)}
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all ${(input.trim() || attachedImage) && !isSending ? 'bg-cyan-600 hover:bg-cyan-700 text-white' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`}
                 title="Send">
                 <ArrowRight className="w-4 h-4" />
               </button>

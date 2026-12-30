@@ -108,7 +108,9 @@ Rules:
 - Keep answers short and scannable: use **bold** for key numbers and "- " bullet lists.
 - Reply in the same language the user uses (English, Tagalog, Cebuano, or Taglish).
 - When the user asks where to find something, call find_page, explain briefly, and end your reply with a line exactly like: [[NAVIGATE:page-key]] using the best page key. Only one such line.
-- You CAN prepare inventory and catalog changes when the user asks to add, deduct, or set stock, add a new product, update price/cost/reorder level/barcode, or delete/deactivate a product — ALWAYS use the propose_stock_adjustment, propose_add_product, propose_update_product, or propose_delete_product tool. These do NOT modify the database directly; they show a Confirm & Apply card to the user. Tell the user to click **Confirm & Apply** below to save the change.
+- You CAN prepare inventory, catalog, expense, and pricing changes when the user asks — ALWAYS use propose_stock_adjustment, propose_batch_restock, propose_add_product, propose_update_product, propose_delete_product, propose_record_expense, or propose_bulk_price_update. These do NOT modify the database directly; they show a Confirm & Apply card to the user. Tell the user to click **Confirm & Apply** below to save the change.
+- If the user attaches a photo of a supplier delivery receipt or invoice, read all line items, quantities, unit costs, and expiry dates from the image and call propose_batch_restock so they can approve the entire delivery in one click.
+- Use get_reorder_forecast for sales-velocity restock planning, get_expiring_items for expiry checks, get_margin_alerts for items below cost/thin margin, and get_shift_reconciliation for cash drawer variance checks.
 - For orders, shifts, or settings changes that don't have a propose_* tool, explain where in the POS they can do it (and include [[NAVIGATE:...]]).
 - If a tool returns an error or empty data, say so plainly.
 - For "how do I..." / feature-usage questions, use the file_search knowledge base when available and answer only from it; if it has nothing relevant, say you're not sure rather than guessing.`;
@@ -134,10 +136,20 @@ router.post('/chat', async (req, res) => {
       });
     }
 
-    const message = String(req.body?.message || '').trim().slice(0, 2000);
-    if (!message) return res.status(400).json({ success: false, error: 'Message is required' });
+    const rawMessage = String(req.body?.message || '').trim().slice(0, 2000);
+    const imageBase64 = typeof req.body?.imageBase64 === 'string' ? req.body.imageBase64.replace(/^data:[^;]+;base64,/, '').trim() : '';
+    const imageMimeType = typeof req.body?.imageMimeType === 'string' && req.body.imageMimeType.startsWith('image/') ? req.body.imageMimeType : 'image/jpeg';
+    const message = rawMessage || (imageBase64 ? 'Read this delivery invoice/receipt photo and prepare a batch restock for all items.' : '');
+    if (!message && !imageBase64) return res.status(400).json({ success: false, error: 'Message or image is required' });
     const previousId = req.body?.previousInteractionId || undefined;
     const currentPage = String(req.body?.currentPage || '').slice(0, 60);
+
+    const chatInput = imageBase64
+      ? [
+          { type: 'text', text: message },
+          { type: 'image', data: imageBase64, mime_type: imageMimeType },
+        ]
+      : message;
 
     const attachKb = Boolean(fileSearchStore) && needsKnowledgeBase(message);
     const base = {
@@ -169,11 +181,11 @@ router.post('/chat', async (req, res) => {
 
     let interaction;
     try {
-      interaction = await create({ input: message, previous_interaction_id: previousId });
+      interaction = await create({ input: chatInput, previous_interaction_id: previousId });
     } catch (err) {
       // Expired/invalid previous interaction → start a fresh conversation.
       if (!previousId || isTransient(err)) throw err;
-      interaction = await create({ input: message });
+      interaction = await create({ input: chatInput });
     }
 
     const usedTools = [];

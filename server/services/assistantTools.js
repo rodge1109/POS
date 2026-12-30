@@ -186,6 +186,103 @@ export const TOOL_DECLARATIONS = [
       required: ['item_name'],
     },
   },
+  {
+    type: 'function',
+    name: 'get_expiring_items',
+    description: 'List products, ingredients, or stock batches that are already expired or expiring within N days (default 30).',
+    parameters: {
+      type: 'object',
+      properties: {
+        days: { type: 'integer', description: 'Lookahead days (1-365, default 30)' },
+      },
+    },
+  },
+  {
+    type: 'function',
+    name: 'get_reorder_forecast',
+    description: 'Forecast days-of-stock-left based on recent daily sales velocity and recommend reorder quantities for fast-moving low-stock products.',
+    parameters: {
+      type: 'object',
+      properties: {
+        lookback_days: { type: 'integer', description: 'Sales window in days (7-60, default 14)' },
+        limit: { type: 'integer', description: '1-25, default 15' },
+      },
+    },
+  },
+  {
+    type: 'function',
+    name: 'get_margin_alerts',
+    description: 'Find active products selling below cost, at zero/negative margin, or below a minimum margin percentage.',
+    parameters: {
+      type: 'object',
+      properties: {
+        min_margin_pct: { type: 'number', description: 'Flag products with margin below this % (default 10)' },
+        limit: { type: 'integer', description: '1-30, default 20' },
+      },
+    },
+  },
+  {
+    type: 'function',
+    name: 'get_shift_reconciliation',
+    description: 'Detailed cash reconciliation for the active or latest shift: opening cash, cash/gcash/card sales, cash drawer expenses, refunds/voids, and expected drawer cash.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    type: 'function',
+    name: 'propose_batch_restock',
+    description: 'Prepare a multi-item stock receive/restock batch (e.g. from a delivery invoice photo or restocking multiple low-stock items at once). Returns a single confirmation card for the user to approve.',
+    parameters: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          description: 'List of items to restock',
+          items: {
+            type: 'object',
+            properties: {
+              item_name: { type: 'string', description: 'Product or ingredient name (or barcode/SKU)' },
+              item_type: { type: 'string', enum: ['product', 'ingredient'], description: 'Defaults to product' },
+              quantity: { type: 'number', description: 'Positive quantity to add' },
+              cost: { type: 'number', description: 'Optional updated unit cost in PHP' },
+              expiry_date: { type: 'string', description: 'Optional expiry date YYYY-MM-DD' },
+            },
+            required: ['item_name', 'quantity'],
+          },
+        },
+        supplier: { type: 'string', description: 'Optional supplier name' },
+        notes: { type: 'string', description: 'Optional invoice # or delivery notes' },
+      },
+      required: ['items'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'propose_record_expense',
+    description: 'Prepare recording a cash drawer expense (e.g. supplies, delivery, utilities). Returns a confirmation card for the user to approve.',
+    parameters: {
+      type: 'object',
+      properties: {
+        category: { type: 'string', description: 'Expense category, e.g. Supplies & Packaging, Transportation / Delivery, Utilities, Miscellaneous' },
+        amount: { type: 'number', description: 'Amount in PHP (> 0)' },
+        remarks: { type: 'string', description: 'Reason or details' },
+      },
+      required: ['category', 'amount'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'propose_bulk_price_update',
+    description: 'Prepare a bulk price adjustment for all active products in a category (or All). Returns a confirmation card with preview before applying.',
+    parameters: {
+      type: 'object',
+      properties: {
+        category: { type: 'string', description: 'Category name or "All"' },
+        adjust_type: { type: 'string', enum: ['percent', 'fixed'], description: '"percent" for % change (e.g. 5 or -10), "fixed" for PHP amount (e.g. 5 or -5)' },
+        value: { type: 'number', description: 'Percentage or PHP amount to add/subtract' },
+      },
+      required: ['category', 'adjust_type', 'value'],
+    },
+  },
 ];
 
 const num = (v) => Number(v || 0);
@@ -582,6 +679,338 @@ const tools = {
       },
     };
   },
+
+  async get_expiring_items(companyId, { days = 30 } = {}) {
+    const lookahead = Math.min(Math.max(parseInt(days, 10) || 30, 1), 365);
+    const [prodRes, ingRes] = await Promise.all([
+      pool.query(
+        `SELECT id, name, category, stock_quantity::float AS stock_quantity, last_expiry_date::date AS expiry_date,
+                (last_expiry_date::date - CURRENT_DATE)::int AS days_left
+           FROM products
+          WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+            AND last_expiry_date IS NOT NULL
+            AND last_expiry_date::date <= CURRENT_DATE + ($2 * INTERVAL '1 day')
+          ORDER BY last_expiry_date ASC LIMIT 25`,
+        [companyId, lookahead]
+      ),
+      pool.query(
+        `SELECT id, name, unit, current_stock::float AS current_stock, last_expiry_date::date AS expiry_date,
+                (last_expiry_date::date - CURRENT_DATE)::int AS days_left
+           FROM ingredients
+          WHERE company_id::text = $1::text
+            AND last_expiry_date IS NOT NULL
+            AND last_expiry_date::date <= CURRENT_DATE + ($2 * INTERVAL '1 day')
+          ORDER BY last_expiry_date ASC LIMIT 25`,
+        [companyId, lookahead]
+      ),
+    ]);
+    return {
+      lookahead_days: lookahead,
+      expiring_products: prodRes.rows,
+      expiring_ingredients: ingRes.rows,
+    };
+  },
+
+  async get_reorder_forecast(companyId, { lookback_days = 14, limit = 15 } = {}) {
+    const days = Math.min(Math.max(parseInt(lookback_days, 10) || 14, 7), 60);
+    const maxRows = clampLimit(limit, 15, 25);
+    const { rows } = await pool.query(
+      `WITH vel AS (
+         SELECT oi.product_id::text AS pid,
+                SUM(COALESCE(oi.quantity, 0))::float AS sold_qty
+           FROM order_items oi
+           JOIN orders o ON o.id::text = oi.order_id::text
+          WHERE o.company_id::text = $1::text AND ${EXCLUDED}
+            AND o.created_at >= NOW() - ($2 * INTERVAL '1 day')
+          GROUP BY 1
+       )
+       SELECT p.id, p.name, p.category,
+              COALESCE(p.stock_quantity, 0)::float AS stock,
+              COALESCE(p.low_stock_threshold, 10)::float AS reorder_level,
+              COALESCE(v.sold_qty, 0)::float AS sold_in_window,
+              ROUND((COALESCE(v.sold_qty, 0) / $2.0)::numeric, 2)::float AS daily_velocity,
+              CASE
+                WHEN COALESCE(v.sold_qty, 0) > 0 THEN ROUND((COALESCE(p.stock_quantity, 0) / (v.sold_qty / $2.0))::numeric, 1)::float
+                ELSE NULL
+              END AS days_of_stock_left,
+              GREATEST(0, CEIL((COALESCE(v.sold_qty, 0) / $2.0) * 14 - COALESCE(p.stock_quantity, 0)))::int AS suggested_14d_reorder
+         FROM products p
+         LEFT JOIN vel v ON v.pid = p.id::text
+        WHERE p.company_id::text = $1::text AND COALESCE(p.active, true) = true
+          AND (COALESCE(p.stock_quantity, 0) <= COALESCE(p.low_stock_threshold, 10) OR COALESCE(v.sold_qty, 0) > 0)
+        ORDER BY
+          CASE WHEN COALESCE(p.stock_quantity, 0) <= 0 THEN 0 ELSE 1 END,
+          CASE WHEN COALESCE(v.sold_qty, 0) > 0 THEN COALESCE(p.stock_quantity, 0) / (v.sold_qty / $2.0) ELSE 9999 END ASC,
+          p.stock_quantity ASC
+        LIMIT $3`,
+      [companyId, days, maxRows]
+    );
+    return { lookback_days: days, forecast: rows };
+  },
+
+  async get_margin_alerts(companyId, { min_margin_pct = 10, limit = 20 } = {}) {
+    const minPct = Number.isFinite(Number(min_margin_pct)) ? Number(min_margin_pct) : 10;
+    const maxRows = clampLimit(limit, 20, 30);
+    const { rows } = await pool.query(
+      `SELECT id, name, category,
+              COALESCE(price, 0)::float AS price,
+              COALESCE(cost, 0)::float AS cost,
+              ROUND((COALESCE(price, 0) - COALESCE(cost, 0))::numeric, 2)::float AS profit_per_unit,
+              CASE WHEN COALESCE(price, 0) > 0
+                THEN ROUND((((COALESCE(price, 0) - COALESCE(cost, 0)) / price) * 100)::numeric, 1)::float
+                ELSE 0 END AS margin_pct
+         FROM products
+        WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+          AND COALESCE(cost, 0) > 0
+          AND (
+            COALESCE(price, 0) <= COALESCE(cost, 0)
+            OR (COALESCE(price, 0) > 0 AND ((COALESCE(price, 0) - COALESCE(cost, 0)) / price) * 100 < $2)
+          )
+        ORDER BY margin_pct ASC, name ASC
+        LIMIT $3`,
+      [companyId, minPct, maxRows]
+    );
+    return { min_margin_pct: minPct, flagged_products: rows };
+  },
+
+  async get_shift_reconciliation(companyId) {
+    const shiftRes = await pool.query(
+      `SELECT s.*, e.name AS employee_name
+         FROM shifts s
+         LEFT JOIN employees e ON e.id = s.employee_id
+        WHERE s.company_id::text = $1::text
+        ORDER BY (s.status = 'active') DESC, s.start_time DESC
+        LIMIT 1`,
+      [companyId]
+    );
+    if (shiftRes.rows.length === 0) return { message: 'No shifts found.' };
+    const shift = shiftRes.rows[0];
+
+    const [salesRes, expRes, voidRes] = await Promise.all([
+      pool.query(
+        `SELECT COUNT(*)::int AS orders,
+                COALESCE(SUM(CASE WHEN LOWER(payment_method)='cash' THEN total_amount END),0)::float AS cash_sales,
+                COALESCE(SUM(CASE WHEN LOWER(payment_method)='gcash' THEN total_amount END),0)::float AS gcash_sales,
+                COALESCE(SUM(CASE WHEN LOWER(payment_method)='card' THEN total_amount END),0)::float AS card_sales,
+                COALESCE(SUM(total_amount),0)::float AS total_sales
+           FROM orders o
+          WHERE o.company_id::text = $1::text AND ${EXCLUDED}
+            AND (o.shift_id = $2 OR (o.shift_id IS NULL AND o.created_at >= $3))`,
+        [companyId, shift.id, shift.start_time]
+      ),
+      pool.query(
+        `SELECT COALESCE(SUM(amount), 0)::float AS total_expenses, COUNT(*)::int AS expense_count
+           FROM cash_drawer_expenses
+          WHERE company_id::text = $1::text AND shift_id = $2`,
+        [companyId, shift.id]
+      ).catch(() => ({ rows: [{ total_expenses: 0, expense_count: 0 }] })),
+      pool.query(
+        `SELECT COUNT(*)::int AS voided_count, COALESCE(SUM(total_amount), 0)::float AS voided_amount
+           FROM orders
+          WHERE company_id::text = $1::text
+            AND LOWER(COALESCE(order_status,'')) IN ('voided','refunded')
+            AND (shift_id = $2 OR (shift_id IS NULL AND created_at >= $3))`,
+        [companyId, shift.id, shift.start_time]
+      ),
+    ]);
+
+    const s = salesRes.rows[0] || {};
+    const ex = expRes.rows[0] || { total_expenses: 0, expense_count: 0 };
+    const vd = voidRes.rows[0] || { voided_count: 0, voided_amount: 0 };
+    const opening = num(shift.opening_cash);
+    const expectedDrawer = +(opening + num(s.cash_sales) - num(ex.total_expenses)).toFixed(2);
+
+    return {
+      shift_id: shift.id,
+      status: shift.status,
+      cashier: shift.employee_name || 'Staff',
+      start_time: shift.start_time,
+      opening_cash: opening,
+      cash_sales: num(s.cash_sales),
+      gcash_sales: num(s.gcash_sales),
+      card_sales: num(s.card_sales),
+      total_sales: num(s.total_sales),
+      orders: s.orders || 0,
+      cash_expenses: num(ex.total_expenses),
+      expense_count: ex.expense_count || 0,
+      voided_orders: vd.voided_count || 0,
+      voided_amount: num(vd.voided_amount),
+      expected_drawer_cash: expectedDrawer,
+    };
+  },
+
+  async propose_batch_restock(companyId, { items = [], supplier = '', notes = '' } = {}) {
+    if (!Array.isArray(items) || items.length === 0) {
+      return { error: 'At least one item with quantity is required.' };
+    }
+
+    const matched = [];
+    const unmatched = [];
+    for (const raw of items.slice(0, 30)) {
+      const q = String(raw.item_name || '').trim();
+      const qty = Number(raw.quantity);
+      if (!q || !Number.isFinite(qty) || qty <= 0) continue;
+
+      const isIng = raw.item_type === 'ingredient';
+      const pattern = `%${q}%`;
+      if (isIng) {
+        const { rows } = await pool.query(
+          `SELECT id, name, current_stock::float AS cur, unit
+             FROM ingredients
+            WHERE company_id::text = $1::text AND name ILIKE $2
+            ORDER BY CASE WHEN LOWER(name) = LOWER($3) THEN 0 ELSE 1 END, LENGTH(name) ASC
+            LIMIT 1`,
+          [companyId, pattern, q]
+        );
+        if (rows.length > 0) {
+          matched.push({
+            item_type: 'ingredient',
+            item_id: rows[0].id,
+            name: rows[0].name,
+            current_stock: rows[0].cur,
+            quantity: qty,
+            cost: raw.cost !== undefined && Number.isFinite(Number(raw.cost)) ? Number(raw.cost) : null,
+            expiry_date: raw.expiry_date || null,
+          });
+        } else {
+          unmatched.push(q);
+        }
+      } else {
+        const { rows } = await pool.query(
+          `SELECT id, name, COALESCE(stock_quantity, 0)::float AS cur
+             FROM products
+            WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+              AND (name ILIKE $2 OR COALESCE(barcode,'') ILIKE $2 OR COALESCE(sku,'') ILIKE $2)
+            ORDER BY CASE WHEN LOWER(name) = LOWER($3) THEN 0 WHEN LOWER(name) LIKE LOWER($3) || '%' THEN 1 ELSE 2 END, LENGTH(name) ASC
+            LIMIT 1`,
+          [companyId, pattern, q]
+        );
+        if (rows.length > 0) {
+          matched.push({
+            item_type: 'product',
+            item_id: rows[0].id,
+            name: rows[0].name,
+            current_stock: rows[0].cur,
+            quantity: qty,
+            cost: raw.cost !== undefined && Number.isFinite(Number(raw.cost)) ? Number(raw.cost) : null,
+            expiry_date: raw.expiry_date || null,
+          });
+        } else {
+          unmatched.push(q);
+        }
+      }
+    }
+
+    if (matched.length === 0) {
+      return { error: `Could not match any of those items in your catalog (${unmatched.join(', ')}).` };
+    }
+
+    const totalUnits = matched.reduce((s, m) => s + m.quantity, 0);
+    const details = matched.slice(0, 12).map((m) => ({
+      label: m.name,
+      value: `${m.current_stock} → ${+(m.current_stock + m.quantity).toFixed(2)} (+${m.quantity})${m.expiry_date ? ` · exp ${m.expiry_date}` : ''}`,
+    }));
+    if (matched.length > 12) {
+      details.push({ label: 'More items', value: `+${matched.length - 12} more` });
+    }
+    if (supplier) details.push({ label: 'Supplier', value: String(supplier) });
+    if (unmatched.length > 0) details.push({ label: 'Unmatched (skipped)', value: unmatched.join(', ') });
+
+    return {
+      ready_for_confirmation: true,
+      unmatched,
+      pending_action: {
+        type: 'batch_restock',
+        title: `Batch Restock (${matched.length} items)`,
+        summary: `Receive +${totalUnits} total units across ${matched.length} item(s)`,
+        details,
+        payload: {
+          items: matched,
+          notes: `Received${supplier ? ` from ${supplier}` : ''}${notes ? ` — ${notes}` : ''} (AI Batch)`,
+        },
+      },
+    };
+  },
+
+  async propose_record_expense(companyId, { category = '', amount, remarks = '' } = {}) {
+    const cleanCat = String(category || '').trim() || 'Miscellaneous';
+    const numAmt = Number(amount);
+    if (!Number.isFinite(numAmt) || numAmt <= 0) {
+      return { error: 'Expense amount must be greater than 0.' };
+    }
+
+    const shiftRes = await pool.query(
+      `SELECT id FROM shifts WHERE company_id::text = $1::text AND status = 'active' ORDER BY start_time DESC LIMIT 1`,
+      [companyId]
+    );
+    const shiftId = shiftRes.rows[0]?.id || null;
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'record_expense',
+        title: 'Record Cash Drawer Expense',
+        summary: `Record ₱${numAmt.toFixed(2)} under ${cleanCat}`,
+        details: [
+          { label: 'Category', value: cleanCat },
+          { label: 'Amount', value: `₱${numAmt.toFixed(2)}` },
+          { label: 'Shift', value: shiftId ? `Shift #${shiftId}` : 'General (No Active Shift)' },
+          ...(remarks ? [{ label: 'Remarks', value: String(remarks).trim() }] : []),
+        ],
+        payload: {
+          category: cleanCat,
+          amount: numAmt,
+          remarks: String(remarks || '').trim(),
+          shift_id: shiftId,
+        },
+      },
+    };
+  },
+
+  async propose_bulk_price_update(companyId, { category = 'All', adjust_type = 'percent', value } = {}) {
+    const val = Number(value);
+    if (!Number.isFinite(val) || val === 0) {
+      return { error: 'Provide a non-zero price adjustment value.' };
+    }
+    const cat = String(category || 'All').trim();
+    const isAll = cat.toLowerCase() === 'all';
+    const { rows } = await pool.query(
+      `SELECT id, name, category, COALESCE(price, 0)::float AS price
+         FROM products
+        WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+          ${isAll ? '' : 'AND LOWER(COALESCE(category, \'\')) = LOWER($2)'}
+        ORDER BY name ASC`,
+      isAll ? [companyId] : [companyId, cat]
+    );
+    if (rows.length === 0) {
+      return { error: `No active products found in category "${cat}".` };
+    }
+
+    const preview = rows.slice(0, 6).map((p) => {
+      const next = adjust_type === 'percent'
+        ? Math.max(0, Math.round(p.price * (1 + val / 100) * 100) / 100)
+        : Math.max(0, Math.round((p.price + val) * 100) / 100);
+      return { label: p.name, value: `₱${p.price.toFixed(2)} → ₱${next.toFixed(2)}` };
+    });
+    if (rows.length > 6) {
+      preview.push({ label: 'Total Affected', value: `${rows.length} products` });
+    }
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'bulk_price_update',
+        title: `Bulk Price Update (${rows.length} products)`,
+        summary: `${adjust_type === 'percent' ? `${val > 0 ? '+' : ''}${val}%` : `${val > 0 ? '+' : ''}₱${val.toFixed(2)}`} on ${cat}`,
+        details: [
+          { label: 'Category', value: cat },
+          { label: 'Adjustment', value: adjust_type === 'percent' ? `${val > 0 ? '+' : ''}${val}%` : `${val > 0 ? '+' : ''}₱${val.toFixed(2)}` },
+          ...preview,
+        ],
+        payload: { category: cat, adjust_type, value: val },
+      },
+    };
+  },
 };
 
 export async function runTool(name, args, companyId) {
@@ -709,6 +1138,105 @@ export async function executeAssistantAction(action, companyId, actorName = 'AI 
       if (upd.rows.length === 0) throw new Error('Product not found.');
       await client.query('COMMIT');
       return { message: `Deactivated "${upd.rows[0].name}" (removed from active catalog; sales history preserved).` };
+    }
+
+    if (type === 'batch_restock') {
+      const list = Array.isArray(payload.items) ? payload.items : [];
+      if (list.length === 0) throw new Error('No items in batch restock.');
+      let updatedCount = 0;
+      for (const item of list) {
+        const qty = Number(item.quantity);
+        if (!Number.isFinite(qty) || qty <= 0) continue;
+        if (item.item_type === 'ingredient') {
+          const curRes = await client.query(
+            'SELECT id, current_stock, cost_per_unit FROM ingredients WHERE id::text = $1::text AND company_id::text = $2::text',
+            [item.item_id, companyId]
+          );
+          if (curRes.rows.length === 0) continue;
+          const next = Math.round((Number(curRes.rows[0].current_stock || 0) + qty) * 100) / 100;
+          const nextCost = item.cost !== null && item.cost !== undefined ? item.cost : curRes.rows[0].cost_per_unit;
+          await client.query(
+            'UPDATE ingredients SET current_stock = $1, cost_per_unit = $2, last_expiry_date = COALESCE($3, last_expiry_date), updated_at = CURRENT_TIMESTAMP WHERE id = $4 AND company_id::text = $5::text',
+            [next, nextCost, item.expiry_date || null, curRes.rows[0].id, companyId]
+          );
+          await client.query(
+            `INSERT INTO inventory_transactions (ingredient_id, product_id, transaction_type, quantity_change, quantity_after, notes, created_by, expiry_date, company_id)
+             VALUES ($1, NULL, 'receive', $2, $3, $4, $5, $6, $7)`,
+            [curRes.rows[0].id, qty, next, payload.notes || 'AI Batch Restock', actorName, item.expiry_date || null, companyId]
+          );
+          updatedCount += 1;
+        } else {
+          const curRes = await client.query(
+            'SELECT id, stock_quantity, cost FROM products WHERE id::text = $1::text AND company_id::text = $2::text',
+            [item.item_id, companyId]
+          );
+          if (curRes.rows.length === 0) continue;
+          const next = Math.round((Number(curRes.rows[0].stock_quantity || 0) + qty) * 100) / 100;
+          const nextCost = item.cost !== null && item.cost !== undefined ? item.cost : curRes.rows[0].cost;
+          await client.query(
+            'UPDATE products SET stock_quantity = $1, cost = $2, last_expiry_date = COALESCE($3, last_expiry_date), updated_at = CURRENT_TIMESTAMP WHERE id = $4 AND company_id::text = $5::text',
+            [next, nextCost, item.expiry_date || null, curRes.rows[0].id, companyId]
+          );
+          await client.query(
+            `INSERT INTO inventory_transactions (ingredient_id, product_id, transaction_type, quantity_change, quantity_after, notes, created_by, expiry_date, company_id)
+             VALUES (NULL, $1, 'receive', $2, $3, $4, $5, $6, $7)`,
+            [curRes.rows[0].id, qty, next, payload.notes || 'AI Batch Restock', actorName, item.expiry_date || null, companyId]
+          );
+          updatedCount += 1;
+        }
+      }
+      await client.query('COMMIT');
+      return { message: `Restocked ${updatedCount} item(s) successfully.` };
+    }
+
+    if (type === 'record_expense') {
+      await client.query(`
+        CREATE TABLE IF NOT EXISTS cash_drawer_expenses (
+          id SERIAL PRIMARY KEY,
+          company_id UUID NOT NULL,
+          shift_id INTEGER,
+          employee_id INTEGER,
+          employee_name TEXT,
+          category TEXT NOT NULL,
+          amount NUMERIC(12,2) NOT NULL,
+          remarks TEXT,
+          created_at TIMESTAMPTZ DEFAULT NOW()
+        )
+      `);
+      await client.query(
+        `INSERT INTO cash_drawer_expenses (company_id, shift_id, employee_name, category, amount, remarks)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [companyId, payload.shift_id || null, actorName, payload.category, payload.amount, payload.remarks || '']
+      );
+      await client.query('COMMIT');
+      return { message: `Recorded ₱${Number(payload.amount).toFixed(2)} expense under "${payload.category}".` };
+    }
+
+    if (type === 'bulk_price_update') {
+      const { category = 'All', adjust_type = 'percent', value } = payload;
+      const val = Number(value);
+      const isAll = String(category).toLowerCase() === 'all';
+      const upd = adjust_type === 'percent'
+        ? await client.query(
+            `UPDATE products
+                SET price = GREATEST(0, ROUND((COALESCE(price, 0) * (1 + $1 / 100.0))::numeric, 2)),
+                    updated_at = CURRENT_TIMESTAMP
+              WHERE company_id::text = $2::text AND COALESCE(active, true) = true
+                ${isAll ? '' : 'AND LOWER(COALESCE(category, \'\')) = LOWER($3)'}
+              RETURNING id`,
+            isAll ? [val, companyId] : [val, companyId, category]
+          )
+        : await client.query(
+            `UPDATE products
+                SET price = GREATEST(0, ROUND((COALESCE(price, 0) + $1)::numeric, 2)),
+                    updated_at = CURRENT_TIMESTAMP
+              WHERE company_id::text = $2::text AND COALESCE(active, true) = true
+                ${isAll ? '' : 'AND LOWER(COALESCE(category, \'\')) = LOWER($3)'}
+              RETURNING id`,
+            isAll ? [val, companyId] : [val, companyId, category]
+          );
+      await client.query('COMMIT');
+      return { message: `Updated prices on ${upd.rows.length} product(s) in "${category}".` };
     }
 
     throw new Error(`Unsupported action type: ${type}`);
