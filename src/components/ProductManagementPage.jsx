@@ -1196,11 +1196,11 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   title={stockFilter === 'low' ? 'Click to clear Low Stock filter' : 'Click to filter Low Stock items'}
                   className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
                     stockFilter === 'low'
-                      ? 'bg-red-600 text-white ring-2 ring-red-300 shadow-xs'
-                      : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
+                      ? 'bg-cyan-600 text-white ring-2 ring-cyan-200 shadow-xs'
+                      : 'bg-gray-100 text-gray-800 border border-gray-300 hover:bg-gray-200'
                   }`}
                 >
-                  ⚠️ {lowStockCount} Low Stock
+                  {lowStockCount} Low Stock
                   {stockFilter === 'low' && <span className="ml-0.5 text-[11px]">✕</span>}
                 </button>
               )}
@@ -1214,11 +1214,11 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   title={stockFilter === 'nearing' ? 'Click to clear Nearing Reorder filter' : 'Click to filter items nearing reorder level'}
                   className={`px-2.5 py-0.5 rounded-full text-xs font-semibold flex items-center gap-1 transition-all cursor-pointer ${
                     stockFilter === 'nearing'
-                      ? 'bg-amber-500 text-white ring-2 ring-amber-300 shadow-xs'
-                      : 'bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100'
+                      ? 'bg-cyan-600 text-white ring-2 ring-cyan-200 shadow-xs'
+                      : 'bg-gray-100 text-gray-800 border border-gray-300 hover:bg-gray-200'
                   }`}
                 >
-                  ⏳ {nearingReorderCount} Nearing Reorder
+                  {nearingReorderCount} Nearing Reorder
                   {stockFilter === 'nearing' && <span className="ml-0.5 text-[11px]">✕</span>}
                 </button>
               )}
@@ -1229,7 +1229,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                   type="button"
                   onClick={handleBulkDelete}
                   disabled={bulkDeleteState.running}
-                  className="bg-red-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-red-700 transition-colors text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="bg-gray-900 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-black transition-colors text-xs disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {bulkDeleteState.running
                     ? `Deleting ${bulkDeleteState.done}/${bulkDeleteState.total}...`
@@ -1357,8 +1357,8 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
               <div
                 className={`mb-3 px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center justify-between border ${
                   barcodeInlineNotice.type === 'err'
-                    ? 'bg-red-50 border-red-200 text-red-700'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    ? 'bg-gray-900 border-gray-900 text-white'
+                    : 'bg-cyan-50 border-cyan-200 text-cyan-800'
                 }`}
               >
                 <span>{barcodeInlineNotice.text}</span>
@@ -1517,21 +1517,20 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                         </td>
                         <td className="px-3 py-2 text-center tabular-nums">
                           {product.ingredient_count > 0 ? (
-                            <span className="text-[10px] uppercase font-bold tracking-wider text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                            <span className="text-[10px] uppercase font-bold tracking-wider text-gray-700 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded">
                               Composite
                             </span>
                           ) : (
                             <span className={`text-xs px-2 py-0.5 rounded-full font-semibold ${product.stock_quantity <= product.low_stock_threshold
-                              ? 'bg-red-100 text-red-700'
+                              ? 'bg-gray-900 text-white'
                               : 'bg-gray-100 text-gray-700'
                               }`}>
                               {product.stock_quantity}
-                              {product.stock_quantity <= product.low_stock_threshold && ' ⚠️'}
                             </span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-center">
-                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${product.active !== false ? 'bg-cyan-100 text-cyan-700' : 'bg-gray-100 text-gray-500'}`}>
+                          <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${product.active !== false ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-gray-100 text-gray-500'}`}>
                             {product.active !== false ? 'Active' : 'Inactive'}
                           </span>
                         </td>
@@ -1539,7 +1538,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           <div className="flex items-center justify-center gap-1">
                             <button
                               onClick={() => openEditModal(product)}
-                              className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                              className="p-1.5 text-gray-600 hover:text-cyan-700 hover:bg-gray-100 rounded-md transition-colors"
                               title="Edit"
                             >
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1549,7 +1548,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                             <button
                               onClick={() => handleDelete(product)}
                               disabled={bulkDeleteState.running}
-                              className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Delete"
                             >
                               <Trash2 className="w-4 h-4" />
@@ -1711,7 +1710,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                         <div className="flex items-center justify-center gap-1">
                           <button
                             onClick={() => openEditComboModal(combo)}
-                            className="p-1.5 text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                            className="p-1.5 text-gray-600 hover:text-cyan-700 hover:bg-gray-100 rounded-md transition-colors"
                             title="Edit"
                           >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1720,7 +1719,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           </button>
                           <button
                             onClick={() => handleDeleteCombo(combo)}
-                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                            className="p-1.5 text-gray-500 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
                             title="Delete"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -1789,7 +1788,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                     type="button"
                     disabled={categorySaving}
                     onClick={renameCategory}
-                    className="px-3.5 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-gray-900 text-white rounded-lg hover:bg-black disabled:opacity-60 transition-colors"
                   >
                     {categorySaving ? 'Saving...' : 'Apply Rename'}
                   </button>
@@ -1821,7 +1820,7 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                           disabled={categorySaving}
                           onClick={() => deleteCategory(cat)}
                           title={`Delete category "${cat}"`}
-                          className="ml-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] text-gray-400 hover:bg-red-100 hover:text-red-600 transition-colors disabled:opacity-40"
+                          className="ml-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[10px] text-gray-400 hover:bg-gray-200 hover:text-gray-900 transition-colors disabled:opacity-40"
                         >
                           ✕
                         </button>
@@ -1898,10 +1897,10 @@ function ProductManagementPage({ menuData, refreshProducts, currentView, categor
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center justify-center gap-1.5">
-                          <button type="button" onClick={() => toggleModifier(mod.id)} className="px-2 py-0.5 text-[11px] font-semibold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded transition-colors">
+                          <button type="button" onClick={() => toggleModifier(mod.id)} className="px-2 py-0.5 text-[11px] font-semibold bg-gray-100 text-gray-800 hover:bg-cyan-50 hover:text-cyan-700 rounded transition-colors">
                             Toggle
                           </button>
-                          <button type="button" onClick={() => removeModifier(mod.id)} className="px-2 py-0.5 text-[11px] font-semibold bg-red-50 text-red-700 hover:bg-red-100 rounded transition-colors">
+                          <button type="button" onClick={() => removeModifier(mod.id)} className="px-2 py-0.5 text-[11px] font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900 rounded transition-colors">
                             Delete
                           </button>
                         </div>
