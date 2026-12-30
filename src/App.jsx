@@ -6341,18 +6341,46 @@ function CompanyRegistrationPage({ onSuccess, onBack }) {
           <div className="h-0.5 w-12 bg-cyan-600 mx-auto my-3 rounded-full" />
           <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Start managing your business today</p>
         </div>
-        <form onSubmit={handleSubmit} className="px-8 md:px-12 pb-12 space-y-6">
-          <div className="space-y-4">
-            <input required type="text" placeholder="Company / Store Name" value={formData.companyName} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, companyName: e.target.value })} />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input required type="text" placeholder="Owner Name" value={formData.ownerName} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, ownerName: e.target.value })} />
-              <input required type="text" inputMode="numeric" maxLength={4} placeholder="Owner POS PIN (4 digits)" value={formData.pin} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-center font-black focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '') })} />
+        <form onSubmit={handleSubmit} autoComplete="off" className="px-8 md:px-10 pb-10 space-y-4">
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
+                1. Company / Store Name *
+              </label>
+              <input required type="text" placeholder="e.g. Lumina Pharmacy & Mart" value={formData.companyName} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, companyName: e.target.value })} />
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
+                  2. Owner Name *
+                </label>
+                <input required type="text" placeholder="e.g. Juan Dela Cruz" value={formData.ownerName} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, ownerName: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
+                  3. Owner POS PIN (4 digits) *
+                </label>
+                <input required type="text" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="e.g. 1234" value={formData.pin} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-center font-black tracking-widest focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '') })} />
+              </div>
             </div>
             <div>
-              <input type="text" inputMode="numeric" maxLength={6} placeholder="Company PIN (6 digits, optional — auto-generated if blank)" value={formData.loginPin} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, loginPin: e.target.value.replace(/\D/g, '') })} />
+              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
+                4. Company Store ID (6 digits, optional)
+              </label>
+              <input type="text" inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Leave blank to auto-generate (e.g. 482910)" value={formData.loginPin} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, loginPin: e.target.value.replace(/\D/g, '') })} />
             </div>
-            <input required type="email" placeholder="Management Email" value={formData.email} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, email: e.target.value })} />
-            <input required type="password" minLength={6} placeholder="Portal Password (min 6 characters)" value={formData.password} className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" onChange={e => setFormData({ ...formData, password: e.target.value })} />
+            <div>
+              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
+                5. Admin Login Email *
+              </label>
+              <input required type="email" name="store_admin_email" autoComplete="off" placeholder="e.g. owner@mystore.com" value={formData.email} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, email: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
+                6. Admin Portal Password (min 6 chars) *
+              </label>
+              <input required type="password" name="store_admin_password" autoComplete="new-password" minLength={6} placeholder="Minimum 6 characters" value={formData.password} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, password: e.target.value })} />
+            </div>
           </div>
           {error && <div className="bg-red-50 text-red-500 text-[10px] font-black uppercase p-4 rounded-2xl text-center border border-red-100">{error}</div>}
           <div className="pt-4 flex flex-col gap-4">
