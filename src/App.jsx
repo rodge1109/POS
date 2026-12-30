@@ -1529,9 +1529,9 @@ export default function App() {
     setCartItems(Array.isArray(items) ? items.map(i => ({ ...i })) : []);
   };
 
-  const addToCart = (item, selectedSize = null) => {
+  const addToCart = (item, selectedSize = null, qty = 1) => {
     // For items with sizes, we need size info
-    if (item.sizes && !selectedSize) {
+    if (Array.isArray(item.sizes) && item.sizes.length > 0 && !selectedSize && !item.selectedSize) {
       setSelectedProduct(item);
       setShowSizeModal(true);
       return;
@@ -1555,23 +1555,24 @@ export default function App() {
     const itemModKey = modFingerprint(item.selectedModifiers);
     const targetSize = item.selectedSize || (selectedSize?.name || null);
 
+    const addQty = Math.max(1, Number(qty) || 1);
     setCartItems(prev => {
       const existingItem = prev.find(i =>
-        i.id === item.id &&
+        String(i.id) === String(item.id) &&
         (i.selectedSize || null) === targetSize &&
         modFingerprint(i.selectedModifiers) === itemModKey
       );
 
       if (existingItem) {
         return prev.map(i =>
-          (i.id === item.id &&
+          (String(i.id) === String(item.id) &&
             (i.selectedSize || null) === targetSize &&
             modFingerprint(i.selectedModifiers) === itemModKey)
-            ? { ...i, quantity: i.quantity + 1 }
+            ? { ...i, quantity: i.quantity + addQty }
             : i
         );
       }
-      return [...prev, { ...cartItem, quantity: 1 }];
+      return [...prev, { ...cartItem, quantity: addQty }];
     });
 
     // Close modal if it was open
@@ -7582,8 +7583,9 @@ function POSPage({
     return () => clearTimeout(timer);
   }, [customerSearch]);
 
-  // Global keyboard listener for barcode scanner
+  // Global keyboard listener for barcode scanner (Standard UI only; Supermarket Mode has its own scanner input)
   useEffect(() => {
+    if (terminalMode === 'scanner') return;
     let bufferTimeout;
 
     const handleKeyDown = (e) => {

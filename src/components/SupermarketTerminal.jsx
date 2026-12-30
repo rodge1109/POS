@@ -183,15 +183,10 @@ export default function SupermarketTerminal({
     const existingIdx = cartItems.findIndex(
       (c) => String(c.id) === String(product.id) && (c.selectedSize || null) === sizeName
     );
+    addToCart(cartEntry, null, qty);
     if (existingIdx >= 0) {
-      const existing = cartItems[existingIdx];
-      updateQuantity(existing.id, (existing.quantity || 1) + qty, existing.selectedSize);
       setSelectedIndex(existingIdx);
     } else {
-      addToCart(cartEntry, null);
-      if (qty > 1) {
-        setTimeout(() => updateQuantity(product.id, qty, sizeName), 20);
-      }
       setSelectedIndex(cartItems.length);
     }
     setSizePickerState(null);
@@ -199,31 +194,27 @@ export default function SupermarketTerminal({
     focusBarcode();
   };
 
-  // Add item (optionally with multiplier qty)
+  // Add item (optionally with multiplier qty). Returns true if added immediately, false if waiting for size selection.
   const addItemWithQty = (product, qty = 1) => {
     const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
     if (hasSizes) {
+      barcodeRef.current?.blur();
       setSizeCursor(0);
       setSizePickerState({ product, qty });
-      return;
+      return false;
     }
 
     const existingIdx = cartItems.findIndex(
       (c) => String(c.id) === String(product.id) && !c.selectedSize
     );
+    addToCart(product, null, qty);
     if (existingIdx >= 0) {
-      const existing = cartItems[existingIdx];
-      updateQuantity(existing.id, (existing.quantity || 1) + qty, existing.selectedSize);
       setSelectedIndex(existingIdx);
     } else {
-      addToCart(product);
-      if (qty > 1) {
-        // Queue quantity update after initial add
-        setTimeout(() => updateQuantity(product.id, qty, null), 20);
-      }
       setSelectedIndex(cartItems.length);
     }
     showToast(`Added ${product.name} × ${qty}`, 'ok');
+    return true;
   };
 
   // Handle Barcode / Quick Entry submit (supports "5*barcode" or "5*name")
@@ -249,9 +240,9 @@ export default function SupermarketTerminal({
         (p.sku && String(p.sku).trim().toLowerCase() === lower)
     );
     if (exact) {
-      addItemWithQty(exact, qty);
+      const added = addItemWithQty(exact, qty);
       setScanInput('');
-      focusBarcode();
+      if (added) focusBarcode();
       return;
     }
 
@@ -260,9 +251,9 @@ export default function SupermarketTerminal({
       (p) => p.name && p.name.trim().toLowerCase() === lower
     );
     if (exactName) {
-      addItemWithQty(exactName, qty);
+      const added = addItemWithQty(exactName, qty);
       setScanInput('');
-      focusBarcode();
+      if (added) focusBarcode();
       return;
     }
 
@@ -275,9 +266,9 @@ export default function SupermarketTerminal({
     );
 
     if (matches.length === 1) {
-      addItemWithQty(matches[0], qty);
+      const added = addItemWithQty(matches[0], qty);
       setScanInput('');
-      focusBarcode();
+      if (added) focusBarcode();
     } else if (matches.length > 1) {
       setSearchQuery(code);
       setShowSearchModal(true);
@@ -975,10 +966,10 @@ export default function SupermarketTerminal({
                       setSearchCursor((c) => Math.max(0, c - 1));
                     } else if (e.key === 'Enter' && searchResults[searchCursor]) {
                       e.preventDefault();
-                      addItemWithQty(searchResults[searchCursor], 1);
+                      const added = addItemWithQty(searchResults[searchCursor], 1);
                       setShowSearchModal(false);
                       setSearchQuery('');
-                      focusBarcode();
+                      if (added) focusBarcode();
                     }
                   }}
                   placeholder="Type product name, barcode, SKU, or category... (↑/↓ + Enter to add)"
@@ -1015,10 +1006,10 @@ export default function SupermarketTerminal({
                           key={p.id}
                           onMouseEnter={() => setSearchCursor(i)}
                           onClick={() => {
-                            addItemWithQty(p, 1);
+                            const added = addItemWithQty(p, 1);
                             setShowSearchModal(false);
                             setSearchQuery('');
-                            focusBarcode();
+                            if (added) focusBarcode();
                           }}
                           className={`cursor-pointer ${active ? 'bg-cyan-500/25 text-white' : 'hover:bg-[#1B2840]'}`}
                         >
