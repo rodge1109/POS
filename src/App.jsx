@@ -8024,14 +8024,12 @@ function POSPage({
           customerName: selectedCustomer?.name
         });
 
-        // Show success overlay only if Auto-print Receipt is enabled
+        // Show success / change-due overlay (cashier triggers Next Order manually)
         setSuccessOrderNumber(result.orderNumber);
         setSuccessChange(change);
         setSuccessMessage('Payment Successful!');
         setShowPaymentModal(false);
-        if (sysConfig?.printer_auto_receipt !== 'false') {
-          setShowSuccessOverlay(true);
-        }
+        setShowSuccessOverlay(true);
         setIsProcessingPayment(false);
         speak(phrases.paid(total, change, paymentMethod), 'checkout');
         if (onRefreshShift) onRefreshShift();
@@ -8103,9 +8101,7 @@ function POSPage({
           setSuccessChange(change);
           setSuccessMessage('Saved Offline — Will sync when back online');
           setShowPaymentModal(false);
-          if (sysConfig?.printer_auto_receipt !== 'false') {
-            setShowSuccessOverlay(true);
-          }
+          setShowSuccessOverlay(true);
           clearCart();
           setAmountReceived('');
           setServiceType('dine-in');
@@ -9798,49 +9794,65 @@ function POSPage({
 
         {showSuccessOverlay && (
           <div
-            className="fixed inset-0 flex items-center justify-center z-[60] bg-black/40"
-            onKeyDown={(e) => { if (e.key === 'Enter') setShowSuccessOverlay(false); }}
+            className="fixed inset-0 flex items-center justify-center z-[60] bg-black/50 backdrop-blur-xs"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+                e.preventDefault();
+                setShowSuccessOverlay(false);
+              }
+            }}
             tabIndex={0}
             ref={(el) => el && el.focus()}
           >
-            <div className="text-center bg-cyan-600 w-full h-full md:w-auto md:h-auto md:rounded-2xl px-8 py-12 md:px-10 md:py-8 shadow-2xl flex flex-col items-center justify-center transition-all animate-fadeIn" onClick={(e) => e.stopPropagation()}>
-              <div className="mb-6 md:mb-4">
-                <div className="w-20 h-20 md:w-16 md:h-16 mx-auto bg-white rounded-full flex items-center justify-center shadow-2xl ring-4 ring-cyan-500/30">
-                  <svg className="w-10 h-10 md:w-8 md:h-8 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div className="text-center bg-cyan-600 w-full h-full md:w-[420px] md:h-auto md:rounded-2xl px-6 py-8 shadow-2xl flex flex-col items-center justify-center transition-all animate-fadeIn border border-cyan-400/30" onClick={(e) => e.stopPropagation()}>
+              <div className="mb-3">
+                <div className="w-14 h-14 mx-auto bg-white rounded-full flex items-center justify-center shadow-lg ring-4 ring-cyan-500/30">
+                  <svg className="w-7 h-7 text-cyan-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
               </div>
 
-              <h2 className="text-3xl md:text-2xl font-black mb-2 text-white uppercase tracking-tight">{successMessage || 'Payment Successful!'}</h2>
-              <p className="text-cyan-100 text-lg md:text-base mb-1 font-bold">Order: {successOrderNumber}</p>
+              <h2 className="text-xl font-black text-white uppercase tracking-tight">{successMessage || 'Payment Successful!'}</h2>
+              <p className="text-cyan-100 text-sm font-semibold mt-0.5">Order: {successOrderNumber}</p>
 
-              <div className="h-8 flex items-center justify-center my-1">
-                {isRefreshingStock && (
-                  <p className="text-cyan-50 text-xs md:text-sm animate-pulse font-medium bg-white/10 px-3 py-1 rounded-full">Refreshing stock...</p>
-                )}
-              </div>
-
-              {successChange > 0 && (
-                <div className="mt-6 bg-white/10 p-6 rounded-[2.5rem] border border-white/20 shadow-inner">
-                  <p className="text-cyan-100 text-xs uppercase font-black tracking-[0.2em] mb-2 opacity-90">Change Due</p>
-                  <p className="text-white text-7xl md:text-5xl font-black tabular-nums tracking-tighter drop-shadow-lg">{money(successChange)}</p>
-                </div>
+              {isRefreshingStock && (
+                <p className="text-cyan-50 text-xs animate-pulse font-medium bg-white/10 px-3 py-1 rounded-full mt-2">Refreshing stock...</p>
               )}
 
-              <div className="flex flex-col gap-3 mt-10 w-full max-w-xs">
-                <button
-                  onClick={() => window.print()}
-                  className="w-full bg-white text-cyan-700 font-black py-5 md:py-4 rounded-2xl text-base md:text-sm hover:bg-cyan-50 transition-all shadow-xl flex items-center justify-center gap-3 active:scale-95"
-                >
-                  <Printer className="w-5 h-5" />
-                  <span>Print Receipt</span>
-                </button>
+              {/* Total, Amount Paid & Change Due Summary */}
+              <div className="mt-4 w-full bg-white/10 rounded-xl p-4 border border-white/20 space-y-2.5">
+                {lastOrderData && (
+                  <div className="grid grid-cols-2 gap-2 text-left border-b border-white/15 pb-2.5">
+                    <div>
+                      <p className="text-[10px] text-cyan-100 uppercase font-bold tracking-wider">Total</p>
+                      <p className="text-white text-lg font-bold font-mono tabular-nums">{money(lastOrderData.total_amount || 0)}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-cyan-100 uppercase font-bold tracking-wider">Amount Paid</p>
+                      <p className="text-white text-lg font-bold font-mono tabular-nums">{money(lastOrderData.amount_received ?? lastOrderData.total_amount ?? 0)}</p>
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <p className="text-cyan-100 text-[11px] uppercase font-black tracking-[0.2em]">Change Due</p>
+                  <p className="text-white text-5xl font-black font-mono tabular-nums tracking-tight drop-shadow mt-0.5">{money(successChange || 0)}</p>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2.5 mt-5 w-full">
                 <button
                   onClick={() => setShowSuccessOverlay(false)}
-                  className="w-full bg-cyan-800 text-white font-black py-4 rounded-2xl text-sm hover:bg-cyan-900 transition-all border border-cyan-400/30 active:scale-95"
+                  className="w-full bg-white text-cyan-700 font-black py-3.5 rounded-xl text-sm hover:bg-cyan-50 transition-all shadow-xl active:scale-95"
                 >
-                  Done / Next Order
+                  Next Order (Enter)
+                </button>
+                <button
+                  onClick={() => triggerPrint(lastOrderData)}
+                  className="w-full bg-cyan-800/80 text-white font-bold py-2.5 rounded-xl text-xs hover:bg-cyan-900 transition-all border border-cyan-400/30 flex items-center justify-center gap-2 active:scale-95"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print Receipt</span>
                 </button>
               </div>
             </div>
