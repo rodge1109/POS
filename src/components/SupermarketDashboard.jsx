@@ -159,10 +159,15 @@ export default function SupermarketDashboard({
   }
 
   return (
-    <div className="bg-[#0B1220] text-slate-100 min-h-screen px-3 sm:px-4 pt-3 pb-8 font-sans antialiased">
-      <div className="w-full max-w-[1600px] mx-auto space-y-3">
-        {/* Top KDS-Style Header Bar */}
-        <div className="bg-[#111827] border border-slate-800 rounded-xl px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shadow-md">
+    <div className="relative overflow-hidden bg-gradient-to-br from-[#070B14] via-[#0B1426] to-[#081120] text-slate-100 min-h-screen px-3 sm:px-4 pt-3 pb-8 font-sans antialiased">
+      {/* Subtle Ambient Glows for Glassmorphism */}
+      <div className="pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full bg-cyan-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-indigo-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute bottom-0 left-1/3 w-80 h-80 rounded-full bg-cyan-400/5 blur-3xl" />
+
+      <div className="relative z-10 w-full max-w-[1600px] mx-auto space-y-3">
+        {/* Top Glass Header Bar */}
+        <div className="bg-white/[0.05] backdrop-blur-xl border border-white/10 rounded-xl px-4 py-2.5 flex flex-col md:flex-row md:items-center justify-between gap-2.5 shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg md:text-xl font-bold tracking-tight text-white">
@@ -232,8 +237,8 @@ export default function SupermarketDashboard({
 
         {/* 4 Sales KPI Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="bg-[#131C2B] border border-cyan-500/40 rounded-xl overflow-hidden shadow-md">
-            <div className="px-3.5 py-1.5 bg-cyan-600 text-white text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
+          <div className="bg-cyan-500/[0.08] backdrop-blur-xl border border-cyan-400/30 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+            <div className="px-3.5 py-1.5 bg-gradient-to-r from-cyan-600/90 to-cyan-500/80 backdrop-blur-md text-white text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Total Sales</span>
               <span>💰</span>
             </div>
@@ -245,8 +250,8 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-            <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
+          <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+            <div className="px-3.5 py-1.5 bg-white/[0.05] border-b border-white/10 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Transactions</span>
               <span>📦</span>
             </div>
@@ -258,8 +263,8 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-            <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
+          <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+            <div className="px-3.5 py-1.5 bg-white/[0.05] border-b border-white/10 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Avg Order Value</span>
               <span>💵</span>
             </div>
@@ -271,8 +276,8 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-            <div className="px-3.5 py-1.5 bg-[#162032] border-b border-slate-700/80 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
+          <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+            <div className="px-3.5 py-1.5 bg-white/[0.05] border-b border-white/10 text-cyan-300 text-[10px] font-bold uppercase tracking-wider flex items-center justify-between">
               <span>Avg Items / Order</span>
               <span>🛒</span>
             </div>
@@ -287,8 +292,8 @@ export default function SupermarketDashboard({
 
         {/* Charts Row 1: Sales Trend + Revenue by Category */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div className="lg:col-span-2 bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
+          <div className="lg:col-span-2 bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+            <div className="px-4 py-2 bg-white/[0.05] border-b border-white/10 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" />
                 Sales Trend ({currency})
@@ -321,8 +326,8 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md flex flex-col">
-            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 flex items-center justify-between">
+          <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)] flex flex-col">
+            <div className="px-4 py-2 bg-white/[0.05] border-b border-white/10 flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 🎯 Revenue by Category
               </span>
@@ -444,8 +449,8 @@ export default function SupermarketDashboard({
 
         {/* Charts Row 2: Profit Analysis + Order Peak Times */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80">
+          <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+            <div className="px-4 py-2 bg-white/[0.05] border-b border-white/10">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 📑 Profit & Margin Analysis ({currency})
               </span>
@@ -477,8 +482,8 @@ export default function SupermarketDashboard({
             </div>
           </div>
 
-          <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-            <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80">
+          <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+            <div className="px-4 py-2 bg-white/[0.05] border-b border-white/10">
               <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">
                 🔥 Order Peak Times (24h)
               </span>
@@ -513,13 +518,13 @@ export default function SupermarketDashboard({
         {/* Top Sellers & Slow Movers */}
         {(topProducts.length > 0 || lowProducts.length > 0) && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-              <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 text-xs font-bold uppercase tracking-wider text-cyan-300">
+            <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+              <div className="px-4 py-2 bg-white/[0.05] border-b border-white/10 text-xs font-bold uppercase tracking-wider text-cyan-300">
                 🏆 Top Selling Products
               </div>
-              <div className="divide-y divide-slate-800">
+              <div className="divide-y divide-white/10">
                 {topProducts.map((p, i) => (
-                  <div key={`${p.name}-${i}`} className="px-4 py-2 flex items-center justify-between text-xs hover:bg-[#162032]">
+                  <div key={`${p.name}-${i}`} className="px-4 py-2 flex items-center justify-between text-xs hover:bg-white/[0.05]">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="w-5 h-5 rounded bg-cyan-600/25 border border-cyan-500/40 text-cyan-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
                         {i + 1}
@@ -535,15 +540,15 @@ export default function SupermarketDashboard({
               </div>
             </div>
 
-            <div className="bg-[#131C2B] border border-slate-700/80 rounded-xl overflow-hidden shadow-md">
-              <div className="px-4 py-2 bg-[#162032] border-b border-slate-700/80 text-xs font-bold uppercase tracking-wider text-amber-300">
+            <div className="bg-white/[0.045] backdrop-blur-xl border border-white/10 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+              <div className="px-4 py-2 bg-white/[0.05] border-b border-white/10 text-xs font-bold uppercase tracking-wider text-amber-300">
                 📉 Slowest Moving Products
               </div>
-              <div className="divide-y divide-slate-800">
+              <div className="divide-y divide-white/10">
                 {lowProducts.map((p, i) => (
-                  <div key={`${p.name}-${i}`} className="px-4 py-2 flex items-center justify-between text-xs hover:bg-[#162032]">
+                  <div key={`${p.name}-${i}`} className="px-4 py-2 flex items-center justify-between text-xs hover:bg-white/[0.05]">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-5 h-5 rounded bg-slate-800 text-slate-400 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 rounded bg-white/10 text-slate-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0">
                         {i + 1}
                       </span>
                       <span className="font-semibold text-slate-200 truncate">{p.name}</span>
@@ -559,9 +564,9 @@ export default function SupermarketDashboard({
           </div>
         )}
 
-        {/* Live Inventory Status & Low Stock Monitor (KDS Card) */}
-        <div className="bg-[#131C2B] border border-cyan-500/50 rounded-xl overflow-hidden shadow-md">
-          <div className="px-4 py-2 bg-cyan-600 text-white flex flex-wrap items-center justify-between gap-2">
+        {/* Live Inventory Status & Low Stock Monitor (Glass Card) */}
+        <div className="bg-white/[0.045] backdrop-blur-xl border border-cyan-400/30 rounded-xl overflow-hidden shadow-[0_8px_32px_rgba(0,0,0,0.35)]">
+          <div className="px-4 py-2 bg-gradient-to-r from-cyan-600/90 to-cyan-500/80 backdrop-blur-md text-white flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Package className="w-4 h-4" />
               <span className="text-xs font-bold uppercase tracking-wider">
