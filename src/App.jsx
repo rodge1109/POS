@@ -13598,22 +13598,26 @@ function BulkReceiveModal({ ingredients, API_URL, onRefresh, onClose }) {
 }
 
 //RecieveStock Page
-function ReceiveStockView({ ingredients, API_URL, onRefresh }) {
+function ReceiveStockView({ ingredients = [], products = [], API_URL, onRefresh, onRefreshProducts }) {
   const [form, setForm] = useState({
-    ingredientId: '',
+    itemKey: '', // 'product:<id>' or 'ingredient:<id>'
     quantity: '',
     cost_per_unit: '',
     supplier: '',
     notes: '',
     expiry_date: ''
   });
+  const [scanQuery, setScanQuery] = useState('');
   const [history, setHistory] = useState([]);
   const [message, setMessage] = useState({ type: '', text: '' });
   const [loading, setLoading] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const scanInputRef = useRef(null);
+  const qtyInputRef = useRef(null);
 
   useEffect(() => {
     fetchHistory();
+    setTimeout(() => scanInputRef.current?.focus(), 50);
   }, []);
 
   const fetchHistory = async () => {
@@ -13626,29 +13630,146 @@ function ReceiveStockView({ ingredients, API_URL, onRefresh }) {
     }
   };
 
+  // Unified list of Retail Products (non-composite) + Raw Materials
+  const unifiedItems = useMemo(() => {
+    const prodItems = (products || []).map(p => ({
+      key: `product:${p.id}`,
+      type: 'product',
+      id: p.id,
+      name: p.name,
+      barcode: p.barcode ? String(p.barcode).trim() : '',
+      sku: p.sku ? String(p.sku).trim() : '',
+      category: p.category || 'Product',
+      current_stock: parseFloat(p.stock_quantity || 0),
+      reorder_level: parseFloat(p.low_stock_threshold || 10),
+      unit: 'pc',
+      cost: parseFloat(p.cost || 0)
+    }));
+    const ingItems = (ingredients || []).map(i => ({
+      key: `ingredient:${i.id}`,
+      type: 'ingredient',
+      id: i.id,
+      name: i.name,
+      barcode: '',
+      sku: '',
+      category: 'Raw Material',
+      current_stock: parseFloat(i.current_stock || 0),
+      reorder_level: parseFloat(i.reorder_level || 0),
+      unit: i.unit || 'pc',
+      cost: parseFloat(i.cost_per_unit || 0)
+    }));
+    return { prodItems, ingItems, all: [...prodItems, ...ingItems] };
+  }, [products, ingredients]);
+
+  const filteredUnified = useMemo(() => {
+    const q = scanQuery.trim().toLowerCase();
+    if (!q) {
+      return {
+        prodItems: unifiedItems.prodItems,
+        ingItems: unifiedItems.ingItems
+      };
+    }
+    const match = (item) =>
+      item.name.toLowerCase().includes(q) ||
+      (item.barcode && item.barcode.toLowerCase().includes(q)) ||
+      (item.sku && item.sku.toLowerCase().includes(q)) ||
+      (item.category && item.category.toLowerCase().includes(q));
+    return {
+      prodItems: unifiedItems.prodItems.filter(match),
+      ingItems: unifiedItems.ingItems.filter(match)
+    };
+  }, [unifiedItems, scanQuery]);
+
+  const selectedItem = useMemo(
+    () => unifiedItems.all.find(i => i.key === form.itemKey) || null,
+    [unifiedItems, form.itemKey]
+  );
+
+  const handleScanKeyDown = (e) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const raw = scanQuery.trim();
+    if (!raw) return;
+
+    let qty = '';
+    let code = raw;
+    const mult = raw.match(/^(\d+(?:\.\d+)?)\s*[*xX]\s*(.+)$/);
+    if (mult) {
+      qty = mult[1];
+      code = mult[2].trim();
+    }
+    const lower = code.toLowerCase();
+
+    // 1. Exact barcode or SKU match
+    const exact = unifiedItems.all.find(
+      i => (i.barcode && i.barcode.toLowerCase() === lower) || (i.sku && i.sku.toLowerCase() === lower)
+    );
+    if (exact) {
+      setForm(prev => ({
+        ...prev,
+        itemKey: exact.key,
+        quantity: qty || prev.quantity,
+        cost_per_unit: prev.cost_per_unit || (exact.cost > 0 ? String(exact.cost) : '')
+      }));
+      setScanQuery('');
+      setMessage({ type: 'success', text: `✓ Selected: ${exact.name}` });
+      setTimeout(() => qtyInputRef.current?.focus(), 20);
+      return;
+    }
+
+    // 2. Single filtered match
+    const matches = unifiedItems.all.filter(
+      i => i.name.toLowerCase().includes(lower) ||
+           (i.barcode && i.barcode.toLowerCase().includes(lower)) ||
+           (i.sku && i.sku.toLowerCase().includes(lower))
+    );
+    if (matches.length === 1) {
+      const m = matches[0];
+      setForm(prev => ({
+        ...prev,
+        itemKey: m.key,
+        quantity: qty || prev.quantity,
+        cost_per_unit: prev.cost_per_unit || (m.cost > 0 ? String(m.cost) : '')
+      }));
+      setScanQuery('');
+      setMessage({ type: 'success', text: `✓ Selected: ${m.name}` });
+      setTimeout(() => qtyInputRef.current?.focus(), 20);
+    } else if (matches.length === 0) {
+      setMessage({ type: 'error', text: `✗ No product or ingredient found for "${code}".` });
+    }
+  };
+
   const handleReceive = async () => {
-    if (!form.ingredientId || !form.quantity) {
-      setMessage({ type: 'error', text: '✗ Ingredient and quantity are required.' });
+    if (!selectedItem || !form.quantity) {
+      setMessage({ type: 'error', text: '✗ Please select an item and enter quantity.' });
       return;
     }
     setLoading(true);
     try {
+      const payload = {
+        quantity_change: parseFloat(form.quantity),
+        expiry_date: form.expiry_date || null,
+        invoice_cost: form.cost_per_unit ? parseFloat(form.cost_per_unit) : null,
+        notes: `Received${form.supplier ? ` from ${form.supplier}` : ''}${form.notes ? ` — ${form.notes}` : ''}`
+      };
+      if (selectedItem.type === 'product') {
+        payload.product_id = selectedItem.id;
+      } else {
+        payload.ingredient_id = selectedItem.id;
+      }
+
       const res = await fetchWithAuth(`${API_URL}/inventory/adjust`, {
         method: 'POST',
-        body: JSON.stringify({
-          ingredient_id: parseInt(form.ingredientId),
-          quantity_change: parseFloat(form.quantity),
-          expiry_date: form.expiry_date || null,
-          invoice_cost: form.cost_per_unit ? parseFloat(form.cost_per_unit) : null,
-          notes: `Received${form.supplier ? ` from ${form.supplier}` : ''}${form.notes ? ` — ${form.notes}` : ''}`
-        })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (data.success) {
-        setMessage({ type: 'success', text: `✓ Stock received successfully!` });
-        setForm({ ingredientId: '', quantity: '', cost_per_unit: '', supplier: '', notes: '', expiry_date: '' });
-        onRefresh();
+        setMessage({ type: 'success', text: `✓ Received +${form.quantity} ${selectedItem.unit} for ${selectedItem.name}` });
+        setForm({ itemKey: '', quantity: '', cost_per_unit: '', supplier: '', notes: '', expiry_date: '' });
+        if (onRefresh) onRefresh();
+        if (onRefreshProducts) onRefreshProducts(true);
         fetchHistory();
+        setTimeout(() => scanInputRef.current?.focus(), 30);
         setTimeout(() => setMessage({ type: '', text: '' }), 3000);
       } else {
         setMessage({ type: 'error', text: `✗ ${data.error || 'Failed to receive stock'}` });
@@ -13660,144 +13781,188 @@ function ReceiveStockView({ ingredients, API_URL, onRefresh }) {
     }
   };
 
-  const selectedIngredient = ingredients.find(i => i.id === parseInt(form.ingredientId));
-
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
       {/* Receive Form */}
-      <div className="bg-white border p-4">
-        <h3 className="text-sm font-semibold text-gray-800 mb-4 pb-2 border-b">📦 Receive Stock</h3>
+      <div className="bg-white rounded-xl border border-gray-200 shadow-xs p-4">
+        <h3 className="text-sm font-bold text-gray-900 mb-3 pb-2 border-b border-gray-100">Receive Stock</h3>
 
         {message.text && (
-          <div className={`p-3 rounded mb-4 text-sm font-medium ${message.type === 'success'
-            ? 'bg-green-50 text-cyan-700 border border-cyan-200'
-            : 'bg-red-50 text-red-700 border border-red-200'
+          <div className={`px-3 py-2 rounded-lg mb-3 text-xs font-semibold border ${message.type === 'success'
+            ? 'bg-cyan-50 text-cyan-800 border-cyan-200'
+            : 'bg-gray-900 text-white border-gray-900'
             }`}>
             {message.text}
           </div>
         )}
 
         <div className="space-y-3">
-          {/* Ingredient Select */}
+          {/* Fast Barcode / Search Box */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Ingredient *</label>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Scan Barcode or Search Item
+            </label>
+            <input
+              ref={scanInputRef}
+              type="text"
+              value={scanQuery}
+              onChange={(e) => setScanQuery(e.target.value)}
+              onKeyDown={handleScanKeyDown}
+              placeholder="Scan barcode, type name/SKU, or qty*barcode + Enter..."
+              className="w-full px-3 py-2 border-2 border-cyan-600 rounded-lg text-xs font-mono focus:outline-none focus:ring-2 focus:ring-cyan-100"
+            />
+          </div>
+
+          {/* Unified Item Select (Products + Ingredients) */}
+          <div>
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Item * <span className="text-[11px] font-normal text-gray-400">({filteredUnified.prodItems.length} products, {filteredUnified.ingItems.length} raw materials)</span>
+            </label>
             <select
-              value={form.ingredientId}
-              onChange={(e) => setForm({ ...form, ingredientId: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-cyan-500"
+              value={form.itemKey}
+              onChange={(e) => {
+                const next = unifiedItems.all.find(i => i.key === e.target.value);
+                setForm({
+                  ...form,
+                  itemKey: e.target.value,
+                  cost_per_unit: next && next.cost > 0 ? String(next.cost) : form.cost_per_unit
+                });
+                if (e.target.value) setTimeout(() => qtyInputRef.current?.focus(), 20);
+              }}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs bg-white focus:outline-none focus:border-cyan-500"
             >
-              <option value="">Select ingredient...</option>
-              {ingredients.map(ing => (
-                <option key={ing.id} value={ing.id}>
-                  {ing.name} — {parseFloat(ing.current_stock).toFixed(2)} {ing.unit} in stock
-                </option>
-              ))}
+              <option value="">Select product or ingredient...</option>
+              {filteredUnified.prodItems.length > 0 && (
+                <optgroup label={`Retail Products (${filteredUnified.prodItems.length})`}>
+                  {filteredUnified.prodItems.slice(0, 300).map(p => (
+                    <option key={p.key} value={p.key}>
+                      {p.name}{p.barcode ? ` [${p.barcode}]` : ''} — {p.current_stock} {p.unit} in stock
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              {filteredUnified.ingItems.length > 0 && (
+                <optgroup label={`Raw Materials / Ingredients (${filteredUnified.ingItems.length})`}>
+                  {filteredUnified.ingItems.map(ing => (
+                    <option key={ing.key} value={ing.key}>
+                      {ing.name} — {ing.current_stock.toFixed(2)} {ing.unit} in stock
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
           </div>
 
           {/* Current Stock Info */}
-          {selectedIngredient && (
-            <div className="bg-blue-50 border border-blue-200 rounded p-2 text-xs text-blue-700">
-              Current stock: <span className="font-bold">{parseFloat(selectedIngredient.current_stock).toFixed(2)} {selectedIngredient.unit}</span>
-              {selectedIngredient.current_stock <= selectedIngredient.reorder_level && (
-                <span className="ml-2 bg-red-100 text-red-600 px-1.5 py-0.5 rounded font-bold">LOW STOCK</span>
+          {selectedItem && (
+            <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-xs text-gray-800 flex items-center justify-between">
+              <span>
+                Current stock: <span className="font-bold font-mono">{selectedItem.current_stock} {selectedItem.unit}</span>
+              </span>
+              {selectedItem.current_stock <= selectedItem.reorder_level && (
+                <span className="bg-gray-900 text-white px-2 py-0.5 rounded text-[10px] font-bold">LOW STOCK</span>
               )}
             </div>
           )}
 
           {/* Quantity */}
           <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">
-              Quantity Received * {selectedIngredient && <span className="text-gray-400">({selectedIngredient.unit})</span>}
+            <label className="block text-xs font-semibold text-gray-700 mb-1">
+              Quantity Received * {selectedItem && <span className="text-gray-400">({selectedItem.unit})</span>}
             </label>
             <input
+              ref={qtyInputRef}
               type="number"
               min="0"
               step="0.01"
-              placeholder="e.g. 10, 0.5, 100"
+              placeholder="e.g. 10, 24, 100"
               value={form.quantity}
               onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-cyan-500"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && selectedItem && form.quantity) {
+                  e.preventDefault();
+                  handleReceive();
+                }
+              }}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-mono focus:outline-none focus:border-cyan-500"
             />
           </div>
 
           {/* New Stock Preview */}
-          {selectedIngredient && form.quantity && (
-            <div className="bg-green-50 border border-cyan-200 rounded p-2 text-xs text-cyan-700">
-              New stock after receiving: <span className="font-bold">
-                {(parseFloat(selectedIngredient.current_stock) + parseFloat(form.quantity || 0)).toFixed(2)} {selectedIngredient.unit}
+          {selectedItem && form.quantity && (
+            <div className="bg-cyan-50 border border-cyan-200 rounded-lg px-3 py-2 text-xs text-cyan-800">
+              New stock after receiving: <span className="font-bold font-mono">
+                {(selectedItem.current_stock + parseFloat(form.quantity || 0)).toFixed(selectedItem.type === 'ingredient' ? 2 : 0)} {selectedItem.unit}
               </span>
             </div>
           )}
 
-          {/* Cost per Unit */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Cost per Unit (₱) <span className="text-gray-400">optional</span></label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              placeholder="e.g. 25.00"
-              value={form.cost_per_unit}
-              onChange={(e) => setForm({ ...form, cost_per_unit: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-cyan-500"
-            />
+          {/* Cost per Unit & Supplier */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Cost per Unit (₱) <span className="text-gray-400 font-normal">optional</span></label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="e.g. 25.00"
+                value={form.cost_per_unit}
+                onChange={(e) => setForm({ ...form, cost_per_unit: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs font-mono focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Supplier <span className="text-gray-400 font-normal">optional</span></label>
+              <input
+                type="text"
+                placeholder="e.g. Metro Mart"
+                value={form.supplier}
+                onChange={(e) => setForm({ ...form, supplier: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+              />
+            </div>
           </div>
 
-          {/* Supplier */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Supplier <span className="text-gray-400">optional</span></label>
-            <input
-              type="text"
-              placeholder="e.g. Metro Mart, Local Farm"
-              value={form.supplier}
-              onChange={(e) => setForm({ ...form, supplier: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-cyan-500"
-            />
-          </div>
-
-          {/* Expiry Date */}
-          <div>
-            <label className="block text-xs font-semibold text-orange-600 mb-1 flex items-center gap-1">
-              <span>📅 Expiry Date</span>
-              <span className="text-gray-400 font-normal">(optional)</span>
-            </label>
-            <input
-              type="date"
-              value={form.expiry_date}
-              onChange={(e) => setForm({ ...form, expiry_date: e.target.value })}
-              className="w-full px-3 py-2 border border-orange-200 bg-orange-50/10 rounded text-sm focus:outline-none focus:border-orange-500"
-            />
-            <p className="text-[9px] text-gray-400 mt-1">Leave blank if this item doesn't expire.</p>
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label className="block text-xs font-medium text-gray-700 mb-1">Notes <span className="text-gray-400">optional</span></label>
-            <input
-              type="text"
-              placeholder="e.g. Fresh delivery, Invoice #1234"
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:outline-none focus:border-cyan-500"
-            />
+          {/* Expiry Date & Notes */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">
+                Expiry Date <span className="text-gray-400 font-normal">(optional)</span>
+              </label>
+              <input
+                type="date"
+                value={form.expiry_date}
+                onChange={(e) => setForm({ ...form, expiry_date: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-gray-700 mb-1">Notes <span className="text-gray-400 font-normal">optional</span></label>
+              <input
+                type="text"
+                placeholder="e.g. Invoice #1234"
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+              />
+            </div>
           </div>
 
           {/* Submit */}
           <button
             onClick={handleReceive}
             disabled={loading}
-            className="w-full py-2.5 bg-cyan-600 text-white text-sm font-medium rounded hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="w-full py-2.5 bg-cyan-600 text-white text-xs font-semibold rounded-lg hover:bg-cyan-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
-            {loading ? 'Processing...' : '📦 Receive Stock'}
+            {loading ? 'Processing...' : 'Receive Stock (Enter)'}
           </button>
 
-          <div className="mt-4 pt-4 border-t">
+          <div className="pt-2 border-t border-gray-100">
             <button
               onClick={() => setShowBulkModal(true)}
-              className="w-full py-2 border-2 border-dashed border-cyan-400 text-cyan-600 text-sm font-medium rounded hover:bg-green-50 transition-colors"
+              className="w-full py-2 bg-white border border-gray-900 text-gray-900 text-xs font-semibold rounded-lg hover:bg-gray-100 transition-colors"
             >
-              📂 Bulk Upload via CSV/Excel
+              Bulk Upload via CSV/Excel
             </button>
           </div>
 
@@ -13814,24 +13979,24 @@ function ReceiveStockView({ ingredients, API_URL, onRefresh }) {
       </div>
 
       {/* Receive History */}
-      <div className="bg-white border">
-        <div className="p-4 border-b flex justify-between items-center">
-          <h3 className="text-sm font-semibold text-gray-800">📋 Receive History</h3>
+      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+        <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-gray-50">
+          <h3 className="text-sm font-bold text-gray-900">Receive History</h3>
           <button
             onClick={fetchHistory}
-            className="text-xs text-blue-600 hover:underline"
+            className="px-2.5 py-1 text-xs font-semibold bg-white text-gray-900 border border-gray-900 rounded-lg hover:bg-gray-100 transition-colors"
           >
             Refresh
           </button>
         </div>
-        <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 250px)' }}>
+        <div className="overflow-auto" style={{ maxHeight: 'calc(100vh - 230px)' }}>
           {history.length === 0 ? (
             <div className="p-6 text-center text-xs text-gray-400">No receive history yet.</div>
           ) : (
             <table className="w-full text-xs border-collapse font-data-table">
               <thead className="bg-gray-50 sticky top-0">
                 <tr>
-                  <th className="text-left px-3 py-2 font-semibold text-gray-600 border-b">Ingredient</th>
+                  <th className="text-left px-3 py-2 font-semibold text-gray-600 border-b">Item</th>
                   <th className="text-center px-3 py-2 font-semibold text-gray-600 border-b">Qty</th>
                   <th className="text-left px-3 py-2 font-semibold text-gray-600 border-b">Notes</th>
                   <th className="text-left px-3 py-2 font-semibold text-gray-600 border-b">Date</th>
@@ -14867,8 +15032,10 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
         {currentView === 'inventory-receive' && (
           <ReceiveStockView
             ingredients={ingredients}
+            products={products}
             API_URL={API_URL}
             onRefresh={fetchIngredients}
+            onRefreshProducts={refreshProducts}
           />
         )}
         {currentView === 'inventory-waste' && (

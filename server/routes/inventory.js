@@ -1146,9 +1146,13 @@ router.get('/reports/turnover', async (req, res) => {
 router.get('/receive/history', async (req, res) => {
   try {
     const result = await pool.query(`
-      SELECT it.id, it.quantity_change, it.notes, it.created_at, i.name as ingredient_name, i.unit
+      SELECT it.id, it.quantity_change, it.notes, it.created_at,
+             COALESCE(p.name, i.name, 'Unknown Item') as ingredient_name,
+             COALESCE(i.unit, 'pc') as unit,
+             CASE WHEN it.product_id IS NOT NULL THEN 'Product' ELSE 'Ingredient' END as item_type
       FROM inventory_transactions it
-      JOIN ingredients i ON it.ingredient_id = i.id AND it.company_id = i.company_id
+      LEFT JOIN ingredients i ON it.ingredient_id = i.id AND it.company_id = i.company_id
+      LEFT JOIN products p ON it.product_id = p.id AND it.company_id = p.company_id
       WHERE it.quantity_change > 0 AND it.company_id = $1
       ORDER BY it.created_at DESC
       LIMIT 50
