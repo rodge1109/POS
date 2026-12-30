@@ -320,6 +320,33 @@ export const TOOL_DECLARATIONS = [
       required: ['name_or_username'],
     },
   },
+  {
+    type: 'function',
+    name: 'propose_park_order',
+    description: 'Act as a cashier taking a customer order and prepare it to be parked/held in the POS Hold/Recall (F5) list. Only call this AFTER confirming items, quantities, sizes (if any), and optional customer name/service type. Returns a confirmation card that parks the order in POS.',
+    parameters: {
+      type: 'object',
+      properties: {
+        items: {
+          type: 'array',
+          description: 'Ordered items',
+          items: {
+            type: 'object',
+            properties: {
+              item_name: { type: 'string', description: 'Product name, SKU, or barcode' },
+              quantity: { type: 'number', description: 'Quantity ordered (> 0)' },
+              size_name: { type: 'string', description: 'Size variant name if product has sizes (e.g. Small, Medium, Large)' },
+              notes: { type: 'string', description: 'Optional item notes (e.g. less ice)' },
+            },
+            required: ['item_name', 'quantity'],
+          },
+        },
+        customer_name: { type: 'string', description: 'Optional customer name or table label' },
+        service_type: { type: 'string', enum: ['dine-in', 'takeout', 'delivery'], description: 'Defaults to takeout' },
+      },
+      required: ['items'],
+    },
+  },
 ];
 
 const num = (v) => Number(v || 0);
@@ -1163,6 +1190,125 @@ const tools = {
         summary: `Update ${emp.name}`,
         details,
         payload: { employee_id: emp.id, current_name: emp.name, updates },
+      },
+    };
+  },
+
+  async propose_park_order(companyId, { items = [], customer_name = '', service_type = 'takeout' } = {}) {
+    if (!Array.isArray(items) || items.length === 0) {
+      return { error: 'At least one item with quantity is required.' };
+    }
+
+    const cartItems = [];
+    const needsSize = [];
+    const notFound = [];
+
+    for (const raw of items.slice(0, 30)) {
+      const q = String(raw.item_name || '').trim();
+      const qty = Math.max(1, Number(raw.quantity) || 1);
+      if (!q) continue;
+      const pattern = `%${q}%`;
+
+      const { rows } = await pool.query(
+        `SELECT id, name, category, COALESCE(price, 0)::float AS price,
+                COALESCE(stock_quantity, 0)::float AS stock_quantity, barcode, sku
+           FROM products
+          WHERE company_id::text = $1::text AND COALESCE(active, true) = true
+            AND (name ILIKE $2 OR COALESCE(barcode,'') ILIKE $2 OR COALESCE(sku,'') ILIKE $2)
+          ORDER BY CASE WHEN LOWER(name) = LOWER($3) THEN 0 WHEN LOWER(name) LIKE LOWER($3) || '%' THEN 1 ELSE 2 END, LENGTH(name) ASC
+          LIMIT 1`,
+        [companyId, pattern, q]
+      );
+      if (rows.length === 0) {
+        notFound.push(q);
+        continue;
+      }
+
+      const p = rows[0];
+      const sizeRes = await pool.query(
+        'SELECT id, size_name, price::float AS price FROM product_sizes WHERE product_id = $1 AND company_id::text = $2::text ORDER BY price ASC',
+        [p.id, companyId]
+      );
+
+      let chosenPrice = p.price;
+      let selectedSize = null;
+      let sizeId = null;
+
+      if (sizeRes.rows.length > 0) {
+        const reqSize = String(raw.size_name || '').trim().toLowerCase();
+        const matchSize = reqSize
+          ? sizeRes.rows.find(s => s.size_name.toLowerCase() === reqSize || s.size_name.toLowerCase().includes(reqSize))
+          : null;
+        if (!matchSize) {
+          needsSize.push({
+            item_name: p.name,
+            available_sizes: sizeRes.rows.map(s => `${s.size_name} (₱${Number(s.price).toFixed(2)})`),
+          });
+          continue;
+        }
+        chosenPrice = Number(matchSize.price);
+        selectedSize = matchSize.size_name;
+        sizeId = matchSize.id;
+      }
+
+      cartItems.push({
+        id: p.id,
+        name: p.name,
+        category: p.category || 'General',
+        price: chosenPrice,
+        quantity: qty,
+        barcode: p.barcode || '',
+        sku: p.sku || '',
+        selectedSize,
+        size_id: sizeId,
+        notes: String(raw.notes || '').trim(),
+        displayName: selectedSize ? `${p.name} (${selectedSize})` : p.name,
+      });
+    }
+
+    if (needsSize.length > 0) {
+      return {
+        needs_clarification: true,
+        message: 'Some items have size options. Ask the customer which size they want.',
+        needs_size: needsSize,
+        not_found: notFound,
+      };
+    }
+    if (cartItems.length === 0) {
+      return { error: `Could not find any matching products (${notFound.join(', ')}).` };
+    }
+
+    const total = Math.round(cartItems.reduce((s, i) => s + i.price * i.quantity, 0) * 100) / 100;
+    const itemCount = cartItems.reduce((s, i) => s + i.quantity, 0);
+    const cleanCustomer = String(customer_name || '').trim();
+    const cleanService = ['dine-in', 'takeout', 'delivery'].includes(String(service_type).toLowerCase())
+      ? String(service_type).toLowerCase()
+      : 'takeout';
+
+    const details = cartItems.map(i => ({
+      label: `${i.quantity}× ${i.displayName}`,
+      value: `₱${(i.price * i.quantity).toFixed(2)}`,
+    }));
+    if (cleanCustomer) details.push({ label: 'Customer', value: cleanCustomer });
+    details.push({ label: 'Service Type', value: cleanService.toUpperCase() });
+    details.push({ label: 'Total', value: `₱${total.toFixed(2)}` });
+    if (notFound.length > 0) details.push({ label: 'Not Found (skipped)', value: notFound.join(', ') });
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'park_order',
+        localOnly: true,
+        title: `Park Order (${itemCount} items)`,
+        summary: `Park ${itemCount} item(s) totaling ₱${total.toFixed(2)} into POS Hold/Recall`,
+        details,
+        payload: {
+          items: cartItems,
+          total,
+          itemCount,
+          customerName: cleanCustomer,
+          serviceType: cleanService,
+        },
       },
     };
   },

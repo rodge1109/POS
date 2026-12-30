@@ -72,6 +72,22 @@ export default function SupermarketTerminal({
     try { localStorage.setItem('pos_held_orders', JSON.stringify(next)); } catch { /* ignore */ }
   };
 
+  useEffect(() => {
+    const syncHeld = () => {
+      try {
+        const raw = localStorage.getItem('pos_held_orders');
+        const parsed = raw ? JSON.parse(raw) : [];
+        if (Array.isArray(parsed)) setHeldOrders(parsed);
+      } catch { /* ignore */ }
+    };
+    window.addEventListener('pos-held-orders-updated', syncHeld);
+    window.addEventListener('storage', syncHeld);
+    return () => {
+      window.removeEventListener('pos-held-orders-updated', syncHeld);
+      window.removeEventListener('storage', syncHeld);
+    };
+  }, []);
+
   // Modals
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -1233,6 +1249,12 @@ export default function SupermarketTerminal({
                         <div className="min-w-0">
                           <p className="text-sm font-bold text-white">
                             {h.itemCount} item(s) · <span className="font-mono text-cyan-300">{formatMoney(h.total)}</span>
+                            {h.customerName ? <span className="text-xs font-semibold text-slate-300"> · {h.customerName}</span> : null}
+                            {h.source && (
+                              <span className="ml-2 px-1.5 py-0.5 text-[10px] font-bold rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                                {h.source}
+                              </span>
+                            )}
                           </p>
                           <p className="text-[11px] text-slate-400 truncate">
                             Held at {h.heldAt} — {h.items.map((i) => `${i.name} ×${i.quantity}`).join(', ')}

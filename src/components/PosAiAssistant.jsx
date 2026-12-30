@@ -34,6 +34,7 @@ const TOOL_LABELS = {
   list_employees: 'Staff list',
   propose_add_employee: 'Add staff',
   propose_update_employee: 'Update staff',
+  propose_park_order: 'Park order',
 };
 
 const VOICE_KEY = 'pos_ai_voice_replies';
@@ -222,6 +223,30 @@ export default function PosAiAssistant({ employee, currentPage, onNavigate, onDa
   const handleConfirmAction = async (msgId, action) => {
     setMessages(prev => prev.map(m => m.id === msgId ? { ...m, actionStatus: 'executing', actionResult: '' } : m));
     try {
+      if (action?.type === 'park_order' && action?.payload) {
+        const raw = localStorage.getItem('pos_held_orders');
+        const existing = raw ? JSON.parse(raw) : [];
+        const entry = {
+          id: Date.now(),
+          heldAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          items: action.payload.items || [],
+          total: Number(action.payload.total || 0),
+          itemCount: Number(action.payload.itemCount || 0),
+          customerName: action.payload.customerName || '',
+          serviceType: action.payload.serviceType || 'takeout',
+          source: 'AI Cashier',
+        };
+        const next = [entry, ...(Array.isArray(existing) ? existing : [])];
+        localStorage.setItem('pos_held_orders', JSON.stringify(next));
+        window.dispatchEvent(new Event('pos-held-orders-updated'));
+        setMessages(prev => prev.map(m => m.id === msgId ? {
+          ...m,
+          actionStatus: 'done',
+          actionResult: `Parked in POS Hold/Recall (F5) — ${entry.itemCount} item(s), ₱${entry.total.toFixed(2)}.`,
+        } : m));
+        return;
+      }
+
       const token = localStorage.getItem('auth_token');
       const res = await fetch(`${API_URL}/assistant/execute`, {
         method: 'POST',
