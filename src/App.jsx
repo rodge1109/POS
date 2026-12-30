@@ -215,7 +215,7 @@ function ChangeAdminPasswordModal({ isOpen, onClose, fetchWithAuth, API_URL }) {
           setCompanyPin(String(data.company.login_pin));
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -1156,12 +1156,12 @@ export default function App() {
         addText('ITEMIZED BREAKDOWN\n');
         add(esc.boldOff);
         addText('ITEM'.padEnd(17) + 'QTY'.padStart(3) + 'AMOUNT'.padStart(12) + '\n');
-        
+
         const productTotals = {};
         staffData.lines.forEach(it => {
-            if (!productTotals[it.product]) productTotals[it.product] = { qty: 0, amount: 0 };
-            productTotals[it.product].qty += it.qty;
-            productTotals[it.product].amount += it.subtotal;
+          if (!productTotals[it.product]) productTotals[it.product] = { qty: 0, amount: 0 };
+          productTotals[it.product].qty += it.qty;
+          productTotals[it.product].amount += it.subtotal;
         });
 
         Object.entries(productTotals).forEach(([name, data]) => {
@@ -3777,11 +3777,10 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                     <button
                       type="button"
                       onClick={() => setInventoryAlertTab('critical')}
-                      className={`text-left rounded-xl p-4 border transition-all ${
-                        inventoryAlertTab === 'critical'
+                      className={`text-left rounded-xl p-4 border transition-all ${inventoryAlertTab === 'critical'
                           ? 'bg-red-50 border-red-400 ring-2 ring-red-200'
                           : 'bg-white border-gray-200 hover:border-red-300'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-bold uppercase text-red-700">Low / Critical</span>
@@ -3796,11 +3795,10 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                     <button
                       type="button"
                       onClick={() => setInventoryAlertTab('nearing')}
-                      className={`text-left rounded-xl p-4 border transition-all ${
-                        inventoryAlertTab === 'nearing'
+                      className={`text-left rounded-xl p-4 border transition-all ${inventoryAlertTab === 'nearing'
                           ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-200'
                           : 'bg-white border-gray-200 hover:border-amber-300'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-bold uppercase text-amber-700">Nearing Reorder</span>
@@ -3813,11 +3811,10 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                     <button
                       type="button"
                       onClick={() => setInventoryAlertTab('out')}
-                      className={`text-left rounded-xl p-4 border transition-all ${
-                        inventoryAlertTab === 'out'
+                      className={`text-left rounded-xl p-4 border transition-all ${inventoryAlertTab === 'out'
                           ? 'bg-rose-50 border-rose-400 ring-2 ring-rose-200'
                           : 'bg-white border-gray-200 hover:border-rose-300'
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-1">
                         <span className="text-xs font-bold uppercase text-rose-700">Out of Stock</span>
@@ -6438,25 +6435,37 @@ function AdminLoginPage({ onLogin, onBack }) {
   return (
     <div className="fixed inset-0 bg-gray-100 flex items-center justify-center z-[110] animate-fadeIn">
       <div className="bg-white w-full h-full lg:h-auto lg:max-w-sm lg:rounded-[2.5rem] shadow-2xl overflow-hidden border border-gray-100 flex flex-col justify-center">
-        <div className="p-10 text-center">
-          <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <User className="w-8 h-8 text-cyan-600" />
+        <div className="px-8 pt-8 pb-4 text-center">
+          <div className="w-14 h-14 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+            <User className="w-7 h-7 text-cyan-600" />
           </div>
-          <h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Owner Login</h2>
-          <div className="h-0.5 w-12 bg-cyan-600 mx-auto my-3 rounded-full" />
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Manage Establishment</p>
+          <h2 className="text-xl font-black text-gray-900 tracking-tight uppercase">Owner Login</h2>
+          <div className="h-0.5 w-12 bg-cyan-600 mx-auto my-2.5 rounded-full" />
+          <p className="text-xs text-gray-500 leading-relaxed">
+            Sign in with the <strong className="text-gray-800">Admin Email &amp; Password</strong> created when registering your store (not your 4-digit POS PIN).
+          </p>
         </div>
-        <form onSubmit={handleSubmit} className="px-10 pb-12 space-y-5">
-          <div className="space-y-4">
-            <input required type="text" placeholder="Admin Email / Username" autoCapitalize="none" autoCorrect="off" spellCheck="false" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" value={email} onChange={e => setEmail(e.target.value)} />
-            <input required type="password" placeholder="Password" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" value={password} onChange={e => setPassword(e.target.value)} />
+        <form onSubmit={handleSubmit} autoComplete="off" className="px-8 pb-8 space-y-4">
+          <div className="space-y-3">
+            <div>
+              <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                Admin Email (Username) *
+              </label>
+              <input required type="text" name="owner_admin_email" autoComplete="off" placeholder="e.g. owner@mystore.com" autoCapitalize="none" autoCorrect="off" spellCheck="false" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" value={email} onChange={e => setEmail(e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                Admin Password *
+              </label>
+              <input required type="password" name="owner_admin_password" autoComplete="new-password" placeholder="Enter your portal password" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" value={password} onChange={e => setPassword(e.target.value)} />
+            </div>
           </div>
-          {error && <div className="bg-red-50 text-red-500 text-[10px] font-black uppercase p-4 rounded-xl text-center border border-red-100">{error}</div>}
-          <div className="pt-4 flex flex-col gap-4">
-            <button type="submit" disabled={isLoading} className="w-full py-4 bg-cyan-600 text-white rounded-2xl font-black uppercase text-xs hover:bg-cyan-700 transition-all shadow-xl shadow-cyan-600/20 active:scale-95">
+          {error && <div className="bg-gray-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl text-center">{error}</div>}
+          <div className="pt-2 flex flex-col gap-3">
+            <button type="submit" disabled={isLoading} className="w-full py-3.5 bg-cyan-600 text-white rounded-xl font-bold uppercase text-xs hover:bg-cyan-700 transition-all shadow-sm active:scale-95">
               {isLoading ? 'Verifying...' : 'Enter Dashboard'}
             </button>
-            <button type="button" onClick={onBack} className="w-full text-[9px] font-black text-gray-400 uppercase hover:text-red-500 tracking-widest transition-colors">Back to Terminal</button>
+            <button type="button" onClick={onBack} className="w-full text-[11px] font-semibold text-gray-500 uppercase hover:text-gray-900 tracking-wider transition-colors">Back to Terminal</button>
           </div>
         </form>
       </div>
@@ -8014,7 +8023,7 @@ function POSPage({
       payment_method: paymentMethod,
       payment_reference: paymentMethod === 'cash' ? `Cash: ${received.toFixed(2)}` :
         paymentMethod === 'credit' ? `Credit: ${selectedCustomer?.name}` :
-        (paymentReference.trim() || null),
+          (paymentReference.trim() || null),
       payment_status: paymentMethod === 'credit' ? 'credit' : 'paid',
       order_type: 'pos',
       service_type: serviceType,
@@ -8248,671 +8257,671 @@ function POSPage({
             isCheckoutModalOpen={showPaymentModal || showSuccessOverlay}
           />
         ) : (
-        <div className="flex flex-row h-full overflow-hidden">
-          {/* Left Panel - Menu Items */}
-          <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden border-r border-gray-200">
-            {/* Barcode Scanner Input */}
-            <form onSubmit={handleBarcodeSubmit} className="bg-white pt-5 pb-1.5 px-1.5 md:p-2.5 lg:p-3 flex gap-1 md:gap-2 items-center">
-              <div className="relative flex-1">
-                <input
-                  id="barcode-input"
-                  type="text"
-                  value={barcodeInput}
-                  onChange={(e) => setBarcodeInput(e.target.value)}
-                  placeholder={isListening ? "Listening for products..." : "Search name or scan barcode..."}
-                  className="w-full pl-7 md:pl-10 pr-8 md:pr-12 py-1.5 md:py-2 bg-gray-100 focus:outline-none focus:bg-gray-50 text-xs md:text-base"
-                  autoComplete="off"
-                />
-                <Search className="absolute left-2 md:left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-gray-400" />
-                <button
-                  type="button"
-                  onClick={() => toggleVoiceSearch(setBarcodeInput)}
-                  className={`absolute right-2 md:right-3 top-1/2 transform -translate-y-1/2 p-1.5 md:p-2 rounded-full transition-all z-20 ${isListening ? 'bg-red-500 text-white animate-pulse shadow-lg' : 'bg-cyan-50 text-cyan-600 hover:bg-cyan-100'}`}
-                  title="Voice Search"
-                >
-                  <Mic className={`w-3.5 h-3.5 md:w-5 md:h-5 ${isListening ? 'fill-current' : ''}`} />
-                </button>
-              </div>
-              <button
-                type="submit"
-                className="px-2 md:px-4 py-1.5 md:py-2 bg-cyan-600 text-white hover:bg-cyan-700 transition-colors font-medium text-xs md:text-base"
-              >
-                Add
-              </button>
-              <button
-                type="button"
-                onClick={startScanner}
-                className="px-2 py-1.5 md:px-3 md:py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 rounded-md transition-colors text-xs md:text-sm"
-                title="Scan with camera"
-              >
-                <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7h2M4 17h2m12 0h2m-2-10h2M7 4h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zm5 3.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
-                </svg>
-              </button>
-              <button
-                type="button"
-                onClick={() => switchTerminalMode('scanner')}
-                className="px-2.5 py-1.5 md:px-3 md:py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-md transition-colors text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
-                title="Switch to Supermarket Mode (Grid-List + F1-F10 shortcuts)"
-              >
-                <Zap className="w-3.5 h-3.5 text-cyan-400" />
-                <span className="hidden sm:inline">Supermarket Mode</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsTabletOrderPanelOpen(true)}
-                className="hidden md:inline-flex lg:hidden items-center gap-1 px-2 py-1.5 bg-cyan-600 text-white hover:bg-cyan-700 rounded-md transition-colors text-xs font-semibold"
-                title="Open order panel"
-              >
-                <ShoppingCart className="w-3.5 h-3.5" />
-                <span>{cartItems.length}</span>
-              </button>
-            </form>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                setCurrentPage('settings-printers');
-              }}
-              className="px-2 py-1.5 md:px-3 md:py-2 bg-white text-gray-400 hover:text-cyan-600 border border-gray-200 rounded-md transition-all hover:border-cyan-200 shadow-sm shrink-0"
-              title="Printer Settings"
-            >
-              <Settings className="w-4 h-4 md:w-5 md:h-5" />
-            </button>
-
-            {/* Category Tabs (mobile-friendly scrollable bar) */}
-            <div className="flex bg-gray-100 p-2 md:p-2.5 lg:p-3 overflow-x-auto gap-2 scrollbar-hide border-b border-gray-200">
-              {categories.map(category => (
-                <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
-                  className={`px-3 md:px-4 py-1.5 md:py-2 rounded-md font-medium text-xs md:text-sm whitespace-nowrap transition-all ${selectedCategory === category
-                    ? 'bg-cyan-600 text-white shadow-sm'
-                    : 'bg-white text-gray-700 hover:bg-gray-200 border border-gray-200'
-                    }`}
-                >
-                  {category.toUpperCase()}
-                </button>
-              ))}
-            </div>
-
-            {/* Items Grid */}
-            <div className="flex-1 overflow-y-auto p-2 md:p-3 lg:p-4 bg-gray-200 scrollbar-hide">
-              {isLoading ? (
-                <div className="text-center py-16">
-                  <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mb-4"></div>
-                  <p className="text-lg text-cyan-600 font-medium">Loading menu...</p>
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-1 md:gap-2.5 lg:gap-2">
-                  {filteredItems.map(item => {
-                    const isMadeToOrder = (item.ingredient_count || 0) > 0 || item.isCombo;
-                    const allowNegative = sysConfig.inventory_allow_negative === 'true';
-                    const isOutOfStock = !isMadeToOrder && (item.stock_quantity !== null && item.stock_quantity !== undefined) && item.stock_quantity <= 0 && !allowNegative;
-
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => !isOutOfStock && handleQuickAdd(item)}
-                        disabled={isOutOfStock}
-                        className={`bg-white hover:bg-gray-50 text-left transition-all border border-gray-200 hover:border-cyan-500 group flex overflow-hidden h-16 md:h-28 lg:h-24 relative ${isOutOfStock ? 'opacity-60 grayscale' : 'hover:shadow-md'}`}
-                      >
-                        {/* Left Half - Image */}
-                        <div className="w-2/5 md:w-1/2 bg-gray-50 flex items-center justify-center p-1 md:p-2 overflow-hidden border-r border-gray-100 relative">
-                          <SafeImage
-                            src={item.image}
-                            alt={item.name}
-                            className="object-contain h-full w-full group-hover:scale-105 transition-transform"
-                          />
-                        </div>
-                        {/* Right Half - Details */}
-                        <div className="w-3/5 md:w-1/2 p-1 md:p-2 flex flex-col justify-center">
-                          <h3 className="text-gray-800 font-bold text-[10px] md:text-sm leading-tight mb-0.5 line-clamp-2">{item.name}</h3>
-                          <div className="flex flex-col">
-                            <p className={`text-[8px] md:text-[11px] font-black uppercase tracking-tight ${isOutOfStock ? 'text-red-600' : 'text-green-600'}`}>
-                              {isOutOfStock ? 'Out of Stock' : (isMadeToOrder ? 'On Stock' : `Stock: ${item.stock_quantity}`)}
-                            </p>
-                            <p className="text-cyan-600 font-bold text-[10px] md:text-xs">
-                              {currencySymbol}{item.sizes ? Math.min(...item.sizes.map(s => s.price)).toFixed(2) : (item.price || 0).toFixed(2)}
-                            </p>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* ── Unified Item Picker Modal ── */}
-            {showItemPicker && itemPickerItem && (() => {
-              const hasSizes = itemPickerItem.sizes && itemPickerItem.sizes.length > 0;
-              const assignedMods = posModifiers.filter(
-                m => m.active !== false && Array.isArray(itemPickerItem.modifier_ids) && itemPickerItem.modifier_ids.includes(m.id)
-              );
-              const addons = assignedMods.filter(m => m.type === 'addon');
-              const options = assignedMods.filter(m => m.type === 'option');
-              const basePrice = itemPickerSize ? itemPickerSize.price : (itemPickerItem.price || 0);
-              const modTotal = posModifiers
-                .filter(m => itemPickerMods[m.id])
-                .reduce((s, m) => s + parseFloat(m.price || 0), 0);
-              const livePrice = parseFloat(basePrice || 0) + modTotal;
-              const canAdd = !hasSizes || itemPickerSize;
-
-              return (
-                <div
-                  className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
-                  onClick={() => setShowItemPicker(false)}
-                >
-                  <div
-                    className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
-                    onClick={e => e.stopPropagation()}
-                  >
-                    {/* Header */}
-                    <div className="bg-gradient-to-r from-cyan-600 to-cyan-500 px-5 pt-5 pb-4 rounded-t-2xl flex items-start justify-between">
-                      <div>
-                        <p className="text-cyan-100 text-xs uppercase tracking-widest mb-0.5">Customize Order</p>
-                        <h3 className="text-white font-black text-lg leading-tight">{itemPickerItem.name}</h3>
-                      </div>
-                      <button
-                        onClick={() => setShowItemPicker(false)}
-                        className="mt-1 text-cyan-200 hover:text-white transition-colors"
-                      >
-                        <X className="w-5 h-5" />
-                      </button>
-                    </div>
-
-                    {/* Scrollable body */}
-                    <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-
-                      {/* Sizes — Specification */}
-                      {hasSizes && (
-                        <div>
-                          <p className="text-gray-500 font-semibold text-xs uppercase tracking-widest mb-2.5">Specification</p>
-                          <div className="grid grid-cols-3 gap-2">
-                            {itemPickerItem.sizes.map(size => (
-                              <button
-                                key={size.name}
-                                onClick={() => setItemPickerSize(size)}
-                                className={`py-3 px-2 rounded-xl font-bold text-xs transition-all border-2 ${itemPickerSize?.name === size.name
-                                  ? 'bg-cyan-600 border-cyan-600 text-white shadow-sm'
-                                  : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400 hover:text-cyan-700'
-                                  }`}
-                              >
-                                {size.name.toUpperCase()}
-                                <div className={`text-[10px] mt-0.5 font-medium ${itemPickerSize?.name === size.name ? 'text-cyan-100' : 'text-gray-400'
-                                  }`}>
-                                  {currencySymbol}{Number(size.price).toFixed(2)}
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Add-ons — multi-select */}
-                      {addons.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-2 mb-2.5">
-                            <p className="text-gray-500 font-semibold text-xs uppercase tracking-widest">ADD ON</p>
-                            <span className="text-gray-400 text-[10px]">Multiple choice</span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            {addons.map(mod => {
-                              const checked = !!itemPickerMods[mod.id];
-                              return (
-                                <button
-                                  key={mod.id}
-                                  onClick={() => setItemPickerMods(prev => ({ ...prev, [mod.id]: !prev[mod.id] }))}
-                                  className={`py-3 px-3 rounded-xl text-left transition-all border-2 ${checked
-                                    ? 'bg-cyan-600 border-cyan-600 text-white'
-                                    : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400 hover:text-cyan-700'
-                                    }`}
-                                >
-                                  <div className="font-bold text-[11px] uppercase">{mod.name}</div>
-                                  <div className={`text-[11px] font-medium mt-0.5 ${checked ? 'text-cyan-100' : 'text-gray-400'
-                                    }`}>
-                                    {parseFloat(mod.price) > 0 ? `+${currencySymbol}${parseFloat(mod.price).toFixed(2)}` : 'Free'}
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Options — single-select (deselects others) */}
-                      {options.length > 0 && (
-                        <div>
-                          <div className="flex items-center gap-2 mb-2.5">
-                            <p className="text-gray-500 font-semibold text-xs uppercase tracking-widest">OPTIONS</p>
-                            <span className="text-gray-400 text-[10px]">Choose one</span>
-                          </div>
-                          <div className="grid grid-cols-2 gap-2">
-                            {options.map(mod => {
-                              const checked = !!itemPickerMods[mod.id];
-                              return (
-                                <button
-                                  key={mod.id}
-                                  onClick={() => {
-                                    const optionIds = options.map(o => o.id);
-                                    setItemPickerMods(prev => {
-                                      const next = { ...prev };
-                                      optionIds.forEach(id => { next[id] = false; });
-                                      next[mod.id] = !prev[mod.id];
-                                      return next;
-                                    });
-                                  }}
-                                  className={`py-3 px-3 rounded-xl text-left transition-all border-2 ${checked
-                                    ? 'bg-cyan-600 border-cyan-600 text-white'
-                                    : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400 hover:text-cyan-700'
-                                    }`}
-                                >
-                                  <div className="font-bold text-[11px] uppercase">{mod.name}</div>
-                                  <div className={`text-[11px] font-medium mt-0.5 ${checked ? 'text-cyan-100' : 'text-gray-400'
-                                    }`}>
-                                    {parseFloat(mod.price) > 0 ? `+${currencySymbol}${parseFloat(mod.price).toFixed(2)}` : 'Free'}
-                                  </div>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-
-                    </div>
-
-                    {/* Footer — live price + confirm */}
-                    <div className="px-5 py-4 border-t border-gray-200">
-                      <button
-                        onClick={() => { if (canAdd) { playRegisterBeep(); confirmItemPicker(); } }}
-                        className={`w-full py-3.5 rounded-xl font-black text-sm transition-all ${canAdd
-                          ? 'bg-cyan-600 hover:bg-cyan-700 text-white shadow-sm'
-                          : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                          }`}
-                      >
-                        {!canAdd
-                          ? 'Select a size to continue'
-                          : `Add to Order — ${currencySymbol}${livePrice.toFixed(2)}`
-                        }
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
-
-
-          </div>
-
-          {/* Tablet overlay backdrop */}
-          {isTabletOrderPanelOpen && (
-            <button
-              type="button"
-              className="hidden md:block lg:hidden fixed inset-0 bg-black/30 z-[64]"
-              onClick={() => setIsTabletOrderPanelOpen(false)}
-              aria-label="Close order panel backdrop"
-            />
-          )}
-
-          {/* Right Panel - Order Summary */}
-          <div className="w-64 sm:w-72 md:w-80 lg:w-96 xl:w-[26rem] bg-white flex flex-col overflow-hidden h-full flex-shrink-0 shadow-[-10px_0_20px_rgba(0,0,0,0.02)] transition-all">
-            {/* Header with Shift Info */}
-            <div className={`${currentShift ? 'bg-cyan-600' : 'bg-yellow-600'} pt-5 pb-2 px-2 md:p-3 lg:p-4 flex-shrink-0`}>
-              <div className="flex justify-between items-start">
-                <div className="flex items-center gap-2">
-                  {showTableView ? (
-                    <button onClick={() => setShowTableView(false)} className="text-white hover:text-cyan-200">
-                      <ArrowLeft className="w-4 h-4 md:w-5 md:h-5" />
-                    </button>
-                  ) : null}
-                  <div>
-                    <h2 className="text-white font-bold text-sm md:text-lg">
-                      {showTableView ? 'Tables' : selectedTable ? `Table ${selectedTable.table_number}` : 'Current Order'}
-                    </h2>
-                    <p className={`${currentShift ? 'text-cyan-100' : 'text-yellow-100'} text-xs md:text-sm`}>
-                      {showTableView ? `${tables.filter(t => t.status === 'occupied').length} occupied` : `${cartItems.length} item(s)`}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-1">
-                  {/* Online / Offline Indicator */}
-                  <div
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider mr-1 transition-all
-                      ${isOnline ? 'bg-white/20 text-white' : 'bg-red-500 text-white animate-pulse'}`}
-                    title={isOnline ? 'Connected to server' : `Offline — ${pendingOrderCount} order(s) pending sync`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-green-300' : 'bg-white animate-ping'}`} />
-                    {isOnline ? 'Online' : `Offline${pendingOrderCount > 0 ? ` (${pendingOrderCount})` : ''}`}
-                  </div>
+          <div className="flex flex-row h-full overflow-hidden">
+            {/* Left Panel - Menu Items */}
+            <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden border-r border-gray-200">
+              {/* Barcode Scanner Input */}
+              <form onSubmit={handleBarcodeSubmit} className="bg-white pt-5 pb-1.5 px-1.5 md:p-2.5 lg:p-3 flex gap-1 md:gap-2 items-center">
+                <div className="relative flex-1">
+                  <input
+                    id="barcode-input"
+                    type="text"
+                    value={barcodeInput}
+                    onChange={(e) => setBarcodeInput(e.target.value)}
+                    placeholder={isListening ? "Listening for products..." : "Search name or scan barcode..."}
+                    className="w-full pl-7 md:pl-10 pr-8 md:pr-12 py-1.5 md:py-2 bg-gray-100 focus:outline-none focus:bg-gray-50 text-xs md:text-base"
+                    autoComplete="off"
+                  />
+                  <Search className="absolute left-2 md:left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 md:w-5 md:h-5 text-gray-400" />
                   <button
                     type="button"
-                    onClick={() => setIsTabletOrderPanelOpen(false)}
-                    className="hidden md:inline-flex lg:hidden bg-white/20 hover:bg-white/30 text-white p-1 rounded transition-colors"
-                    title="Close panel"
+                    onClick={() => toggleVoiceSearch(setBarcodeInput)}
+                    className={`absolute right-2 md:right-3 top-1/2 transform -translate-y-1/2 p-1.5 md:p-2 rounded-full transition-all z-20 ${isListening ? 'bg-red-500 text-white animate-pulse shadow-lg' : 'bg-cyan-50 text-cyan-600 hover:bg-cyan-100'}`}
+                    title="Voice Search"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <Mic className={`w-3.5 h-3.5 md:w-5 md:h-5 ${isListening ? 'fill-current' : ''}`} />
                   </button>
-                  {!showTableView && (
-                    <button
-                      onClick={() => setShowTableView(true)}
-                      className="bg-white/20 hover:bg-white/30 text-white text-xs px-2 py-1 rounded transition-colors flex items-center gap-1"
-                      title="Tables"
-                    >
-                      <LayoutGrid className="w-3 h-3 md:w-4 md:h-4" />
-                      <span className="hidden md:inline text-xs">Tables</span>
-                    </button>
-                  )}
-                  {employee?.role !== 'waiter' && (
-                    currentShift ? (
-                      <button
-                        onClick={onEndShift}
-                        className="hidden md:block bg-red-500 hover:bg-red-600 text-white text-xs px-2 py-1 rounded transition-colors"
-                        title="End Shift"
-                      >
-                        End Shift
-                      </button>
-                    ) : (
-                      <button
-                        onClick={onStartShift}
-                        className="bg-white text-yellow-600 hover:bg-yellow-50 text-xs px-2 py-1 rounded transition-colors font-medium"
-                        title="Start Shift"
-                      >
-                        Start Shift
-                      </button>
-                    )
-                  )}
                 </div>
-              </div>
-              {/* Selected table indicator */}
-              {selectedTable && !showTableView && (
-                <div className="flex items-center justify-between mt-1 pt-1 border-t border-cyan-500">
-                  <span className="text-cyan-100 text-xs">Dine-in → Table {selectedTable.table_number}</span>
-                  <button onClick={() => { setSelectedTable(null); setIsAddingToTable(false); }} className="text-cyan-200 hover:text-white text-xs underline">Clear</button>
-                </div>
-              )}
-              {/* Shift Running Total - Desktop only */}
-              {currentShift && !selectedTable ? (
-                <div className="hidden md:flex justify-between text-cyan-100 text-[11px] lg:text-xs mt-2 pt-2 border-t border-cyan-500">
-                  <span>Shift Sales: Php {(currentShift?.running_total || 0).toFixed(2)}</span>
-                  <span>{currentShift?.order_count || 0} orders</span>
-                </div>
-              ) : !currentShift ? (
-                <div className="hidden md:block text-yellow-100 text-[11px] lg:text-xs mt-2 pt-2 border-t border-yellow-500">
-                  No active shift - Start shift to track sales
-                </div>
-              ) : null}
-            </div>
+                <button
+                  type="submit"
+                  className="px-2 md:px-4 py-1.5 md:py-2 bg-cyan-600 text-white hover:bg-cyan-700 transition-colors font-medium text-xs md:text-base"
+                >
+                  Add
+                </button>
+                <button
+                  type="button"
+                  onClick={startScanner}
+                  className="px-2 py-1.5 md:px-3 md:py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200 rounded-md transition-colors text-xs md:text-sm"
+                  title="Scan with camera"
+                >
+                  <svg className="w-4 h-4 md:w-5 md:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 7h2M4 17h2m12 0h2m-2-10h2M7 4h10a3 3 0 013 3v10a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zm5 3.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => switchTerminalMode('scanner')}
+                  className="px-2.5 py-1.5 md:px-3 md:py-2 bg-slate-800 text-white hover:bg-slate-900 rounded-md transition-colors text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+                  title="Switch to Supermarket Mode (Grid-List + F1-F10 shortcuts)"
+                >
+                  <Zap className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="hidden sm:inline">Supermarket Mode</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsTabletOrderPanelOpen(true)}
+                  className="hidden md:inline-flex lg:hidden items-center gap-1 px-2 py-1.5 bg-cyan-600 text-white hover:bg-cyan-700 rounded-md transition-colors text-xs font-semibold"
+                  title="Open order panel"
+                >
+                  <ShoppingCart className="w-3.5 h-3.5" />
+                  <span>{cartItems.length}</span>
+                </button>
+              </form>
 
-            {/* Cart Items OR Table Grid */}
-            <div className="flex-1 overflow-y-auto bg-gray-50 scrollbar-hide">
-              {showTableView ? (
-                /* TABLE GRID VIEW */
-                <div className="p-2 md:p-3">
-                  <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-3">
-                    {tables.map(table => {
-                      const statusColors = {
-                        'available': 'bg-cyan-100 border-cyan-400 hover:bg-cyan-200',
-                        'occupied': 'bg-red-100 border-red-400 hover:bg-red-200',
-                        'reserved': 'bg-yellow-100 border-yellow-400 hover:bg-yellow-200',
-                        'needs-cleaning': 'bg-gray-200 border-gray-400 hover:bg-gray-300'
-                      };
-                      const statusDot = {
-                        'available': 'bg-cyan-500',
-                        'occupied': 'bg-red-500',
-                        'reserved': 'bg-yellow-500',
-                        'needs-cleaning': 'bg-gray-500'
-                      };
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setCurrentPage('settings-printers');
+                }}
+                className="px-2 py-1.5 md:px-3 md:py-2 bg-white text-gray-400 hover:text-cyan-600 border border-gray-200 rounded-md transition-all hover:border-cyan-200 shadow-sm shrink-0"
+                title="Printer Settings"
+              >
+                <Settings className="w-4 h-4 md:w-5 md:h-5" />
+              </button>
+
+              {/* Category Tabs (mobile-friendly scrollable bar) */}
+              <div className="flex bg-gray-100 p-2 md:p-2.5 lg:p-3 overflow-x-auto gap-2 scrollbar-hide border-b border-gray-200">
+                {categories.map(category => (
+                  <button
+                    key={category}
+                    onClick={() => setSelectedCategory(category)}
+                    className={`px-3 md:px-4 py-1.5 md:py-2 rounded-md font-medium text-xs md:text-sm whitespace-nowrap transition-all ${selectedCategory === category
+                      ? 'bg-cyan-600 text-white shadow-sm'
+                      : 'bg-white text-gray-700 hover:bg-gray-200 border border-gray-200'
+                      }`}
+                  >
+                    {category.toUpperCase()}
+                  </button>
+                ))}
+              </div>
+
+              {/* Items Grid */}
+              <div className="flex-1 overflow-y-auto p-2 md:p-3 lg:p-4 bg-gray-200 scrollbar-hide">
+                {isLoading ? (
+                  <div className="text-center py-16">
+                    <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-600 mb-4"></div>
+                    <p className="text-lg text-cyan-600 font-medium">Loading menu...</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-1 md:gap-2.5 lg:gap-2">
+                    {filteredItems.map(item => {
+                      const isMadeToOrder = (item.ingredient_count || 0) > 0 || item.isCombo;
+                      const allowNegative = sysConfig.inventory_allow_negative === 'true';
+                      const isOutOfStock = !isMadeToOrder && (item.stock_quantity !== null && item.stock_quantity !== undefined) && item.stock_quantity <= 0 && !allowNegative;
+
                       return (
                         <button
-                          key={table.id}
-                          onClick={() => handleTableClick(table)}
-                          className={`${statusColors[table.status]} border-2 rounded-lg p-2 md:p-3 text-left transition-all`}
+                          key={item.id}
+                          onClick={() => !isOutOfStock && handleQuickAdd(item)}
+                          disabled={isOutOfStock}
+                          className={`bg-white hover:bg-gray-50 text-left transition-all border border-gray-200 hover:border-cyan-500 group flex overflow-hidden h-16 md:h-28 lg:h-24 relative ${isOutOfStock ? 'opacity-60 grayscale' : 'hover:shadow-md'}`}
                         >
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-gray-800 text-sm md:text-base">T{table.table_number}</span>
-                            <span className={`w-2.5 h-2.5 rounded-full ${statusDot[table.status]}`}></span>
+                          {/* Left Half - Image */}
+                          <div className="w-2/5 md:w-1/2 bg-gray-50 flex items-center justify-center p-1 md:p-2 overflow-hidden border-r border-gray-100 relative">
+                            <SafeImage
+                              src={item.image}
+                              alt={item.name}
+                              className="object-contain h-full w-full group-hover:scale-105 transition-transform"
+                            />
                           </div>
-                          <p className="text-[10px] md:text-xs text-gray-500">{table.section} · {table.capacity} seats</p>
-                          {table.status === 'occupied' && (
-                            <div className="mt-1 pt-1 border-t border-gray-300">
-                              <p className="text-[10px] md:text-xs text-red-600 font-medium">
-                                {table.item_count || 0} items · Php {parseFloat(table.order_total || 0).toFixed(2)}
+                          {/* Right Half - Details */}
+                          <div className="w-3/5 md:w-1/2 p-1 md:p-2 flex flex-col justify-center">
+                            <h3 className="text-gray-800 font-bold text-[10px] md:text-sm leading-tight mb-0.5 line-clamp-2">{item.name}</h3>
+                            <div className="flex flex-col">
+                              <p className={`text-[8px] md:text-[11px] font-black uppercase tracking-tight ${isOutOfStock ? 'text-red-600' : 'text-green-600'}`}>
+                                {isOutOfStock ? 'Out of Stock' : (isMadeToOrder ? 'On Stock' : `Stock: ${item.stock_quantity}`)}
+                              </p>
+                              <p className="text-cyan-600 font-bold text-[10px] md:text-xs">
+                                {currencySymbol}{item.sizes ? Math.min(...item.sizes.map(s => s.price)).toFixed(2) : (item.price || 0).toFixed(2)}
                               </p>
                             </div>
-                          )}
+                          </div>
                         </button>
                       );
                     })}
                   </div>
-                  <div className="mt-3 flex flex-wrap gap-2 text-[10px] md:text-xs text-gray-500">
-                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-500"></span>Available</span>
-                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500"></span>Occupied</span>
-                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-yellow-500"></span>Reserved</span>
-                    <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-500"></span>Cleaning</span>
+                )}
+              </div>
+
+              {/* ── Unified Item Picker Modal ── */}
+              {showItemPicker && itemPickerItem && (() => {
+                const hasSizes = itemPickerItem.sizes && itemPickerItem.sizes.length > 0;
+                const assignedMods = posModifiers.filter(
+                  m => m.active !== false && Array.isArray(itemPickerItem.modifier_ids) && itemPickerItem.modifier_ids.includes(m.id)
+                );
+                const addons = assignedMods.filter(m => m.type === 'addon');
+                const options = assignedMods.filter(m => m.type === 'option');
+                const basePrice = itemPickerSize ? itemPickerSize.price : (itemPickerItem.price || 0);
+                const modTotal = posModifiers
+                  .filter(m => itemPickerMods[m.id])
+                  .reduce((s, m) => s + parseFloat(m.price || 0), 0);
+                const livePrice = parseFloat(basePrice || 0) + modTotal;
+                const canAdd = !hasSizes || itemPickerSize;
+
+                return (
+                  <div
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+                    onClick={() => setShowItemPicker(false)}
+                  >
+                    <div
+                      className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl flex flex-col max-h-[90vh] overflow-hidden"
+                      onClick={e => e.stopPropagation()}
+                    >
+                      {/* Header */}
+                      <div className="bg-gradient-to-r from-cyan-600 to-cyan-500 px-5 pt-5 pb-4 rounded-t-2xl flex items-start justify-between">
+                        <div>
+                          <p className="text-cyan-100 text-xs uppercase tracking-widest mb-0.5">Customize Order</p>
+                          <h3 className="text-white font-black text-lg leading-tight">{itemPickerItem.name}</h3>
+                        </div>
+                        <button
+                          onClick={() => setShowItemPicker(false)}
+                          className="mt-1 text-cyan-200 hover:text-white transition-colors"
+                        >
+                          <X className="w-5 h-5" />
+                        </button>
+                      </div>
+
+                      {/* Scrollable body */}
+                      <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
+
+                        {/* Sizes — Specification */}
+                        {hasSizes && (
+                          <div>
+                            <p className="text-gray-500 font-semibold text-xs uppercase tracking-widest mb-2.5">Specification</p>
+                            <div className="grid grid-cols-3 gap-2">
+                              {itemPickerItem.sizes.map(size => (
+                                <button
+                                  key={size.name}
+                                  onClick={() => setItemPickerSize(size)}
+                                  className={`py-3 px-2 rounded-xl font-bold text-xs transition-all border-2 ${itemPickerSize?.name === size.name
+                                    ? 'bg-cyan-600 border-cyan-600 text-white shadow-sm'
+                                    : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400 hover:text-cyan-700'
+                                    }`}
+                                >
+                                  {size.name.toUpperCase()}
+                                  <div className={`text-[10px] mt-0.5 font-medium ${itemPickerSize?.name === size.name ? 'text-cyan-100' : 'text-gray-400'
+                                    }`}>
+                                    {currencySymbol}{Number(size.price).toFixed(2)}
+                                  </div>
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Add-ons — multi-select */}
+                        {addons.length > 0 && (
+                          <div>
+                            <div className="flex items-center gap-2 mb-2.5">
+                              <p className="text-gray-500 font-semibold text-xs uppercase tracking-widest">ADD ON</p>
+                              <span className="text-gray-400 text-[10px]">Multiple choice</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              {addons.map(mod => {
+                                const checked = !!itemPickerMods[mod.id];
+                                return (
+                                  <button
+                                    key={mod.id}
+                                    onClick={() => setItemPickerMods(prev => ({ ...prev, [mod.id]: !prev[mod.id] }))}
+                                    className={`py-3 px-3 rounded-xl text-left transition-all border-2 ${checked
+                                      ? 'bg-cyan-600 border-cyan-600 text-white'
+                                      : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400 hover:text-cyan-700'
+                                      }`}
+                                  >
+                                    <div className="font-bold text-[11px] uppercase">{mod.name}</div>
+                                    <div className={`text-[11px] font-medium mt-0.5 ${checked ? 'text-cyan-100' : 'text-gray-400'
+                                      }`}>
+                                      {parseFloat(mod.price) > 0 ? `+${currencySymbol}${parseFloat(mod.price).toFixed(2)}` : 'Free'}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Options — single-select (deselects others) */}
+                        {options.length > 0 && (
+                          <div>
+                            <div className="flex items-center gap-2 mb-2.5">
+                              <p className="text-gray-500 font-semibold text-xs uppercase tracking-widest">OPTIONS</p>
+                              <span className="text-gray-400 text-[10px]">Choose one</span>
+                            </div>
+                            <div className="grid grid-cols-2 gap-2">
+                              {options.map(mod => {
+                                const checked = !!itemPickerMods[mod.id];
+                                return (
+                                  <button
+                                    key={mod.id}
+                                    onClick={() => {
+                                      const optionIds = options.map(o => o.id);
+                                      setItemPickerMods(prev => {
+                                        const next = { ...prev };
+                                        optionIds.forEach(id => { next[id] = false; });
+                                        next[mod.id] = !prev[mod.id];
+                                        return next;
+                                      });
+                                    }}
+                                    className={`py-3 px-3 rounded-xl text-left transition-all border-2 ${checked
+                                      ? 'bg-cyan-600 border-cyan-600 text-white'
+                                      : 'bg-white border-gray-200 text-gray-700 hover:border-cyan-400 hover:text-cyan-700'
+                                      }`}
+                                  >
+                                    <div className="font-bold text-[11px] uppercase">{mod.name}</div>
+                                    <div className={`text-[11px] font-medium mt-0.5 ${checked ? 'text-cyan-100' : 'text-gray-400'
+                                      }`}>
+                                      {parseFloat(mod.price) > 0 ? `+${currencySymbol}${parseFloat(mod.price).toFixed(2)}` : 'Free'}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                      </div>
+
+                      {/* Footer — live price + confirm */}
+                      <div className="px-5 py-4 border-t border-gray-200">
+                        <button
+                          onClick={() => { if (canAdd) { playRegisterBeep(); confirmItemPicker(); } }}
+                          className={`w-full py-3.5 rounded-xl font-black text-sm transition-all ${canAdd
+                            ? 'bg-cyan-600 hover:bg-cyan-700 text-white shadow-sm'
+                            : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                            }`}
+                        >
+                          {!canAdd
+                            ? 'Select a size to continue'
+                            : `Add to Order — ${currencySymbol}${livePrice.toFixed(2)}`
+                          }
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+
+            </div>
+
+            {/* Tablet overlay backdrop */}
+            {isTabletOrderPanelOpen && (
+              <button
+                type="button"
+                className="hidden md:block lg:hidden fixed inset-0 bg-black/30 z-[64]"
+                onClick={() => setIsTabletOrderPanelOpen(false)}
+                aria-label="Close order panel backdrop"
+              />
+            )}
+
+            {/* Right Panel - Order Summary */}
+            <div className="w-64 sm:w-72 md:w-80 lg:w-96 xl:w-[26rem] bg-white flex flex-col overflow-hidden h-full flex-shrink-0 shadow-[-10px_0_20px_rgba(0,0,0,0.02)] transition-all">
+              {/* Header with Shift Info */}
+              <div className={`${currentShift ? 'bg-cyan-600' : 'bg-yellow-600'} pt-5 pb-2 px-2 md:p-3 lg:p-4 flex-shrink-0`}>
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-2">
+                    {showTableView ? (
+                      <button onClick={() => setShowTableView(false)} className="text-white hover:text-cyan-200">
+                        <ArrowLeft className="w-4 h-4 md:w-5 md:h-5" />
+                      </button>
+                    ) : null}
+                    <div>
+                      <h2 className="text-white font-bold text-sm md:text-lg">
+                        {showTableView ? 'Tables' : selectedTable ? `Table ${selectedTable.table_number}` : 'Current Order'}
+                      </h2>
+                      <p className={`${currentShift ? 'text-cyan-100' : 'text-yellow-100'} text-xs md:text-sm`}>
+                        {showTableView ? `${tables.filter(t => t.status === 'occupied').length} occupied` : `${cartItems.length} item(s)`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {/* Online / Offline Indicator */}
+                    <div
+                      className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider mr-1 transition-all
+                      ${isOnline ? 'bg-white/20 text-white' : 'bg-red-500 text-white animate-pulse'}`}
+                      title={isOnline ? 'Connected to server' : `Offline — ${pendingOrderCount} order(s) pending sync`}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${isOnline ? 'bg-green-300' : 'bg-white animate-ping'}`} />
+                      {isOnline ? 'Online' : `Offline${pendingOrderCount > 0 ? ` (${pendingOrderCount})` : ''}`}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsTabletOrderPanelOpen(false)}
+                      className="hidden md:inline-flex lg:hidden bg-white/20 hover:bg-white/30 text-white p-1 rounded transition-colors"
+                      title="Close panel"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                    {!showTableView && (
+                      <button
+                        onClick={() => setShowTableView(true)}
+                        className="bg-white/20 hover:bg-white/30 text-white text-xs px-2 py-1 rounded transition-colors flex items-center gap-1"
+                        title="Tables"
+                      >
+                        <LayoutGrid className="w-3 h-3 md:w-4 md:h-4" />
+                        <span className="hidden md:inline text-xs">Tables</span>
+                      </button>
+                    )}
+                    {employee?.role !== 'waiter' && (
+                      currentShift ? (
+                        <button
+                          onClick={onEndShift}
+                          className="hidden md:block bg-red-500 hover:bg-red-600 text-white text-xs px-2 py-1 rounded transition-colors"
+                          title="End Shift"
+                        >
+                          End Shift
+                        </button>
+                      ) : (
+                        <button
+                          onClick={onStartShift}
+                          className="bg-white text-yellow-600 hover:bg-yellow-50 text-xs px-2 py-1 rounded transition-colors font-medium"
+                          title="Start Shift"
+                        >
+                          Start Shift
+                        </button>
+                      )
+                    )}
                   </div>
                 </div>
-              ) : (
-                /* CART VIEW */
-                <>
-                  {cartItems.length === 0 ? (
-                    <div className="text-center py-6 md:py-12">
-                      <ShoppingCart className="w-10 h-10 md:w-16 md:h-16 text-gray-300 mx-auto mb-2 md:mb-3" />
-                      <p className="text-gray-400 font-medium text-xs md:text-base">No items</p>
-                      <p className="text-gray-400 text-xs hidden md:block">Tap items to add</p>
-                    </div>
-                  ) : (
-                    <div className="divide-y divide-gray-200">
-                      {cartItems.map((item, index) => (
-                        <div key={`${item.id}-${item.selectedSize || 'default'}-${index}`} className="bg-white px-2 md:px-3 py-1.5 md:py-2">
-                          <div className="flex items-center gap-1 md:gap-2">
-                            {/* Product Thumbnail */}
-                            <div className="w-8 h-8 md:w-10 md:h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0 flex items-center justify-center">
-                              {item.image && (item.image.startsWith('http') || item.image.startsWith('assets/') || item.image.startsWith('/')) ? (
-                                <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
-                              ) : item.image && item.image.length < 5 ? (
-                                <span className="text-base md:text-lg">{item.image}</span>
-                              ) : (
-                                <UtensilsCrossed className="w-4 h-4 md:w-5 md:h-5 text-gray-300" />
-                              )}
+                {/* Selected table indicator */}
+                {selectedTable && !showTableView && (
+                  <div className="flex items-center justify-between mt-1 pt-1 border-t border-cyan-500">
+                    <span className="text-cyan-100 text-xs">Dine-in → Table {selectedTable.table_number}</span>
+                    <button onClick={() => { setSelectedTable(null); setIsAddingToTable(false); }} className="text-cyan-200 hover:text-white text-xs underline">Clear</button>
+                  </div>
+                )}
+                {/* Shift Running Total - Desktop only */}
+                {currentShift && !selectedTable ? (
+                  <div className="hidden md:flex justify-between text-cyan-100 text-[11px] lg:text-xs mt-2 pt-2 border-t border-cyan-500">
+                    <span>Shift Sales: Php {(currentShift?.running_total || 0).toFixed(2)}</span>
+                    <span>{currentShift?.order_count || 0} orders</span>
+                  </div>
+                ) : !currentShift ? (
+                  <div className="hidden md:block text-yellow-100 text-[11px] lg:text-xs mt-2 pt-2 border-t border-yellow-500">
+                    No active shift - Start shift to track sales
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Cart Items OR Table Grid */}
+              <div className="flex-1 overflow-y-auto bg-gray-50 scrollbar-hide">
+                {showTableView ? (
+                  /* TABLE GRID VIEW */
+                  <div className="p-2 md:p-3">
+                    <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-3">
+                      {tables.map(table => {
+                        const statusColors = {
+                          'available': 'bg-cyan-100 border-cyan-400 hover:bg-cyan-200',
+                          'occupied': 'bg-red-100 border-red-400 hover:bg-red-200',
+                          'reserved': 'bg-yellow-100 border-yellow-400 hover:bg-yellow-200',
+                          'needs-cleaning': 'bg-gray-200 border-gray-400 hover:bg-gray-300'
+                        };
+                        const statusDot = {
+                          'available': 'bg-cyan-500',
+                          'occupied': 'bg-red-500',
+                          'reserved': 'bg-yellow-500',
+                          'needs-cleaning': 'bg-gray-500'
+                        };
+                        return (
+                          <button
+                            key={table.id}
+                            onClick={() => handleTableClick(table)}
+                            className={`${statusColors[table.status]} border-2 rounded-lg p-2 md:p-3 text-left transition-all`}
+                          >
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-bold text-gray-800 text-sm md:text-base">T{table.table_number}</span>
+                              <span className={`w-2.5 h-2.5 rounded-full ${statusDot[table.status]}`}></span>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <span className="text-gray-800 font-medium text-xs md:text-sm truncate block">
-                                {item.name}{item.selectedSize ? ` (${item.selectedSize})` : ''}
-                              </span>
-                              {item.selectedModifiers && item.selectedModifiers.length > 0 && (
-                                <span className="text-violet-500 text-[10px] md:text-xs block truncate">
-                                  +{item.selectedModifiers.map(m => m.name).join(', ')}
+                            <p className="text-[10px] md:text-xs text-gray-500">{table.section} · {table.capacity} seats</p>
+                            {table.status === 'occupied' && (
+                              <div className="mt-1 pt-1 border-t border-gray-300">
+                                <p className="text-[10px] md:text-xs text-red-600 font-medium">
+                                  {table.item_count || 0} items · Php {parseFloat(table.order_total || 0).toFixed(2)}
+                                </p>
+                              </div>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-2 text-[10px] md:text-xs text-gray-500">
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-cyan-500"></span>Available</span>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500"></span>Occupied</span>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-yellow-500"></span>Reserved</span>
+                      <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-gray-500"></span>Cleaning</span>
+                    </div>
+                  </div>
+                ) : (
+                  /* CART VIEW */
+                  <>
+                    {cartItems.length === 0 ? (
+                      <div className="text-center py-6 md:py-12">
+                        <ShoppingCart className="w-10 h-10 md:w-16 md:h-16 text-gray-300 mx-auto mb-2 md:mb-3" />
+                        <p className="text-gray-400 font-medium text-xs md:text-base">No items</p>
+                        <p className="text-gray-400 text-xs hidden md:block">Tap items to add</p>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-gray-200">
+                        {cartItems.map((item, index) => (
+                          <div key={`${item.id}-${item.selectedSize || 'default'}-${index}`} className="bg-white px-2 md:px-3 py-1.5 md:py-2">
+                            <div className="flex items-center gap-1 md:gap-2">
+                              {/* Product Thumbnail */}
+                              <div className="w-8 h-8 md:w-10 md:h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0 flex items-center justify-center">
+                                {item.image && (item.image.startsWith('http') || item.image.startsWith('assets/') || item.image.startsWith('/')) ? (
+                                  <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                                ) : item.image && item.image.length < 5 ? (
+                                  <span className="text-base md:text-lg">{item.image}</span>
+                                ) : (
+                                  <UtensilsCrossed className="w-4 h-4 md:w-5 md:h-5 text-gray-300" />
+                                )}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <span className="text-gray-800 font-medium text-xs md:text-sm truncate block">
+                                  {item.name}{item.selectedSize ? ` (${item.selectedSize})` : ''}
                                 </span>
-                              )}
-                              {item.notes && editingNoteIndex !== index && (
-                                <span className="text-gray-400 italic text-[10px] md:text-xs truncate block">{item.notes}</span>
-                              )}
+                                {item.selectedModifiers && item.selectedModifiers.length > 0 && (
+                                  <span className="text-violet-500 text-[10px] md:text-xs block truncate">
+                                    +{item.selectedModifiers.map(m => m.name).join(', ')}
+                                  </span>
+                                )}
+                                {item.notes && editingNoteIndex !== index && (
+                                  <span className="text-gray-400 italic text-[10px] md:text-xs truncate block">{item.notes}</span>
+                                )}
+                              </div>
+                              <button
+                                onClick={() => setEditingNoteIndex(editingNoteIndex === index ? null : index)}
+                                className={`p-0.5 md:p-1 transition-colors ${item.notes ? 'text-orange-500' : 'text-gray-300 hover:text-orange-400'}`}
+                                title="Add note"
+                              >
+                                <Edit3 className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                              </button>
+                              <div className="flex items-center gap-0.5 md:gap-1">
+                                <button
+                                  onClick={() => updateQuantity(item.id, item.quantity - 1, item.selectedSize)}
+                                  className="bg-gray-100 hover:bg-gray-200 text-gray-600 p-0.5 md:p-1 transition-colors"
+                                >
+                                  <Minus className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setQtyModalItem(item);
+                                    setQtyModalValue(item.quantity.toString());
+                                    setShowQtyModal(true);
+                                  }}
+                                  className="text-gray-800 font-semibold w-4 md:w-6 text-center text-xs md:text-sm hover:bg-gray-100 rounded transition-colors"
+                                  title="Edit Quantity"
+                                >
+                                  {item.quantity}
+                                </button>
+                                <button
+                                  onClick={() => updateQuantity(item.id, item.quantity + 1, item.selectedSize)}
+                                  className="bg-cyan-600 hover:bg-cyan-700 text-white p-0.5 md:p-1 transition-colors"
+                                >
+                                  <Plus className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                                </button>
+                              </div>
+                              <span className="text-cyan-600 font-bold text-xs md:text-sm w-12 md:w-20 text-right">{(item.price * item.quantity).toFixed(2)}</span>
+                              <button
+                                onClick={() => removeFromCart(item.id, item.selectedSize)}
+                                className="text-gray-400 hover:text-red-500 p-0.5 md:p-1 transition-colors"
+                              >
+                                <Trash2 className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                              </button>
                             </div>
-                            <button
-                              onClick={() => setEditingNoteIndex(editingNoteIndex === index ? null : index)}
-                              className={`p-0.5 md:p-1 transition-colors ${item.notes ? 'text-orange-500' : 'text-gray-300 hover:text-orange-400'}`}
-                              title="Add note"
-                            >
-                              <Edit3 className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                            </button>
-                            <div className="flex items-center gap-0.5 md:gap-1">
-                              <button
-                                onClick={() => updateQuantity(item.id, item.quantity - 1, item.selectedSize)}
-                                className="bg-gray-100 hover:bg-gray-200 text-gray-600 p-0.5 md:p-1 transition-colors"
-                              >
-                                <Minus className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                              </button>
-                              <button
-                                onClick={() => {
-                                  setQtyModalItem(item);
-                                  setQtyModalValue(item.quantity.toString());
-                                  setShowQtyModal(true);
-                                }}
-                                className="text-gray-800 font-semibold w-4 md:w-6 text-center text-xs md:text-sm hover:bg-gray-100 rounded transition-colors"
-                                title="Edit Quantity"
-                              >
-                                {item.quantity}
-                              </button>
-                              <button
-                                onClick={() => updateQuantity(item.id, item.quantity + 1, item.selectedSize)}
-                                className="bg-cyan-600 hover:bg-cyan-700 text-white p-0.5 md:p-1 transition-colors"
-                              >
-                                <Plus className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                              </button>
-                            </div>
-                            <span className="text-cyan-600 font-bold text-xs md:text-sm w-12 md:w-20 text-right">{(item.price * item.quantity).toFixed(2)}</span>
-                            <button
-                              onClick={() => removeFromCart(item.id, item.selectedSize)}
-                              className="text-gray-400 hover:text-red-500 p-0.5 md:p-1 transition-colors"
-                            >
-                              <Trash2 className="w-2.5 h-2.5 md:w-3 md:h-3" />
-                            </button>
+                            {editingNoteIndex === index && (
+                              <div className="mt-1 flex gap-1">
+                                <input
+                                  type="text"
+                                  value={item.notes || ''}
+                                  onChange={(e) => setItemNotes(item.id, e.target.value, item.selectedSize)}
+                                  placeholder="e.g. no onions, extra cheese..."
+                                  className="flex-1 text-[10px] md:text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-orange-400"
+                                  autoFocus
+                                  onKeyDown={(e) => { if (e.key === 'Enter') setEditingNoteIndex(null); }}
+                                />
+                                <button
+                                  onClick={() => setEditingNoteIndex(null)}
+                                  className="text-[10px] md:text-xs text-cyan-600 font-medium px-2"
+                                >OK</button>
+                              </div>
+                            )}
                           </div>
-                          {editingNoteIndex === index && (
-                            <div className="mt-1 flex gap-1">
-                              <input
-                                type="text"
-                                value={item.notes || ''}
-                                onChange={(e) => setItemNotes(item.id, e.target.value, item.selectedSize)}
-                                placeholder="e.g. no onions, extra cheese..."
-                                className="flex-1 text-[10px] md:text-xs border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-orange-400"
-                                autoFocus
-                                onKeyDown={(e) => { if (e.key === 'Enter') setEditingNoteIndex(null); }}
-                              />
-                              <button
-                                onClick={() => setEditingNoteIndex(null)}
-                                className="text-[10px] md:text-xs text-cyan-600 font-medium px-2"
-                              >OK</button>
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-
-            {/* Totals */}
-            <div className="bg-white p-1.5 md:p-3 lg:p-4 space-y-0.5 md:space-y-2 border-t border-gray-200 flex-shrink-0">
-              <div className="flex justify-between text-gray-600 text-[10px] md:text-sm">
-                <span>Subtotal</span>
-                <span>{money(getTotalPrice())}</span>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
-              {discountAmount > 0 && (
-                <div className="flex justify-between text-cyan-600 font-medium text-[10px] md:text-sm animate-fadeIn">
-                  <span>Discount ({discountType === 'senior' ? 'Senior 20%' : discountType === 'pwd' ? 'PWD 20%' : discountType === 'loyalty' ? 'Loyalty 10%' : 'Custom'})</span>
-                  <span>-{money(discountAmount)}</span>
+
+
+              {/* Totals */}
+              <div className="bg-white p-1.5 md:p-3 lg:p-4 space-y-0.5 md:space-y-2 border-t border-gray-200 flex-shrink-0">
+                <div className="flex justify-between text-gray-600 text-[10px] md:text-sm">
+                  <span>Subtotal</span>
+                  <span>{money(getTotalPrice())}</span>
                 </div>
-              )}
-              <div className="flex justify-between text-gray-600 text-[10px] md:text-sm">
-                <span>Tax ({taxRate || 0}%)</span>
-                <span>{money(tax)}</span>
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-cyan-600 font-medium text-[10px] md:text-sm animate-fadeIn">
+                    <span>Discount ({discountType === 'senior' ? 'Senior 20%' : discountType === 'pwd' ? 'PWD 20%' : discountType === 'loyalty' ? 'Loyalty 10%' : 'Custom'})</span>
+                    <span>-{money(discountAmount)}</span>
+                  </div>
+                )}
+                <div className="flex justify-between text-gray-600 text-[10px] md:text-sm">
+                  <span>Tax ({taxRate || 0}%)</span>
+                  <span>{money(tax)}</span>
+                </div>
+                <div className="flex justify-between text-gray-800 font-bold text-sm md:text-xl pt-0.5 md:pt-2 border-t border-gray-200">
+                  <span>Total</span>
+                  <span className="text-cyan-600">{money(total)}</span>
+                </div>
               </div>
-              <div className="flex justify-between text-gray-800 font-bold text-sm md:text-xl pt-0.5 md:pt-2 border-t border-gray-200">
-                <span>Total</span>
-                <span className="text-cyan-600">{money(total)}</span>
-              </div>
-            </div>
 
-            {/* Action Buttons */}
-            {!showTableView && (
-              <div className="p-1.5 md:p-3 lg:p-4 space-y-1 md:space-y-2 bg-white border-t border-gray-100 flex-shrink-0">
-                {/* Main action button - always use live status from the tables list */}
-                {(() => {
-                  const liveTable = tables?.find(t => t.id?.toString() === selectedTable?.id?.toString());
-                  const isOccupied = liveTable?.status === 'occupied';
+              {/* Action Buttons */}
+              {!showTableView && (
+                <div className="p-1.5 md:p-3 lg:p-4 space-y-1 md:space-y-2 bg-white border-t border-gray-100 flex-shrink-0">
+                  {/* Main action button - always use live status from the tables list */}
+                  {(() => {
+                    const liveTable = tables?.find(t => t.id?.toString() === selectedTable?.id?.toString());
+                    const isOccupied = liveTable?.status === 'occupied';
 
-                  if (selectedTable && !isOccupied) {
-                    return (
+                    if (selectedTable && !isOccupied) {
+                      return (
+                        <button
+                          onClick={() => openCheckOnTable(selectedTable.id)}
+                          disabled={cartItems.length === 0}
+                          className={`w-full py-3 md:py-5 rounded-xl font-black text-xs md:text-lg transition-all flex flex-col items-center justify-center gap-1 ${cartItems.length === 0
+                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                            : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg hover:shadow-indigo-200 active:scale-95'
+                            }`}
+                        >
+                          <span className="uppercase tracking-widest text-[10px] opacity-80">Phase 1: Save Order</span>
+                          <span>PLACE ORDER → TABLE {selectedTable.table_number}</span>
+                        </button>
+                      );
+                    } else if (selectedTable && isOccupied) {
+                      return (
+                        <button
+                          onClick={() => addItemsToTable(selectedTable.id)}
+                          disabled={cartItems.length === 0}
+                          className={`w-full py-3 md:py-5 rounded-xl font-black text-xs md:text-lg transition-all flex flex-col items-center justify-center gap-1 ${cartItems.length === 0
+                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                            : 'bg-orange-600 text-white hover:bg-orange-700 shadow-lg hover:shadow-orange-200 active:scale-95'
+                            }`}
+                        >
+                          <span className="uppercase tracking-widest text-[10px] opacity-80">Update Bill</span>
+                          <span>ADD TO TABLE {selectedTable.table_number}</span>
+                        </button>
+                      );
+                    }
+                    return null;
+                  })()}
+
+                  {cartItems.length > 0 && !selectedTable ? (
+                    /* Items in cart but no table selected */
+                    <div>
                       <button
-                        onClick={() => openCheckOnTable(selectedTable.id)}
-                        disabled={cartItems.length === 0}
-                        className={`w-full py-3 md:py-5 rounded-xl font-black text-xs md:text-lg transition-all flex flex-col items-center justify-center gap-1 ${cartItems.length === 0
-                          ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                          : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg hover:shadow-indigo-200 active:scale-95'
-                          }`}
+                        onClick={handlePaymentWithShiftCheck}
+                        className="w-full py-3 md:py-4 rounded-xl font-black text-sm md:text-lg transition-all bg-cyan-600 text-white hover:bg-cyan-700 shadow-md"
                       >
-                        <span className="uppercase tracking-widest text-[10px] opacity-80">Phase 1: Save Order</span>
-                        <span>PLACE ORDER → TABLE {selectedTable.table_number}</span>
+                        CHARGE {money(total)}
                       </button>
-                    );
-                  } else if (selectedTable && isOccupied) {
-                    return (
-                      <button
-                        onClick={() => addItemsToTable(selectedTable.id)}
-                        disabled={cartItems.length === 0}
-                        className={`w-full py-3 md:py-5 rounded-xl font-black text-xs md:text-lg transition-all flex flex-col items-center justify-center gap-1 ${cartItems.length === 0
-                          ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                          : 'bg-orange-600 text-white hover:bg-orange-700 shadow-lg hover:shadow-orange-200 active:scale-95'
-                          }`}
-                      >
-                        <span className="uppercase tracking-widest text-[10px] opacity-80">Update Bill</span>
-                        <span>ADD TO TABLE {selectedTable.table_number}</span>
-                      </button>
-                    );
-                  }
-                  return null;
-                })()}
-
-                {cartItems.length > 0 && !selectedTable ? (
-                  /* Items in cart but no table selected */
-                  <div>
+                    </div>
+                  ) : employee?.role === 'waiter' ? (
+                    /* Waiter — no direct charge, must use table view */
+                    <button
+                      onClick={() => { setShowTableView(true); }}
+                      className="w-full py-2.5 md:py-4 rounded font-bold text-xs md:text-base transition-all bg-cyan-600 text-white hover:bg-cyan-700 shadow-md hover:shadow-lg"
+                    >
+                      Go to Tables
+                    </button>
+                  ) : (
+                    /* Normal charge */
                     <button
                       onClick={handlePaymentWithShiftCheck}
-                      className="w-full py-3 md:py-4 rounded-xl font-black text-sm md:text-lg transition-all bg-cyan-600 text-white hover:bg-cyan-700 shadow-md"
+                      disabled={cartItems.length === 0}
+                      className={`w-full py-2.5 md:py-4 rounded font-bold text-xs md:text-base transition-all ${cartItems.length === 0
+                        ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                        : 'bg-cyan-600 text-white hover:bg-cyan-700 shadow-md hover:shadow-lg'
+                        }`}
                     >
-                      CHARGE {money(total)}
+                      Charge {money(total)}
                     </button>
-                  </div>
-                ) : employee?.role === 'waiter' ? (
-                  /* Waiter — no direct charge, must use table view */
+                  )}
                   <button
-                    onClick={() => { setShowTableView(true); }}
-                    className="w-full py-2.5 md:py-4 rounded font-bold text-xs md:text-base transition-all bg-cyan-600 text-white hover:bg-cyan-700 shadow-md hover:shadow-lg"
-                  >
-                    Go to Tables
-                  </button>
-                ) : (
-                  /* Normal charge */
-                  <button
-                    onClick={handlePaymentWithShiftCheck}
+                    onClick={() => cartItems.forEach(item => removeFromCart(item.id, item.selectedSize))}
                     disabled={cartItems.length === 0}
-                    className={`w-full py-2.5 md:py-4 rounded font-bold text-xs md:text-base transition-all ${cartItems.length === 0
-                      ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                      : 'bg-cyan-600 text-white hover:bg-cyan-700 shadow-md hover:shadow-lg'
+                    className={`w-full py-2.5 rounded font-medium text-xs md:text-sm transition-all ${cartItems.length === 0
+                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                      : 'bg-gray-100 text-gray-600 hover:bg-red-50 hover:text-red-600'
                       }`}
                   >
-                    Charge {money(total)}
+                    Clear Order
                   </button>
-                )}
-                <button
-                  onClick={() => cartItems.forEach(item => removeFromCart(item.id, item.selectedSize))}
-                  disabled={cartItems.length === 0}
-                  className={`w-full py-2.5 rounded font-medium text-xs md:text-sm transition-all ${cartItems.length === 0
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-gray-100 text-gray-600 hover:bg-red-50 hover:text-red-600'
-                    }`}
-                >
-                  Clear Order
-                </button>
-                {/* Shift Button - Mobile only (no End Shift on mobile) */}
-                {employee?.role !== 'waiter' && !currentShift && (
-                  <button
-                    onClick={onStartShift}
-                    className="md:hidden w-full py-2 rounded font-medium text-xs bg-yellow-100 text-yellow-700 hover:bg-yellow-200 transition-all"
-                  >
-                    Start Shift
-                  </button>
-                )}
-              </div>
-            )}
+                  {/* Shift Button - Mobile only (no End Shift on mobile) */}
+                  {employee?.role !== 'waiter' && !currentShift && (
+                    <button
+                      onClick={onStartShift}
+                      className="md:hidden w-full py-2 rounded font-medium text-xs bg-yellow-100 text-yellow-700 hover:bg-yellow-200 transition-all"
+                    >
+                      Start Shift
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
         )}
 
         {showPaymentModal && terminalMode === 'scanner' && (
@@ -9024,50 +9033,50 @@ function POSPage({
 
                   {/* Discounts Section */}
                   {sysConfig.enable_discounts !== 'false' && (
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-xs font-black text-gray-400 uppercase tracking-widest">Discounts & Offers</label>
-                      {discountType && (
-                        <button onClick={resetDiscount} className="text-[10px] text-red-500 font-black bg-red-50 px-3 py-1 rounded-xl border border-red-100 uppercase transition-all hover:bg-red-100">Clear</button>
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <label className="block text-xs font-black text-gray-400 uppercase tracking-widest">Discounts & Offers</label>
+                        {discountType && (
+                          <button onClick={resetDiscount} className="text-[10px] text-red-500 font-black bg-red-50 px-3 py-1 rounded-xl border border-red-100 uppercase transition-all hover:bg-red-100">Clear</button>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-4 gap-2">
+                        <button onClick={() => setDiscountType('senior')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'senior' ? 'bg-orange-600 text-white border-orange-600 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-orange-400'}`}>Senior</button>
+                        <button onClick={() => setDiscountType('pwd')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'pwd' ? 'bg-blue-600 text-white border-blue-600 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-blue-400'}`}>PWD</button>
+                        <button onClick={() => setDiscountType('loyalty')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'loyalty' ? 'bg-purple-600 text-white border-purple-600 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-purple-400'}`}>Loyalty</button>
+                        <button onClick={() => setDiscountType('custom')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'custom' ? 'bg-gray-800 text-white border-gray-800 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-gray-800'}`}>Custom</button>
+                      </div>
+                      {discountType === 'custom' && (
+                        <div className="flex gap-3 animate-fadeIn">
+                          <div className="flex-1 relative">
+                            <input
+                              type="text"
+                              inputMode="none"
+                              placeholder="Percent"
+                              value={customDiscountPercent}
+                              onChange={(e) => { setCustomDiscountPercent(e.target.value.replace(/[^0-9.]/g, '')); setCustomDiscountAmount(''); }}
+                              onClick={() => { if (window.innerWidth < 768) { setActiveKeypadField('customDiscountPercent'); setShowKeypadSheet(true); } }}
+                              readOnly={window.innerWidth < 768}
+                              className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3 text-sm font-black focus:border-cyan-500 focus:outline-none pr-10 bg-gray-50 cursor-pointer md:cursor-text"
+                            />
+                            <span className="absolute right-4 top-3 font-black text-gray-400">%</span>
+                          </div>
+                          <div className="flex-1 relative">
+                            <span className="absolute left-4 top-3 font-black text-gray-400">₱</span>
+                            <input
+                              type="text"
+                              inputMode="none"
+                              placeholder="Amount"
+                              value={customDiscountAmount}
+                              onChange={(e) => { setCustomDiscountAmount(e.target.value.replace(/[^0-9.]/g, '')); setCustomDiscountPercent(''); }}
+                              onClick={() => { if (window.innerWidth < 768) { setActiveKeypadField('customDiscountAmount'); setShowKeypadSheet(true); } }}
+                              readOnly={window.innerWidth < 768}
+                              className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3 text-sm font-black focus:border-cyan-500 focus:outline-none pl-10 bg-gray-50 cursor-pointer md:cursor-text"
+                            />
+                          </div>
+                        </div>
                       )}
                     </div>
-                    <div className="grid grid-cols-4 gap-2">
-                      <button onClick={() => setDiscountType('senior')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'senior' ? 'bg-orange-600 text-white border-orange-600 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-orange-400'}`}>Senior</button>
-                      <button onClick={() => setDiscountType('pwd')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'pwd' ? 'bg-blue-600 text-white border-blue-600 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-blue-400'}`}>PWD</button>
-                      <button onClick={() => setDiscountType('loyalty')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'loyalty' ? 'bg-purple-600 text-white border-purple-600 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-purple-400'}`}>Loyalty</button>
-                      <button onClick={() => setDiscountType('custom')} className={`py-3 text-[10px] font-black rounded-2xl border-2 transition-all uppercase ${discountType === 'custom' ? 'bg-gray-800 text-white border-gray-800 shadow-md' : 'bg-gray-50 text-gray-400 border-gray-100 hover:border-gray-800'}`}>Custom</button>
-                    </div>
-                    {discountType === 'custom' && (
-                      <div className="flex gap-3 animate-fadeIn">
-                        <div className="flex-1 relative">
-                          <input
-                            type="text"
-                            inputMode="none"
-                            placeholder="Percent"
-                            value={customDiscountPercent}
-                            onChange={(e) => { setCustomDiscountPercent(e.target.value.replace(/[^0-9.]/g, '')); setCustomDiscountAmount(''); }}
-                            onClick={() => { if (window.innerWidth < 768) { setActiveKeypadField('customDiscountPercent'); setShowKeypadSheet(true); } }}
-                            readOnly={window.innerWidth < 768}
-                            className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3 text-sm font-black focus:border-cyan-500 focus:outline-none pr-10 bg-gray-50 cursor-pointer md:cursor-text"
-                          />
-                          <span className="absolute right-4 top-3 font-black text-gray-400">%</span>
-                        </div>
-                        <div className="flex-1 relative">
-                          <span className="absolute left-4 top-3 font-black text-gray-400">₱</span>
-                          <input
-                            type="text"
-                            inputMode="none"
-                            placeholder="Amount"
-                            value={customDiscountAmount}
-                            onChange={(e) => { setCustomDiscountAmount(e.target.value.replace(/[^0-9.]/g, '')); setCustomDiscountPercent(''); }}
-                            onClick={() => { if (window.innerWidth < 768) { setActiveKeypadField('customDiscountAmount'); setShowKeypadSheet(true); } }}
-                            readOnly={window.innerWidth < 768}
-                            className="w-full border-2 border-gray-100 rounded-2xl px-4 py-3 text-sm font-black focus:border-cyan-500 focus:outline-none pl-10 bg-gray-50 cursor-pointer md:cursor-text"
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
                   )}
 
                   {/* Cash Tendered & Change Section */}
@@ -10654,11 +10663,11 @@ function StaffItemizedReport({ salesData, getOrderRevenue, printStaffItemizedVia
                 <p className="text-xs text-gray-400 font-semibold uppercase tracking-wide">Revenue</p>
                 <p className="text-lg font-bold text-cyan-700">Php {staff.revenue.toFixed(2)}</p>
               </div>
-              
-              <button 
+
+              <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  if(printStaffItemizedViaBluetooth) {
+                  if (printStaffItemizedViaBluetooth) {
                     printStaffItemizedViaBluetooth(staff.name, staff, dateRangeDesc);
                   }
                 }}
@@ -11322,11 +11331,10 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
                     key={r.id}
                     type="button"
                     onClick={() => setCurrentPage(r.id)}
-                    className={`flex flex-col items-center text-center p-2.5 rounded-xl border transition-all ${
-                      isSelected
+                    className={`flex flex-col items-center text-center p-2.5 rounded-xl border transition-all ${isSelected
                         ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-xs'
                         : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
-                    }`}
+                      }`}
                   >
                     <div className={`w-9 h-9 ${r.bg} rounded-lg flex items-center justify-center mb-1.5`}>
                       <Icon className={`w-4 h-4 ${r.color}`} />
@@ -11526,10 +11534,10 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
         )}
 
         {!loading && activeReport === 'reports-staff-items' && (
-          <StaffItemizedReport 
-            salesData={salesData} 
-            getOrderRevenue={getOrderRevenue} 
-            printStaffItemizedViaBluetooth={printStaffItemizedViaBluetooth} 
+          <StaffItemizedReport
+            salesData={salesData}
+            getOrderRevenue={getOrderRevenue}
+            printStaffItemizedViaBluetooth={printStaffItemizedViaBluetooth}
             dateRangeDesc={dateRange}
           />
         )}
@@ -11991,30 +11999,30 @@ function InventoryReportsSection({ dateRange, setDateRange, startDate, setStartD
 
     const sortedRows = sortConfig.key
       ? [...rows].sort((a, b) => {
-          const av = a[sortConfig.key];
-          const bv = b[sortConfig.key];
-          const aEmpty = av === null || av === undefined || av === '';
-          const bEmpty = bv === null || bv === undefined || bv === '';
-          if (aEmpty && bEmpty) return 0;
-          if (aEmpty) return 1;
-          if (bEmpty) return -1;
+        const av = a[sortConfig.key];
+        const bv = b[sortConfig.key];
+        const aEmpty = av === null || av === undefined || av === '';
+        const bEmpty = bv === null || bv === undefined || bv === '';
+        if (aEmpty && bEmpty) return 0;
+        if (aEmpty) return 1;
+        if (bEmpty) return -1;
 
-          let cmp = 0;
-          if (sortConfig.key === 'status') {
-            const ar = statusRank[String(av).toLowerCase()];
-            const br = statusRank[String(bv).toLowerCase()];
-            cmp = (ar !== undefined && br !== undefined) ? ar - br : String(av).localeCompare(String(bv));
-          } else if (isNumericLike(av) && isNumericLike(bv)) {
-            cmp = Number(av) - Number(bv);
-          } else if (/_at$|date/i.test(sortConfig.key)) {
-            const ad = Date.parse(av);
-            const bd = Date.parse(bv);
-            cmp = (!Number.isNaN(ad) && !Number.isNaN(bd)) ? ad - bd : String(av).localeCompare(String(bv));
-          } else {
-            cmp = String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' });
-          }
-          return sortConfig.direction === 'asc' ? cmp : -cmp;
-        })
+        let cmp = 0;
+        if (sortConfig.key === 'status') {
+          const ar = statusRank[String(av).toLowerCase()];
+          const br = statusRank[String(bv).toLowerCase()];
+          cmp = (ar !== undefined && br !== undefined) ? ar - br : String(av).localeCompare(String(bv));
+        } else if (isNumericLike(av) && isNumericLike(bv)) {
+          cmp = Number(av) - Number(bv);
+        } else if (/_at$|date/i.test(sortConfig.key)) {
+          const ad = Date.parse(av);
+          const bd = Date.parse(bv);
+          cmp = (!Number.isNaN(ad) && !Number.isNaN(bd)) ? ad - bd : String(av).localeCompare(String(bv));
+        } else {
+          cmp = String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' });
+        }
+        return sortConfig.direction === 'asc' ? cmp : -cmp;
+      })
       : rows;
 
     return (
@@ -13027,7 +13035,7 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
       {showRefundModal && selectedOrderForRefund && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 font-dashboard">
           <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            
+
             {/* Modal Header */}
             <div className="bg-red-600 text-white px-6 py-4 flex justify-between items-center flex-shrink-0">
               <div>
@@ -13043,7 +13051,7 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
 
             {/* Scrollable Modal Body */}
             <div className="p-6 overflow-y-auto space-y-5 flex-1">
-              
+
               {/* Refund Mode Selection */}
               <div>
                 <label className="block text-xs font-black text-gray-500 uppercase tracking-widest mb-2">Refund Type</label>
@@ -13051,11 +13059,10 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                   <button
                     type="button"
                     onClick={() => setRefundType('full')}
-                    className={`py-3 px-4 rounded-xl border-2 font-bold text-xs transition-all ${
-                      refundType === 'full'
+                    className={`py-3 px-4 rounded-xl border-2 font-bold text-xs transition-all ${refundType === 'full'
                         ? 'bg-red-50 border-red-600 text-red-700 shadow-sm'
                         : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
-                    }`}
+                      }`}
                   >
                     Full Order Refund
                     <br /><span className="text-[10px] font-normal opacity-80">Cancel full order & refund ₱{parseFloat(selectedOrderForRefund.total_amount || 0).toFixed(2)}</span>
@@ -13064,11 +13071,10 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                   <button
                     type="button"
                     onClick={() => setRefundType('partial')}
-                    className={`py-3 px-4 rounded-xl border-2 font-bold text-xs transition-all ${
-                      refundType === 'partial'
+                    className={`py-3 px-4 rounded-xl border-2 font-bold text-xs transition-all ${refundType === 'partial'
                         ? 'bg-orange-50 border-orange-600 text-orange-700 shadow-sm'
                         : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
-                    }`}
+                      }`}
                   >
                     Partial Line-Item Void
                     <br /><span className="text-[10px] font-normal opacity-80">Void specific double-punched item(s)</span>
@@ -13092,13 +13098,12 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                         return (
                           <label
                             key={item.id}
-                            className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${
-                              isVoided
+                            className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${isVoided
                                 ? 'opacity-40 bg-gray-100 border-gray-200 pointer-events-none'
                                 : isChecked
-                                ? 'bg-orange-50 border-orange-400 text-orange-900 shadow-xs'
-                                : 'bg-white border-gray-200 hover:border-orange-300'
-                            }`}
+                                  ? 'bg-orange-50 border-orange-400 text-orange-900 shadow-xs'
+                                  : 'bg-white border-gray-200 hover:border-orange-300'
+                              }`}
                           >
                             <div className="flex items-center gap-3">
                               <input
@@ -13187,8 +13192,8 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                   {selectedOrderForRefund.payment_method === 'credit'
                     ? '• Will credit back customer account balance.'
                     : selectedOrderForRefund.payment_method === 'cash'
-                    ? '• Will reduce active shift expected cash drawer total.'
-                    : '• Digital wallet refund reference will be recorded in audit log.'}
+                      ? '• Will reduce active shift expected cash drawer total.'
+                      : '• Digital wallet refund reference will be recorded in audit log.'}
                 </p>
               </div>
             </div>
@@ -13206,9 +13211,8 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                 type="button"
                 onClick={handleProcessRefund}
                 disabled={isSubmittingRefund}
-                className={`flex-1 py-3 bg-red-600 text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-red-700 shadow-md transition-all ${
-                  isSubmittingRefund ? 'opacity-50 cursor-not-allowed' : ''
-                }`}
+                className={`flex-1 py-3 bg-red-600 text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-red-700 shadow-md transition-all ${isSubmittingRefund ? 'opacity-50 cursor-not-allowed' : ''
+                  }`}
               >
                 {isSubmittingRefund ? 'Processing...' : 'Confirm & Process Refund'}
               </button>
@@ -13758,8 +13762,8 @@ function ReceiveStockView({ ingredients = [], products = [], API_URL, onRefresh,
     // 2. Single filtered match
     const matches = unifiedItems.all.filter(
       i => i.name.toLowerCase().includes(lower) ||
-           (i.barcode && i.barcode.toLowerCase().includes(lower)) ||
-           (i.sku && i.sku.toLowerCase().includes(lower))
+        (i.barcode && i.barcode.toLowerCase().includes(lower)) ||
+        (i.sku && i.sku.toLowerCase().includes(lower))
     );
     if (matches.length === 1) {
       const m = matches[0];
@@ -14206,11 +14210,10 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                       {new Date(t.created_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </td>
                     <td className="px-3 py-2.5 text-center">
-                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${
-                        t.quantity_change > 0
+                      <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${t.quantity_change > 0
                           ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : 'bg-amber-50 text-amber-700 border border-amber-200'
-                      }`}>
+                        }`}>
                         {t.transaction_type.replace('_', ' ')}
                       </span>
                     </td>
@@ -18451,11 +18454,10 @@ function SettingsPage({
                 </div>
               </div>
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold self-start sm:self-center ${
-                  activeTool
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold self-start sm:self-center ${activeTool
                     ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
                     : 'bg-gray-100 text-gray-600 border border-gray-200'
-                }`}
+                  }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${activeTool ? 'bg-cyan-500' : 'bg-gray-400'}`} />
                 {activeTool
@@ -18467,11 +18469,10 @@ function SettingsPage({
             {/* Feedback Alert */}
             {uploadStatus.msg && (
               <div
-                className={`px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border ${
-                  uploadStatus.type === 'error'
+                className={`px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border ${uploadStatus.type === 'error'
                     ? 'bg-red-50 border-red-200 text-red-700'
                     : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                }`}
+                  }`}
               >
                 {uploadStatus.type === 'error' ? (
                   <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
@@ -18511,11 +18512,10 @@ function SettingsPage({
                         setUploadStatus({ type: '', msg: '' });
                         setSelectedFile(null);
                       }}
-                      className={`flex flex-col items-center text-center p-3 rounded-xl border transition-all ${
-                        isSelected
+                      className={`flex flex-col items-center text-center p-3 rounded-xl border transition-all ${isSelected
                           ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-xs'
                           : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
-                      }`}
+                        }`}
                     >
                       <div className={`w-9 h-9 ${tool.bg} rounded-lg flex items-center justify-center mb-1.5`}>
                         <tool.icon className={`w-4 h-4 ${tool.color}`} />
@@ -18590,11 +18590,10 @@ function SettingsPage({
                         className="absolute inset-0 opacity-0 cursor-pointer z-10"
                       />
                       <div
-                        className={`w-full border-2 border-dashed rounded-lg py-2 px-3.5 flex items-center justify-between transition-colors ${
-                          selectedFile
+                        className={`w-full border-2 border-dashed rounded-lg py-2 px-3.5 flex items-center justify-between transition-colors ${selectedFile
                             ? 'border-cyan-400 bg-cyan-50/40'
                             : 'border-gray-300 bg-gray-50 hover:border-cyan-400 hover:bg-white'
-                        }`}
+                          }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
                           <Upload className={`w-4 h-4 shrink-0 ${selectedFile ? 'text-cyan-600' : 'text-gray-400'}`} />
@@ -18647,12 +18646,12 @@ function SettingsPage({
           </div>
         )}
         {currentView === 'settings-agent' && (
-          <AgentSettings 
+          <AgentSettings
             authHeaders={{
               'Authorization': `Bearer ${localStorage.getItem('token')}`,
               'Content-Type': 'application/json'
-            }} 
-            apiUrl={API_URL} 
+            }}
+            apiUrl={API_URL}
           />
         )}
       </div>
