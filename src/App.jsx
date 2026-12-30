@@ -8189,6 +8189,7 @@ function POSPage({
             startCameraScanner={startScanner}
             onSwitchToStandard={() => switchTerminalMode('standard')}
             isOnline={isOnline}
+            isCheckoutModalOpen={showPaymentModal || showSuccessOverlay}
           />
         ) : (
         <div className="flex flex-row h-full overflow-hidden">

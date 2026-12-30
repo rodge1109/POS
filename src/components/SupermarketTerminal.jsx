@@ -51,6 +51,7 @@ export default function SupermarketTerminal({
   startCameraScanner,
   onSwitchToStandard,
   isOnline,
+  isCheckoutModalOpen = false,
 }) {
   const [scanInput, setScanInput] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -106,12 +107,12 @@ export default function SupermarketTerminal({
     }, 30);
   };
 
-  // Keep barcode input focused on mount and whenever all sub-modals close
+  // Keep barcode input focused on mount and whenever all sub-modals or checkout modals close
   useEffect(() => {
-    if (!showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal && !sizePickerState) {
+    if (!isCheckoutModalOpen && !showSearchModal && !showQtyModal && !showDiscountModal && !showHoldModal && !showPriceCheckModal && !sizePickerState) {
       focusBarcode();
     }
-  }, [showSearchModal, showQtyModal, showDiscountModal, showHoldModal, showPriceCheckModal, sizePickerState]);
+  }, [isCheckoutModalOpen, showSearchModal, showQtyModal, showDiscountModal, showHoldModal, showPriceCheckModal, sizePickerState]);
 
   // Keep selectedIndex within bounds
   useEffect(() => {
@@ -455,6 +456,9 @@ export default function SupermarketTerminal({
   // Global keyboard shortcuts (Industry Standard F1-F10 + F12 alias)
   useEffect(() => {
     const onKeyDown = (e) => {
+      // Ignore Supermarket shortcuts when checkout/payment/success overlay is open
+      if (isCheckoutModalOpen) return;
+
       if (e.key === 'F1') {
         e.preventDefault();
         closeAllModals();
@@ -572,6 +576,18 @@ export default function SupermarketTerminal({
           e.preventDefault();
           const item = cartItems[selectedIndex];
           updateQuantity(item.id, (item.quantity || 1) - 1, item.selectedSize);
+        } else if (
+          e.key.length === 1 &&
+          !e.ctrlKey &&
+          !e.altKey &&
+          !e.metaKey &&
+          e.key !== '+' &&
+          e.key !== '=' &&
+          e.key !== '-' &&
+          !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+        ) {
+          // If focus drifted away from the barcode box (e.g. after clicking a button), redirect keystrokes to it
+          barcodeRef.current?.focus();
         }
       }
     };
