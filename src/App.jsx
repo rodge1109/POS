@@ -14734,6 +14734,7 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                     Qty {sortBy === 'stock' && (sortDir === 'asc' ? '↑' : '↓')}
                   </th>
                   <th className="text-center px-2 py-1.5 font-semibold text-gray-600 border-b w-14">Low</th>
+                  <th className="text-left px-2 py-1.5 font-semibold text-gray-600 border-b w-28">Stock Level</th>
                   <th className="text-center px-2 py-1.5 font-semibold text-gray-600 border-b w-16">Status</th>
                   <th className="text-center px-2 py-1.5 font-semibold text-gray-600 border-b w-20">Action</th>
                 </tr>
@@ -14768,6 +14769,39 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                         </td>
                         <td className="px-2 py-1 text-center text-gray-500">
                           {hasRecipe ? '—' : (product.low_stock_threshold || 10)}
+                        </td>
+                        <td className="px-2 py-1">
+                          {hasRecipe ? (
+                            <span className="text-[10px] text-gray-400">—</span>
+                          ) : (() => {
+                            const qty = Number(product.stock_quantity || 0);
+                            const low = Math.max(1, Number(product.low_stock_threshold || 10));
+                            const pct = qty <= 0 ? 0 : Math.min(100, Math.round((qty / (low * 3)) * 100));
+                            const barColor =
+                              qty <= 0
+                                ? 'bg-rose-500'
+                                : qty <= low
+                                ? 'bg-red-500'
+                                : qty <= low * 1.5
+                                ? 'bg-amber-500'
+                                : 'bg-emerald-500';
+                            return (
+                              <div
+                                className="flex items-center gap-1.5"
+                                title={`Stock: ${qty} | Reorder Level: ${low} (${pct}% of healthy 3× target)`}
+                              >
+                                <div className="w-16 h-2 bg-gray-200 rounded-full overflow-hidden shrink-0">
+                                  <div
+                                    className={`h-full rounded-full transition-all ${barColor}`}
+                                    style={{ width: `${qty <= 0 ? 0 : Math.max(8, pct)}%` }}
+                                  />
+                                </div>
+                                <span className={`text-[10px] font-mono tabular-nums font-semibold ${qty <= 0 ? 'text-rose-600' : qty <= low ? 'text-red-600' : qty <= low * 1.5 ? 'text-amber-600' : 'text-emerald-700'}`}>
+                                  {pct}%
+                                </span>
+                              </div>
+                            );
+                          })()}
                         </td>
                         <td className="px-2 py-1 text-center">
                           {hasRecipe ? (
@@ -14807,7 +14841,7 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                       </tr>
                       {isExpanded && (
                         <tr>
-                          <td colSpan="8" className="p-0 border-b">
+                          <td colSpan="10" className="p-0 border-b">
                             <InventoryLedger transactions={ledgerTransactions} loading={loadingLedger} unit="pc" />
                           </td>
                         </tr>
