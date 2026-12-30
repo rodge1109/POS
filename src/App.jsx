@@ -14686,14 +14686,14 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={downloadProductTemplate}
-              className="px-2.5 py-1 text-xs font-medium bg-gray-100 text-gray-700 border border-gray-300 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-2.5 py-1 text-xs font-semibold bg-white text-gray-900 border border-gray-900 rounded-lg hover:bg-gray-100 transition-colors"
             >
               Get CSV Template
             </button>
             <button
               onClick={() => productCsvInputRef.current?.click()}
               disabled={importingProductCsv}
-              className="px-2.5 py-1 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              className="px-2.5 py-1 text-xs font-semibold bg-cyan-600 text-white rounded-lg hover:bg-cyan-700 disabled:opacity-50 transition-colors"
             >
               {importingProductCsv ? 'Importing...' : 'Bulk Import Menu'}
             </button>
@@ -14765,7 +14765,7 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                   return (
                     <React.Fragment key={product.id}>
                       <tr
-                        className={`border-b hover:bg-blue-50 cursor-pointer ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} ${isExpanded ? 'bg-cyan-50/50 border-cyan-200' : ''}`}
+                        className={`border-b hover:bg-cyan-50/40 cursor-pointer ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'} ${isExpanded ? 'bg-cyan-50/60 border-cyan-200' : ''}`}
                         onClick={() => toggleLedger(product.id, 'product')}
                       >
                         <td className="px-2 py-1 text-sm font-medium text-gray-800">
@@ -14775,14 +14775,14 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                         <td className="px-2 py-1 text-gray-600 font-mono text-xs">{product.sku || '-'}</td>
                         <td className="px-2 py-1">
                           {product.last_expiry_date ? (
-                            <span className={`text-[10px] font-bold px-1 rounded ${new Date(product.last_expiry_date) < new Date() ? 'bg-red-500 text-white animate-pulse' : (new Date(product.last_expiry_date) < new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) ? 'bg-yellow-400 text-black' : 'text-gray-500')}`}>
+                            <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${new Date(product.last_expiry_date) < new Date() ? 'bg-gray-900 text-white' : (new Date(product.last_expiry_date) < new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) ? 'bg-gray-200 text-gray-900' : 'text-gray-500')}`}>
                               {new Date(product.last_expiry_date).toLocaleDateString()}
                             </span>
                           ) : '-'}
                         </td>
                         <td className="px-2 py-1 text-gray-500">{product.category}</td>
                         <td className="px-2 py-1 text-right text-gray-600">₱{(product.price || 0).toFixed(2)}</td>
-                        <td className={`px-2 py-1 text-center font-medium ${hasRecipe ? 'text-[10px] text-gray-400 italic' : (isLow ? 'text-red-600' : 'text-gray-800')}`}>
+                        <td className={`px-2 py-1 text-center font-semibold tabular-nums ${hasRecipe ? 'text-[10px] text-gray-400 italic font-normal' : (isLow ? 'text-gray-900' : 'text-gray-700')}`}>
                           {hasRecipe ? 'Made to Order' : (product.stock_quantity || 0)}
                         </td>
                         <td className="px-2 py-1 text-center text-gray-500">
@@ -14795,14 +14795,7 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                             const qty = Number(product.stock_quantity || 0);
                             const low = Math.max(1, Number(product.low_stock_threshold || 10));
                             const pct = qty <= 0 ? 0 : Math.min(100, Math.round((qty / (low * 3)) * 100));
-                            const barColor =
-                              qty <= 0
-                                ? 'bg-rose-500'
-                                : qty <= low
-                                ? 'bg-red-500'
-                                : qty <= low * 1.5
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-500';
+                            const barColor = qty <= low ? 'bg-gray-900' : 'bg-cyan-600';
                             return (
                               <div
                                 className="flex items-center gap-1.5"
@@ -14814,7 +14807,7 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                                     style={{ width: `${qty <= 0 ? 0 : Math.max(8, pct)}%` }}
                                   />
                                 </div>
-                                <span className={`text-[10px] font-mono tabular-nums font-semibold ${qty <= 0 ? 'text-rose-600' : qty <= low ? 'text-red-600' : qty <= low * 1.5 ? 'text-amber-600' : 'text-emerald-700'}`}>
+                                <span className={`text-[10px] font-mono tabular-nums font-semibold ${qty <= low ? 'text-gray-900' : 'text-cyan-700'}`}>
                                   {pct}%
                                 </span>
                               </div>
@@ -14823,11 +14816,11 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                         </td>
                         <td className="px-2 py-1 text-center">
                           {hasRecipe ? (
-                            <span className="text-[10px] px-1.5 py-0.5 bg-blue-50 text-blue-600 border border-blue-100 uppercase tracking-wider font-bold rounded">
+                            <span className="text-[10px] px-1.5 py-0.5 bg-gray-100 text-gray-700 border border-gray-300 uppercase tracking-wider font-bold rounded">
                               Composite
                             </span>
                           ) : (
-                            <span className={`text-xs px-1.5 py-0.5 ${isLow ? 'bg-red-100 text-red-600' : 'bg-cyan-100 text-cyan-600'}`}>
+                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded ${isLow ? 'bg-gray-900 text-white' : 'bg-cyan-50 text-cyan-700 border border-cyan-200'}`}>
                               {isLow ? 'LOW' : 'OK'}
                             </span>
                           )}
@@ -14850,7 +14843,7 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                                 setSelectedItemForBatches({ ...product, type: 'product' });
                                 setShowBatchesModal(true);
                               }}
-                              className="text-[10px] px-2 py-1 bg-orange-500 text-white font-bold rounded hover:bg-orange-600 transition-colors uppercase"
+                              className="text-[10px] px-2 py-1 bg-white text-gray-900 border border-gray-900 font-bold rounded hover:bg-gray-100 transition-colors uppercase"
                             >
                               Batches
                             </button>
