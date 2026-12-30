@@ -283,6 +283,43 @@ export const TOOL_DECLARATIONS = [
       required: ['category', 'adjust_type', 'value'],
     },
   },
+  {
+    type: 'function',
+    name: 'list_employees',
+    description: 'List staff/employees (name, username, role, active status). Never exposes PINs.',
+    parameters: { type: 'object', properties: {} },
+  },
+  {
+    type: 'function',
+    name: 'propose_add_employee',
+    description: 'Prepare adding a new staff member / cashier / waiter / manager / admin. Only call this AFTER you have all 4 required fields: name, username, 4-digit pin, and role. Returns a confirmation card for the admin to approve.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: { type: 'string', description: 'Full name (e.g. Maria Santos)' },
+        username: { type: 'string', description: 'Short login username, lowercase, no spaces (e.g. maria)' },
+        pin: { type: 'string', description: 'Exactly 4 numeric digits (e.g. 2468)' },
+        role: { type: 'string', enum: ['cashier', 'waiter', 'manager', 'admin'], description: 'Staff role' },
+      },
+      required: ['name', 'username', 'pin', 'role'],
+    },
+  },
+  {
+    type: 'function',
+    name: 'propose_update_employee',
+    description: 'Prepare updating an existing staff member (name, role, 4-digit PIN, or active status). Returns a confirmation card for the admin to approve.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name_or_username: { type: 'string', description: 'Existing employee name or username' },
+        name: { type: 'string', description: 'New full name (optional)' },
+        role: { type: 'string', enum: ['cashier', 'waiter', 'manager', 'admin'], description: 'New role (optional)' },
+        pin: { type: 'string', description: 'New 4-digit PIN (optional)' },
+        active: { type: 'boolean', description: 'true to activate, false to deactivate (optional)' },
+      },
+      required: ['name_or_username'],
+    },
+  },
 ];
 
 const num = (v) => Number(v || 0);
@@ -1011,6 +1048,124 @@ const tools = {
       },
     };
   },
+
+  async list_employees(companyId) {
+    const { rows } = await pool.query(
+      `SELECT id, username, name, role, COALESCE(active, true) AS active
+         FROM employees
+        WHERE company_id::text = $1::text
+        ORDER BY name ASC`,
+      [companyId]
+    );
+    return { employees: rows, count: rows.length };
+  },
+
+  async propose_add_employee(companyId, { name = '', username = '', pin = '', role = 'cashier' } = {}) {
+    const cleanName = String(name || '').trim();
+    const cleanUser = String(username || '').trim().toLowerCase().replace(/\s+/g, '');
+    const cleanPin = String(pin || '').trim();
+    const cleanRole = String(role || 'cashier').trim().toLowerCase();
+
+    if (!cleanName) return { error: 'Full name is required.' };
+    if (!cleanUser) return { error: 'Username is required.' };
+    if (!/^\d{4}$/.test(cleanPin)) return { error: 'PIN must be exactly 4 numeric digits.' };
+    if (!['cashier', 'waiter', 'manager', 'admin'].includes(cleanRole)) {
+      return { error: 'Role must be one of: cashier, waiter, manager, admin.' };
+    }
+
+    const [dupUser, dupPin] = await Promise.all([
+      pool.query(
+        'SELECT id FROM employees WHERE LOWER(username) = LOWER($1) AND company_id::text = $2::text',
+        [cleanUser, companyId]
+      ),
+      pool.query(
+        'SELECT id FROM employees WHERE pin::text = $1 AND company_id::text = $2::text',
+        [cleanPin, companyId]
+      ),
+    ]);
+    if (dupUser.rows.length > 0) return { error: `Username "${cleanUser}" is already taken in this store.` };
+    if (dupPin.rows.length > 0) return { error: `PIN "${cleanPin}" is already in use by another staff member. Ask for a different 4-digit PIN.` };
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'add_employee',
+        title: 'Add Staff / Employee',
+        summary: `Add ${cleanName} (${cleanRole})`,
+        details: [
+          { label: 'Full Name', value: cleanName },
+          { label: 'Username', value: cleanUser },
+          { label: 'Role', value: cleanRole.toUpperCase() },
+          { label: '4-Digit POS PIN', value: cleanPin },
+        ],
+        payload: { name: cleanName, username: cleanUser, pin: cleanPin, role: cleanRole },
+      },
+    };
+  },
+
+  async propose_update_employee(companyId, { name_or_username = '', name, role, pin, active } = {}) {
+    const q = String(name_or_username || '').trim();
+    if (!q) return { error: 'Employee name or username is required.' };
+    const pattern = `%${q}%`;
+    const { rows } = await pool.query(
+      `SELECT id, username, name, role, COALESCE(active, true) AS active
+         FROM employees
+        WHERE company_id::text = $1::text
+          AND (name ILIKE $2 OR username ILIKE $2)
+        ORDER BY CASE WHEN LOWER(username) = LOWER($3) OR LOWER(name) = LOWER($3) THEN 0 ELSE 1 END, name ASC
+        LIMIT 5`,
+      [companyId, pattern, q]
+    );
+    if (rows.length === 0) return { error: `No employee found matching "${q}".` };
+    if (rows.length > 1 && rows[0].name.toLowerCase() !== q.toLowerCase() && rows[0].username.toLowerCase() !== q.toLowerCase()) {
+      return { ambiguous: true, message: `Multiple staff match "${q}".`, candidates: rows.map(r => ({ name: r.name, username: r.username, role: r.role })) };
+    }
+
+    const emp = rows[0];
+    const updates = {};
+    const details = [{ label: 'Staff', value: `${emp.name} (@${emp.username})` }];
+    if (name !== undefined && String(name).trim()) {
+      updates.name = String(name).trim();
+      details.push({ label: 'Name', value: `${emp.name} → ${updates.name}` });
+    }
+    if (role !== undefined && String(role).trim()) {
+      const r = String(role).trim().toLowerCase();
+      if (!['cashier', 'waiter', 'manager', 'admin'].includes(r)) {
+        return { error: 'Role must be one of: cashier, waiter, manager, admin.' };
+      }
+      updates.role = r;
+      details.push({ label: 'Role', value: `${emp.role} → ${r.toUpperCase()}` });
+    }
+    if (pin !== undefined && String(pin).trim()) {
+      const p = String(pin).trim();
+      if (!/^\d{4}$/.test(p)) return { error: 'PIN must be exactly 4 numeric digits.' };
+      const dupPin = await pool.query(
+        'SELECT id FROM employees WHERE pin::text = $1 AND id != $2 AND company_id::text = $3::text',
+        [p, emp.id, companyId]
+      );
+      if (dupPin.rows.length > 0) return { error: `PIN "${p}" is already in use by another employee.` };
+      updates.pin = p;
+      details.push({ label: 'POS PIN', value: `•••• → ${p}` });
+    }
+    if (active !== undefined) {
+      updates.active = Boolean(active);
+      details.push({ label: 'Status', value: `${emp.active ? 'Active' : 'Inactive'} → ${updates.active ? 'Active' : 'Inactive'}` });
+    }
+    if (Object.keys(updates).length === 0) {
+      return { error: 'Specify at least one field to update (name, role, pin, or active).' };
+    }
+
+    return {
+      ready_for_confirmation: true,
+      pending_action: {
+        type: 'update_employee',
+        title: 'Update Staff Member',
+        summary: `Update ${emp.name}`,
+        details,
+        payload: { employee_id: emp.id, current_name: emp.name, updates },
+      },
+    };
+  },
 };
 
 export async function runTool(name, args, companyId) {
@@ -1237,6 +1392,44 @@ export async function executeAssistantAction(action, companyId, actorName = 'AI 
           );
       await client.query('COMMIT');
       return { message: `Updated prices on ${upd.rows.length} product(s) in "${category}".` };
+    }
+
+    if (type === 'add_employee') {
+      const { name, username, pin, role = 'cashier' } = payload;
+      const ins = await client.query(
+        `INSERT INTO employees (username, pin, name, role, company_id, password_hash, permissions)
+         VALUES ($1, $2, $3, $4, $5, $6, '{}')
+         RETURNING id, username, name, role`,
+        [username.toLowerCase().trim(), pin, name, role, companyId, pin]
+      );
+      await client.query('COMMIT');
+      const created = ins.rows[0];
+      return { message: `Added ${created.name} (@${created.username}) as ${created.role.toUpperCase()} with PIN ${pin}.` };
+    }
+
+    if (type === 'update_employee') {
+      const { employee_id, updates = {} } = payload;
+      const allowed = ['name', 'role', 'pin', 'active'];
+      const sets = [];
+      const params = [];
+      let idx = 1;
+      for (const k of allowed) {
+        if (Object.prototype.hasOwnProperty.call(updates, k)) {
+          sets.push(`${k} = $${idx++}`);
+          params.push(updates[k]);
+        }
+      }
+      if (sets.length === 0) throw new Error('No employee fields to update.');
+      params.push(employee_id, companyId);
+      const upd = await client.query(
+        `UPDATE employees SET ${sets.join(', ')}, updated_at = CURRENT_TIMESTAMP
+          WHERE id = $${idx++} AND company_id::text = $${idx}::text
+          RETURNING id, name, role, active`,
+        params
+      );
+      if (upd.rows.length === 0) throw new Error('Employee not found.');
+      await client.query('COMMIT');
+      return { message: `Updated staff member "${upd.rows[0].name}" successfully.` };
     }
 
     throw new Error(`Unsupported action type: ${type}`);

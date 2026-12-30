@@ -31,6 +31,9 @@ const TOOL_LABELS = {
   get_reorder_forecast: 'Reorder forecast',
   get_margin_alerts: 'Margin check',
   get_shift_reconciliation: 'Shift recon',
+  list_employees: 'Staff list',
+  propose_add_employee: 'Add staff',
+  propose_update_employee: 'Update staff',
 };
 
 const VOICE_KEY = 'pos_ai_voice_replies';

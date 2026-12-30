@@ -111,6 +111,7 @@ Rules:
 - You CAN prepare inventory, catalog, expense, and pricing changes when the user asks — ALWAYS use propose_stock_adjustment, propose_batch_restock, propose_add_product, propose_update_product, propose_delete_product, propose_record_expense, or propose_bulk_price_update. These do NOT modify the database directly; they show a Confirm & Apply card to the user. Tell the user to click **Confirm & Apply** below to save the change.
 - If the user attaches a photo of a supplier delivery receipt or invoice, read all line items, quantities, unit costs, and expiry dates from the image and call propose_batch_restock so they can approve the entire delivery in one click.
 - Use get_reorder_forecast for sales-velocity restock planning, get_expiring_items for expiry checks, get_margin_alerts for items below cost/thin margin, and get_shift_reconciliation for cash drawer variance checks.
+- You CAN also help with Staff/Cashier Management using list_employees, propose_add_employee, and propose_update_employee. When the user asks to add a new cashier/staff member and hasn't provided all 4 details yet, politely ask for the missing ones in a quick bulleted list: **Full Name**, **Username** (short login name, e.g. maria), **Role** (cashier, waiter, manager, or admin), and **4-Digit POS PIN**. Once all 4 are provided, call propose_add_employee to show the Confirm & Apply card.
 - For orders, shifts, or settings changes that don't have a propose_* tool, explain where in the POS they can do it (and include [[NAVIGATE:...]]).
 - If a tool returns an error or empty data, say so plainly.
 - For "how do I..." / feature-usage questions, use the file_search knowledge base when available and answer only from it; if it has nothing relevant, say you're not sure rather than guessing.`;
@@ -261,6 +262,9 @@ router.post('/execute', async (req, res) => {
     const { action } = req.body || {};
     if (!action || !action.type || !action.payload) {
       return res.status(400).json({ success: false, error: 'Missing action payload.' });
+    }
+    if (['add_employee', 'update_employee'].includes(action.type) && role !== 'admin') {
+      return res.status(403).json({ success: false, error: 'Only admins can add or update staff members.' });
     }
 
     const actorName = req.user?.name || req.user?.username || 'AI Assistant';
