@@ -1589,7 +1589,7 @@ export function SupermarketCheckoutModal({
                 value={amountReceived}
                 onChange={(e) => setAmountReceived(e.target.value)}
                 placeholder="0.00"
-                className="w-full px-4 py-3 bg-[#0B1220] border-2 border-cyan-500 rounded-lg text-3xl font-mono font-black text-right text-cyan-300 focus:outline-none focus:border-cyan-400"
+                className="payment-amount-input w-full px-4 py-3 bg-[#0B1220] border-2 border-cyan-500 rounded-lg text-2xl sm:text-3xl font-mono font-black text-right text-cyan-300 focus:outline-none focus:border-cyan-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
               />
               <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
                 <button
