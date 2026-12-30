@@ -6344,42 +6344,52 @@ function CompanyRegistrationPage({ onSuccess, onBack }) {
         <form onSubmit={handleSubmit} autoComplete="off" className="px-8 md:px-10 pb-10 space-y-4">
           <div className="space-y-3">
             <div>
-              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
-                1. Company / Store Name *
+              <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                Store / Business Name *
               </label>
-              <input required type="text" placeholder="e.g. Lumina Pharmacy & Mart" value={formData.companyName} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, companyName: e.target.value })} />
+              <input required type="text" placeholder="e.g. Lumina Pharmacy & Mart" value={formData.companyName} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, companyName: e.target.value })} />
             </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
-                  2. Owner Name *
+                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                  Owner Name *
                 </label>
-                <input required type="text" placeholder="e.g. Juan Dela Cruz" value={formData.ownerName} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, ownerName: e.target.value })} />
+                <input required type="text" placeholder="e.g. Juan Dela Cruz" value={formData.ownerName} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, ownerName: e.target.value })} />
               </div>
               <div>
-                <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
-                  3. Owner POS PIN (4 digits) *
+                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                  Owner POS PIN (4 Digits) *
                 </label>
-                <input required type="text" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="e.g. 1234" value={formData.pin} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-center font-black tracking-widest focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '') })} />
+                <input required type="text" inputMode="numeric" maxLength={4} autoComplete="off" placeholder="e.g. 1234" value={formData.pin} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-center font-black tracking-widest focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, pin: e.target.value.replace(/\D/g, '') })} />
+                <p className="text-[10px] text-gray-500 mt-1 ml-1">4-digit PIN for the POS register.</p>
               </div>
             </div>
+
             <div>
-              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
-                4. Company Store ID (6 digits, optional)
+              <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                Store ID (6-Digit Company Code — Optional)
               </label>
-              <input type="text" inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Leave blank to auto-generate (e.g. 482910)" value={formData.loginPin} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, loginPin: e.target.value.replace(/\D/g, '') })} />
+              <input type="text" inputMode="numeric" maxLength={6} autoComplete="off" placeholder="Leave blank to auto-generate (e.g. 482910)" value={formData.loginPin} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, loginPin: e.target.value.replace(/\D/g, '') })} />
+              <p className="text-[10px] text-gray-500 mt-1 ml-1">Identifies your store when staff log in with their 4-digit PIN.</p>
             </div>
-            <div>
-              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
-                5. Admin Login Email *
-              </label>
-              <input required type="email" name="store_admin_email" autoComplete="off" placeholder="e.g. owner@mystore.com" value={formData.email} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, email: e.target.value })} />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-gray-600 uppercase tracking-wide mb-1 ml-1">
-                6. Admin Portal Password (min 6 chars) *
-              </label>
-              <input required type="password" name="store_admin_password" autoComplete="new-password" minLength={6} placeholder="Minimum 6 characters" value={formData.password} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, password: e.target.value })} />
+
+            <div className="pt-2 border-t border-gray-100 space-y-3">
+              <p className="text-[10px] font-bold text-cyan-700 uppercase tracking-wider ml-1">
+                Admin Portal Login (Email & Password)
+              </p>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                  Admin Email (Username) *
+                </label>
+                <input required type="email" name="store_admin_email" autoComplete="off" placeholder="e.g. owner@mystore.com" value={formData.email} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, email: e.target.value })} />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
+                  Admin Password (min 6 characters) *
+                </label>
+                <input required type="password" name="store_admin_password" autoComplete="new-password" minLength={6} placeholder="Minimum 6 characters" value={formData.password} className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" onChange={e => setFormData({ ...formData, password: e.target.value })} />
+              </div>
             </div>
           </div>
           {error && <div className="bg-red-50 text-red-500 text-[10px] font-black uppercase p-4 rounded-2xl text-center border border-red-100">{error}</div>}
