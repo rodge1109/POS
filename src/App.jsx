@@ -10332,7 +10332,7 @@ function CustomersPage({ setCurrentPage }) {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setCurrentPage('pos')}
-              className="px-3.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-50 transition-colors"
+              className="px-3.5 py-1.5 bg-white border border-gray-900 rounded-lg text-xs font-semibold text-gray-900 hover:bg-gray-100 transition-colors"
             >
               Exit to POS
             </button>
@@ -10356,7 +10356,7 @@ function CustomersPage({ setCurrentPage }) {
             <p className="text-[11px] text-gray-400">Registered Customers</p>
           </div>
           <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
-            <div className="flex items-center gap-2 text-purple-600 mb-1">
+            <div className="flex items-center gap-2 text-gray-700 mb-1">
               <TrendingUp className="w-4 h-4" />
               <span className="text-[11px] font-semibold uppercase tracking-wide">Loyalty Pool</span>
             </div>
@@ -10364,15 +10364,15 @@ function CustomersPage({ setCurrentPage }) {
             <p className="text-[11px] text-gray-400">Total Points Issued</p>
           </div>
           <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
-            <div className="flex items-center gap-2 text-orange-600 mb-1">
+            <div className="flex items-center gap-2 text-gray-700 mb-1">
               <AlertTriangle className="w-4 h-4" />
               <span className="text-[11px] font-semibold uppercase tracking-wide">Credit Exposure</span>
             </div>
-            <p className="text-xl font-bold text-orange-600 tabular-nums">₱{totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">₱{totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             <p className="text-[11px] text-gray-400">Outstanding Balances</p>
           </div>
           <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
-            <div className="flex items-center gap-2 text-emerald-600 mb-1">
+            <div className="flex items-center gap-2 text-gray-700 mb-1">
               <PieChart className="w-4 h-4" />
               <span className="text-[11px] font-semibold uppercase tracking-wide">Avg Engagement</span>
             </div>
@@ -12942,20 +12942,16 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                       <td className="px-3 py-2 text-xs font-semibold text-gray-900 tabular-nums">#{order.order_number}</td>
                       <td className="px-3 py-2 text-xs text-gray-500 tabular-nums">{new Date(order.created_at).toLocaleString()}</td>
                       <td className="px-3 py-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${order.order_type === 'pos' ? 'bg-blue-100 text-blue-700' : 'bg-cyan-100 text-cyan-700'
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${order.order_type === 'pos' ? 'bg-gray-100 text-gray-800 border border-gray-300' : 'bg-cyan-50 text-cyan-700 border border-cyan-200'
                           }`}>{order.order_type?.toUpperCase()}</span>
                       </td>
                       <td className="px-3 py-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${order.order_status === 'completed' ? 'bg-cyan-100 text-cyan-700' :
-                          order.order_status === 'received' ? 'bg-blue-100 text-blue-700' :
-                            order.order_status === 'preparing' ? 'bg-orange-100 text-orange-700' :
-                              order.order_status === 'open' ? 'bg-cyan-100 text-cyan-700' :
-                                order.order_status === 'pending' ? 'bg-yellow-100 text-yellow-700' :
-                                  order.order_status === 'refunded' ? 'bg-red-100 text-red-700' :
-                                    'bg-gray-100 text-gray-700'
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${['completed', 'open'].includes(order.order_status) ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' :
+                          ['refunded', 'voided'].includes(order.order_status) ? 'bg-gray-900 text-white' :
+                            'bg-gray-100 text-gray-700 border border-gray-200'
                           }`}>{order.order_status}</span>
                         {order.adjustment_count > 0 && (
-                          <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-600">{order.adjustment_count} adj</span>
+                          <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-gray-900 text-white">{order.adjustment_count} adj</span>
                         )}
                       </td>
                       <td className="px-3 py-2 text-right text-xs font-semibold text-gray-900 tabular-nums">Php {(parseFloat(order.total_amount) || 0).toFixed(2)}</td>
@@ -12963,14 +12959,14 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                         <div className="flex justify-center items-center gap-1.5">
                           <button
                             onClick={() => handleViewOrderDetails(order)}
-                            className="text-blue-700 hover:bg-blue-100 text-[11px] font-semibold px-2 py-0.5 bg-blue-50 rounded transition-colors"
+                            className="text-gray-900 bg-white border border-gray-900 hover:bg-gray-100 text-[11px] font-semibold px-2.5 py-0.5 rounded transition-colors"
                           >
                             View
                           </button>
                           {!['refunded', 'voided'].includes(String(order.order_status || '').toLowerCase()) && (
                             <button
                               onClick={() => handleOpenRefundModal(order)}
-                              className="text-red-700 hover:bg-red-100 text-[11px] font-semibold px-2 py-0.5 bg-red-50 rounded border border-red-200 transition-colors"
+                              className="text-white bg-gray-900 hover:bg-black text-[11px] font-semibold px-2.5 py-0.5 rounded transition-colors"
                             >
                               Refund / Void
                             </button>
@@ -14006,25 +14002,25 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                     <td className="px-3 py-2.5 whitespace-nowrap text-gray-600 font-medium">
                       {new Date(t.created_at).toLocaleDateString('en-PH', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </td>
-                    <td className="px-3 py-2 text-center">
+                    <td className="px-3 py-2.5 text-center">
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${
                         t.quantity_change > 0
-                          ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
-                          : 'bg-gray-900 text-white'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
                       }`}>
                         {t.transaction_type.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className={`px-3 py-2 text-right font-mono tabular-nums font-bold ${t.quantity_change > 0 ? 'text-cyan-700' : 'text-gray-900'}`}>
+                    <td className={`px-3 py-2.5 text-right font-mono tabular-nums font-bold ${t.quantity_change > 0 ? 'text-emerald-600' : 'text-red-600'}`}>
                       {t.quantity_change > 0 ? '+' : ''}{parseFloat(t.quantity_change).toFixed(2)}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono tabular-nums font-bold text-gray-900 bg-gray-50/50">
+                    <td className="px-3 py-2.5 text-right font-mono tabular-nums font-bold text-gray-900 bg-gray-50/50">
                       {parseFloat(t.quantity_after || 0).toFixed(2)}
                       <span className="text-[11px] font-sans font-medium text-gray-500 ml-1">{unit || 'pc'}</span>
                     </td>
-                    <td className="px-3 py-2 text-center">
+                    <td className="px-3 py-2.5 text-center">
                       {t.expiry_date ? (
-                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${new Date(t.expiry_date) < new Date() ? 'bg-gray-900 text-white' : 'bg-cyan-50 text-cyan-800 border border-cyan-200'}`}>
+                        <span className={`px-2 py-0.5 rounded-md text-[11px] font-mono font-bold ${new Date(t.expiry_date) < new Date() ? 'bg-red-600 text-white' : 'bg-cyan-50 text-cyan-800 border border-cyan-200'}`}>
                           {new Date(t.expiry_date).toLocaleDateString()}
                         </span>
                       ) : (
@@ -16385,7 +16381,7 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
               {employee?.role === 'admin' && (
                 <button
                   onClick={onOpenChangeAdminPasswordModal}
-                  className="bg-amber-500 text-white px-3.5 py-1.5 rounded-lg hover:bg-amber-600 font-semibold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                  className="bg-white text-gray-900 border border-gray-900 px-3.5 py-1.5 rounded-lg hover:bg-gray-100 font-semibold text-xs transition-colors flex items-center gap-1.5"
                 >
                   <Key className="w-4 h-4" />
                   Change Admin Password
@@ -16437,22 +16433,22 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                       </td>
                       <td className="px-3 py-2 text-xs text-gray-600 font-medium">{emp.username}</td>
                       <td className="px-3 py-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${emp.role === 'admin' ? 'bg-purple-100 text-purple-700' :
-                          emp.role === 'manager' ? 'bg-blue-100 text-blue-700' :
+                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${emp.role === 'admin' ? 'bg-gray-900 text-white' :
+                          emp.role === 'manager' ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' :
                             'bg-gray-100 text-gray-600'
                           }`}>{emp.role}</span>
                       </td>
                       <td className="px-3 py-2 text-center">
-                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.active ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'
+                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.active ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-gray-100 text-gray-500'
                           }`}>
-                          <div className={`w-1.5 h-1.5 rounded-full ${emp.active ? 'bg-emerald-500' : 'bg-red-500'}`} />
+                          <div className={`w-1.5 h-1.5 rounded-full ${emp.active ? 'bg-cyan-600' : 'bg-gray-400'}`} />
                           {emp.active ? 'Active' : 'Inactive'}
                         </span>
                       </td>
                       <td className="px-3 py-2 text-center">
                         <div className="flex items-center justify-center gap-2">
                           <button
-                            className="text-amber-700 bg-amber-50 hover:bg-amber-100 px-2 py-0.5 rounded text-[11px] font-semibold transition-colors"
+                            className="text-gray-900 bg-white border border-gray-900 hover:bg-gray-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
                             onClick={() => {
                               setEditFormData({
                                 id: emp.id,
@@ -16469,7 +16465,7 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                             Edit
                           </button>
                           <button
-                            className="text-cyan-700 bg-cyan-50 hover:bg-cyan-100 px-2 py-0.5 rounded text-[11px] font-semibold transition-colors"
+                            className="text-cyan-700 bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
                             onClick={() => {
                               setSelectedEmpForPerms(emp);
                               setCurrentPage('staff-permissions');
