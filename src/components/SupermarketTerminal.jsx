@@ -1445,7 +1445,13 @@ export function SupermarketCheckoutModal({
   onClose,
 }) {
   const cashInputRef = useRef(null);
+  const splitInput1Ref = useRef(null);
   const [custQuery, setCustQuery] = useState('');
+  const [splitMethod1, setSplitMethod1] = useState('cash');
+  const [splitAmount1, setSplitAmount1] = useState('');
+  const [splitMethod2, setSplitMethod2] = useState('gcash');
+  const [splitAmount2, setSplitAmount2] = useState('');
+  const [splitRef, setSplitRef] = useState('');
 
   // Auto-select exact amount and focus tendered input on open
   useEffect(() => {
@@ -1456,23 +1462,36 @@ export function SupermarketCheckoutModal({
     }, 30);
   }, []);
 
-  // Re-focus cash input when switching back to cash
+  // Re-focus cash or split input when switching payment method
   useEffect(() => {
     if (paymentMethod === 'cash') {
       setTimeout(() => {
         cashInputRef.current?.focus();
         cashInputRef.current?.select();
       }, 20);
+    } else if (paymentMethod === 'split') {
+      setTimeout(() => {
+        splitInput1Ref.current?.focus();
+        splitInput1Ref.current?.select();
+      }, 20);
     }
   }, [paymentMethod]);
 
-  const receivedNum = parseFloat(amountReceived) || 0;
+  const splitA1 = parseFloat(splitAmount1) || 0;
+  const splitA2 = parseFloat(splitAmount2) || 0;
+  const splitTotal = Math.round((splitA1 + splitA2) * 100) / 100;
+
+  const receivedNum = paymentMethod === 'split' ? splitTotal : (parseFloat(amountReceived) || 0);
   const changeDue = Math.max(0, Math.round((receivedNum - total) * 100) / 100);
   const isCashShort = paymentMethod === 'cash' && receivedNum < total;
+  const isSplitShort =
+    paymentMethod === 'split' && (splitTotal < total - 0.005 || splitA1 <= 0 || splitA2 <= 0);
+  const isShort = isCashShort || (paymentMethod === 'split' && splitTotal < total - 0.005);
 
   const canSubmit =
     !isProcessingPayment &&
     !isCashShort &&
+    !isSplitShort &&
     (paymentMethod !== 'credit' || Boolean(selectedCustomer));
 
   // Keyboard shortcuts inside checkout: Enter = Complete & Print, Esc = Cancel
@@ -1490,7 +1509,18 @@ export function SupermarketCheckoutModal({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (canSubmit) onConfirm();
+    if (!canSubmit) return;
+    if (paymentMethod === 'split') {
+      const mLabel = (m) => (m === 'gcash' ? 'GCash' : m === 'card' ? 'Card' : 'Cash');
+      const refSuffix = splitRef.trim() ? ` (Ref: ${splitRef.trim()})` : '';
+      const breakdown = `${mLabel(splitMethod1)}: ${splitA1.toFixed(2)} + ${mLabel(splitMethod2)}: ${splitA2.toFixed(2)}${refSuffix}`;
+      onConfirm({
+        amountReceivedOverride: splitTotal,
+        paymentReferenceOverride: breakdown,
+      });
+      return;
+    }
+    onConfirm();
   };
 
   const quickBills = [50, 100, 200, 500, 1000, 2000];
@@ -1539,20 +1569,20 @@ export function SupermarketCheckoutModal({
             </div>
             <div
               className={`rounded-lg p-3.5 border ${
-                isCashShort
+                isShort
                   ? 'bg-red-950/50 border-red-500/60'
                   : 'bg-cyan-950/50 border-cyan-500/60'
               }`}
             >
               <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-                {isCashShort ? 'Short By' : 'Change Due'}
+                {isShort ? 'Short By' : 'Change Due'}
               </p>
               <p
                 className={`text-2xl sm:text-3xl font-black font-mono mt-1 ${
-                  isCashShort ? 'text-red-400' : 'text-cyan-300'
+                  isShort ? 'text-red-400' : 'text-cyan-300'
                 }`}
               >
-                {isCashShort
+                {isShort
                   ? formatMoney(Math.round((total - receivedNum) * 100) / 100)
                   : formatMoney(changeDue)}
               </p>
@@ -1560,19 +1590,26 @@ export function SupermarketCheckoutModal({
           </div>
 
           {/* Payment Method Row */}
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             {[
               { id: 'cash', label: 'Cash' },
               { id: 'gcash', label: 'GCash' },
               { id: 'card', label: 'Card' },
               { id: 'credit', label: 'Credit' },
+              { id: 'split', label: 'Split' },
             ].map((m) => (
               <button
                 key={m.id}
                 type="button"
                 onClick={() => {
                   setPaymentMethod(m.id);
-                  if (m.id !== 'cash') setAmountReceived(Number(total || 0).toFixed(2));
+                  if (m.id === 'split') {
+                    setSplitAmount1('');
+                    setSplitAmount2(Number(total || 0).toFixed(2));
+                    setAmountReceived(Number(total || 0).toFixed(2));
+                  } else if (m.id !== 'cash') {
+                    setAmountReceived(Number(total || 0).toFixed(2));
+                  }
                 }}
                 className={`py-2.5 rounded-lg border text-xs font-black uppercase tracking-wide transition-colors ${
                   paymentMethod === m.id
@@ -1637,6 +1674,98 @@ export function SupermarketCheckoutModal({
                     ₱{bill}
                   </button>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* Split Payment */}
+          {paymentMethod === 'split' && (
+            <div className="space-y-3 bg-[#0B1220] border border-slate-800 rounded-lg p-3.5">
+              <div className="grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                    Payment 1
+                  </label>
+                  <select
+                    value={splitMethod1}
+                    onChange={(e) => setSplitMethod1(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-[#162032] border border-slate-700 rounded-lg text-xs font-bold uppercase text-white focus:outline-none focus:border-cyan-400"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="gcash">GCash</option>
+                    <option value="card">Card</option>
+                  </select>
+                </div>
+                <div className="col-span-7">
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                    Amount 1
+                  </label>
+                  <input
+                    ref={splitInput1Ref}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={splitAmount1}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSplitAmount1(val);
+                      const v1 = parseFloat(val) || 0;
+                      const rem = Math.max(0, Math.round((total - v1) * 100) / 100);
+                      setSplitAmount2(rem > 0 ? rem.toFixed(2) : '0.00');
+                    }}
+                    placeholder="0.00"
+                    className="w-full px-3 py-2 bg-[#111827] border border-cyan-500/70 rounded-lg text-right text-lg font-mono font-black text-white focus:outline-none focus:border-cyan-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-12 gap-2 items-center">
+                <div className="col-span-5">
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                    Payment 2
+                  </label>
+                  <select
+                    value={splitMethod2}
+                    onChange={(e) => setSplitMethod2(e.target.value)}
+                    className="w-full px-2.5 py-2 bg-[#162032] border border-slate-700 rounded-lg text-xs font-bold uppercase text-white focus:outline-none focus:border-cyan-400"
+                  >
+                    <option value="gcash">GCash</option>
+                    <option value="card">Card</option>
+                    <option value="cash">Cash</option>
+                  </select>
+                </div>
+                <div className="col-span-7">
+                  <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                    Amount 2
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={splitAmount2}
+                    onChange={(e) => setSplitAmount2(e.target.value)}
+                    placeholder="0.00"
+                    className="w-full px-3 py-2 bg-[#111827] border border-slate-700 rounded-lg text-right text-lg font-mono font-black text-white focus:outline-none focus:border-cyan-400 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">
+                  Reference / Approval # (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={splitRef}
+                  onChange={(e) => setSplitRef(e.target.value)}
+                  placeholder="GCash / Card reference number..."
+                  className="w-full px-3 py-2 bg-[#111827] border border-slate-700 rounded-lg text-xs font-mono text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-800">
+                <span className="text-slate-400 font-bold uppercase">Total Tendered</span>
+                <span className="font-mono font-black text-cyan-300">{formatMoney(splitTotal)}</span>
               </div>
             </div>
           )}

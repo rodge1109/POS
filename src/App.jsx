@@ -3778,8 +3778,8 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                       type="button"
                       onClick={() => setInventoryAlertTab('critical')}
                       className={`text-left rounded-xl p-4 border transition-all ${inventoryAlertTab === 'critical'
-                          ? 'bg-red-50 border-red-400 ring-2 ring-red-200'
-                          : 'bg-white border-gray-200 hover:border-red-300'
+                        ? 'bg-red-50 border-red-400 ring-2 ring-red-200'
+                        : 'bg-white border-gray-200 hover:border-red-300'
                         }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -3796,8 +3796,8 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                       type="button"
                       onClick={() => setInventoryAlertTab('nearing')}
                       className={`text-left rounded-xl p-4 border transition-all ${inventoryAlertTab === 'nearing'
-                          ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-200'
-                          : 'bg-white border-gray-200 hover:border-amber-300'
+                        ? 'bg-amber-50 border-amber-400 ring-2 ring-amber-200'
+                        : 'bg-white border-gray-200 hover:border-amber-300'
                         }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -3812,8 +3812,8 @@ function DashboardPage({ setCurrentPage, employee, pendingOrderCount = 0, conver
                       type="button"
                       onClick={() => setInventoryAlertTab('out')}
                       className={`text-left rounded-xl p-4 border transition-all ${inventoryAlertTab === 'out'
-                          ? 'bg-rose-50 border-rose-400 ring-2 ring-rose-200'
-                          : 'bg-white border-gray-200 hover:border-rose-300'
+                        ? 'bg-rose-50 border-rose-400 ring-2 ring-rose-200'
+                        : 'bg-white border-gray-200 hover:border-rose-300'
                         }`}
                     >
                       <div className="flex items-center justify-between mb-1">
@@ -6435,37 +6435,25 @@ function AdminLoginPage({ onLogin, onBack }) {
   return (
     <div className="fixed inset-0 bg-gray-100 flex items-center justify-center z-[110] animate-fadeIn">
       <div className="bg-white w-full h-full lg:h-auto lg:max-w-sm lg:rounded-[2.5rem] shadow-2xl overflow-hidden border border-gray-100 flex flex-col justify-center">
-        <div className="px-8 pt-8 pb-4 text-center">
-          <div className="w-14 h-14 bg-cyan-50 border border-cyan-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <User className="w-7 h-7 text-cyan-600" />
+        <div className="p-10 text-center">
+          <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <User className="w-8 h-8 text-cyan-600" />
           </div>
-          <h2 className="text-xl font-black text-gray-900 tracking-tight uppercase">Owner Login</h2>
-          <div className="h-0.5 w-12 bg-cyan-600 mx-auto my-2.5 rounded-full" />
-          <p className="text-xs text-gray-500 leading-relaxed">
-            Sign in with the <strong className="text-gray-800">Admin Email &amp; Password</strong> created when registering your store (not your 4-digit POS PIN).
-          </p>
+          <h2 className="text-2xl font-black text-gray-900 tracking-tight uppercase">Owner Login</h2>
+          <div className="h-0.5 w-12 bg-cyan-600 mx-auto my-3 rounded-full" />
+          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Manage Establishment</p>
         </div>
-        <form onSubmit={handleSubmit} autoComplete="off" className="px-8 pb-8 space-y-4">
-          <div className="space-y-3">
-            <div>
-              <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
-                Admin Email (Username) *
-              </label>
-              <input required type="text" name="owner_admin_email" autoComplete="off" placeholder="e.g. owner@mystore.com" autoCapitalize="none" autoCorrect="off" spellCheck="false" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" value={email} onChange={e => setEmail(e.target.value)} />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-gray-700 uppercase tracking-wide mb-1 ml-1">
-                Admin Password *
-              </label>
-              <input required type="password" name="owner_admin_password" autoComplete="new-password" placeholder="Enter your portal password" className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-semibold focus:bg-white focus:border-cyan-600 outline-none transition-all" value={password} onChange={e => setPassword(e.target.value)} />
-            </div>
+        <form onSubmit={handleSubmit} className="px-10 pb-12 space-y-5">
+          <div className="space-y-4">
+            <input required type="text" placeholder="Admin Email / Username" autoCapitalize="none" autoCorrect="off" spellCheck="false" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" value={email} onChange={e => setEmail(e.target.value)} />
+            <input required type="password" placeholder="Password" className="w-full bg-gray-50 border border-gray-100 rounded-2xl px-5 py-4 text-sm font-bold focus:bg-white focus:border-cyan-500 outline-none transition-all" value={password} onChange={e => setPassword(e.target.value)} />
           </div>
-          {error && <div className="bg-gray-900 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl text-center">{error}</div>}
-          <div className="pt-2 flex flex-col gap-3">
-            <button type="submit" disabled={isLoading} className="w-full py-3.5 bg-cyan-600 text-white rounded-xl font-bold uppercase text-xs hover:bg-cyan-700 transition-all shadow-sm active:scale-95">
+          {error && <div className="bg-red-50 text-red-500 text-[10px] font-black uppercase p-4 rounded-xl text-center border border-red-100">{error}</div>}
+          <div className="pt-4 flex flex-col gap-4">
+            <button type="submit" disabled={isLoading} className="w-full py-4 bg-cyan-600 text-white rounded-2xl font-black uppercase text-xs hover:bg-cyan-700 transition-all shadow-xl shadow-cyan-600/20 active:scale-95">
               {isLoading ? 'Verifying...' : 'Enter Dashboard'}
             </button>
-            <button type="button" onClick={onBack} className="w-full text-[11px] font-semibold text-gray-500 uppercase hover:text-gray-900 tracking-wider transition-colors">Back to Terminal</button>
+            <button type="button" onClick={onBack} className="w-full text-[9px] font-black text-gray-400 uppercase hover:text-red-500 tracking-widest transition-colors">Back to Terminal</button>
           </div>
         </form>
       </div>
@@ -7978,11 +7966,19 @@ function POSPage({
     setShowPaymentModal(true);
   };
 
-  const processPayment = async () => {
+  const processPayment = async (override = {}) => {
     if (isProcessingPayment) return;
 
-    const received = parseFloat(amountReceived) || 0;
-    if (paymentMethod === 'cash' && received < total) {
+    const received = override?.amountReceivedOverride !== undefined
+      ? Number(override.amountReceivedOverride) || 0
+      : (parseFloat(amountReceived) || 0);
+    const effectiveReference = override?.paymentReferenceOverride !== undefined
+      ? override.paymentReferenceOverride
+      : (paymentMethod === 'cash' ? `Cash: ${received.toFixed(2)}` :
+        paymentMethod === 'credit' ? `Credit: ${selectedCustomer?.name}` :
+          (paymentReference.trim() || null));
+
+    if ((paymentMethod === 'cash' || paymentMethod === 'split') && received < total - 0.005) {
       alert('Insufficient amount received!');
       return;
     }
@@ -8021,9 +8017,7 @@ function POSPage({
       discount_amount: discountAmount,
       total_amount: total,
       payment_method: paymentMethod,
-      payment_reference: paymentMethod === 'cash' ? `Cash: ${received.toFixed(2)}` :
-        paymentMethod === 'credit' ? `Credit: ${selectedCustomer?.name}` :
-          (paymentReference.trim() || null),
+      payment_reference: effectiveReference,
       payment_status: paymentMethod === 'credit' ? 'credit' : 'paid',
       order_type: 'pos',
       service_type: serviceType,
@@ -8067,7 +8061,7 @@ function POSPage({
       }
 
       if (result.success) {
-        const change = paymentMethod === 'cash' ? received - total : 0;
+        const change = (paymentMethod === 'cash' || paymentMethod === 'split') ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
 
         // Capture order for printing
         setLastOrderData({
@@ -8155,7 +8149,7 @@ function POSPage({
           const localId = await queueOrder(orderPayload);
           setPendingOrderCount(c => c + 1);
           setIsOnline(false);
-          const change = paymentMethod === 'cash' ? received - total : 0;
+          const change = (paymentMethod === 'cash' || paymentMethod === 'split') ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
           setLastOrderData({
             orderNumber: `OFFLINE-${localId}`,
             items: cartItems.map(item => ({ name: item.name, quantity: item.quantity, price: item.price, selectedSize: item.selectedSize, notes: item.notes })),
@@ -8939,7 +8933,7 @@ function POSPage({
             customersList={customersList}
             isProcessingPayment={isProcessingPayment}
             formatMoney={formatMoney}
-            onConfirm={processPayment}
+            onConfirm={(opts) => processPayment(opts)}
             onClose={() => setShowPaymentModal(false)}
           />
         )}
@@ -11332,8 +11326,8 @@ function ReportsPage({ currentReport, setCurrentPage, formatMoney, currencySymbo
                     type="button"
                     onClick={() => setCurrentPage(r.id)}
                     className={`flex flex-col items-center text-center p-2.5 rounded-xl border transition-all ${isSelected
-                        ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-xs'
-                        : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
+                      ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-xs'
+                      : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
                       }`}
                   >
                     <div className={`w-9 h-9 ${r.bg} rounded-lg flex items-center justify-center mb-1.5`}>
@@ -13060,8 +13054,8 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                     type="button"
                     onClick={() => setRefundType('full')}
                     className={`py-3 px-4 rounded-xl border-2 font-bold text-xs transition-all ${refundType === 'full'
-                        ? 'bg-red-50 border-red-600 text-red-700 shadow-sm'
-                        : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
+                      ? 'bg-red-50 border-red-600 text-red-700 shadow-sm'
+                      : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
                       }`}
                   >
                     Full Order Refund
@@ -13072,8 +13066,8 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                     type="button"
                     onClick={() => setRefundType('partial')}
                     className={`py-3 px-4 rounded-xl border-2 font-bold text-xs transition-all ${refundType === 'partial'
-                        ? 'bg-orange-50 border-orange-600 text-orange-700 shadow-sm'
-                        : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
+                      ? 'bg-orange-50 border-orange-600 text-orange-700 shadow-sm'
+                      : 'bg-gray-50 border-gray-200 text-gray-600 hover:border-gray-300'
                       }`}
                   >
                     Partial Line-Item Void
@@ -13099,10 +13093,10 @@ function OrdersPage({ currentView, setCurrentPage, lastSyncTime }) {
                           <label
                             key={item.id}
                             className={`flex items-center justify-between p-3 rounded-xl border transition-all cursor-pointer ${isVoided
-                                ? 'opacity-40 bg-gray-100 border-gray-200 pointer-events-none'
-                                : isChecked
-                                  ? 'bg-orange-50 border-orange-400 text-orange-900 shadow-xs'
-                                  : 'bg-white border-gray-200 hover:border-orange-300'
+                              ? 'opacity-40 bg-gray-100 border-gray-200 pointer-events-none'
+                              : isChecked
+                                ? 'bg-orange-50 border-orange-400 text-orange-900 shadow-xs'
+                                : 'bg-white border-gray-200 hover:border-orange-300'
                               }`}
                           >
                             <div className="flex items-center gap-3">
@@ -14211,8 +14205,8 @@ function InventoryPage({ currentView, setCurrentPage, menuData, refreshProducts 
                     </td>
                     <td className="px-3 py-2.5 text-center">
                       <span className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${t.quantity_change > 0
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200'
                         }`}>
                         {t.transaction_type.replace('_', ' ')}
                       </span>
@@ -18455,8 +18449,8 @@ function SettingsPage({
               </div>
               <span
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold self-start sm:self-center ${activeTool
-                    ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
-                    : 'bg-gray-100 text-gray-600 border border-gray-200'
+                  ? 'bg-cyan-50 text-cyan-700 border border-cyan-200'
+                  : 'bg-gray-100 text-gray-600 border border-gray-200'
                   }`}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${activeTool ? 'bg-cyan-500' : 'bg-gray-400'}`} />
@@ -18470,8 +18464,8 @@ function SettingsPage({
             {uploadStatus.msg && (
               <div
                 className={`px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2 border ${uploadStatus.type === 'error'
-                    ? 'bg-red-50 border-red-200 text-red-700'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  ? 'bg-red-50 border-red-200 text-red-700'
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
                   }`}
               >
                 {uploadStatus.type === 'error' ? (
@@ -18513,8 +18507,8 @@ function SettingsPage({
                         setSelectedFile(null);
                       }}
                       className={`flex flex-col items-center text-center p-3 rounded-xl border transition-all ${isSelected
-                          ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-xs'
-                          : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
+                        ? 'border-cyan-500 bg-cyan-50/50 ring-2 ring-cyan-100 shadow-xs'
+                        : 'border-gray-200 bg-white hover:border-cyan-300 hover:bg-gray-50'
                         }`}
                     >
                       <div className={`w-9 h-9 ${tool.bg} rounded-lg flex items-center justify-center mb-1.5`}>
@@ -18591,8 +18585,8 @@ function SettingsPage({
                       />
                       <div
                         className={`w-full border-2 border-dashed rounded-lg py-2 px-3.5 flex items-center justify-between transition-colors ${selectedFile
-                            ? 'border-cyan-400 bg-cyan-50/40'
-                            : 'border-gray-300 bg-gray-50 hover:border-cyan-400 hover:bg-white'
+                          ? 'border-cyan-400 bg-cyan-50/40'
+                          : 'border-gray-300 bg-gray-50 hover:border-cyan-400 hover:bg-white'
                           }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
