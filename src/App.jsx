@@ -2798,7 +2798,7 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
 
   return (
     <aside className="hidden md:flex fixed top-14 md:top-16 left-0 bottom-0 w-[50px] hover:w-64 bg-[#111827] border-r border-slate-800 z-[60] flex-col transition-all duration-300 group overflow-hidden shadow-xl">
-      <div className="flex-1 px-1.5 group-hover:px-4 space-y-2 overflow-y-auto pt-6 scrollbar-hide">
+      <div className="flex-1 px-1.5 group-hover:px-3 space-y-2 overflow-y-auto pt-4 scrollbar-hide">
         {navItems.map((item) => {
           // Permission logic:
           // 1. If employee has specific permissions set, use those
@@ -2824,12 +2824,12 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
             <div key={item.id} className="relative">
               <button
                 onClick={() => item.sub ? toggleMenu(item.id) : setCurrentPage(item.id)}
-                className={`w-full flex items-center justify-center group-hover:justify-start gap-4 h-10 group-hover:h-12 rounded-xl transition-all ${isActive
+                className={`w-full flex items-center justify-start px-[8px] gap-3.5 h-10 rounded-xl transition-colors ${isActive
                   ? 'bg-cyan-600 text-white shadow-lg shadow-cyan-950/60 border border-cyan-400/40'
                   : 'text-slate-400 hover:bg-[#162032] hover:text-cyan-300'
                   }`}
               >
-                <item.icon className="w-5 h-5 shrink-0 ml-0 group-hover:ml-1" />
+                <item.icon className="w-5 h-5 shrink-0" />
                 <span className="hidden group-hover:block font-bold text-xs tracking-tight whitespace-nowrap">{item.label}</span>
                 {item.sub && (
                   <div className={`hidden group-hover:block ml-auto mr-1 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>
@@ -2857,9 +2857,9 @@ function Sidebar({ currentPage, setCurrentPage, employee }) {
         })}
       </div>
 
-      <div className="p-1 group-hover:p-4 mt-auto border-t border-slate-800 bg-[#0F172A]">
+      <div className="px-2 py-2.5 group-hover:px-3 mt-auto border-t border-slate-800 bg-[#0F172A]">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 group-hover:w-10 group-hover:h-10 rounded-xl bg-cyan-600 border border-cyan-400/40 flex flex-shrink-0 items-center justify-center text-white font-black text-xs shadow-inner">
+          <div className="w-8 h-8 rounded-xl bg-cyan-600 border border-cyan-400/40 flex flex-shrink-0 items-center justify-center text-white font-black text-xs shadow-inner">
             {employee ? employee.name[0] : '?'}
           </div>
           <div className="hidden group-hover:block overflow-hidden transition-all duration-300">
