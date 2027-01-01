@@ -16115,8 +16115,15 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
-  const [editFormData, setEditFormData] = useState({ id: '', name: '', username: '', pin: '', role: 'cashier', active: true });
-  const [formData, setFormData] = useState({ username: '', pin: '', name: '', role: 'cashier' });
+  const emptyEmployeeForm = {
+    username: '', pin: '', name: '', role: 'cashier',
+    email: '', phone: '', employee_code: '', department: '',
+    employment_type: 'full_time', hire_date: '', hourly_rate: '',
+    emergency_contact_name: '', emergency_contact_phone: '',
+    address: '', notes: ''
+  };
+  const [editFormData, setEditFormData] = useState({ id: '', ...emptyEmployeeForm, active: true });
+  const [formData, setFormData] = useState({ ...emptyEmployeeForm });
   const [formError, setFormError] = useState('');
 
   // Permissions related state
@@ -16571,7 +16578,7 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
       if (data.success) {
         fetchEmployees();
         setShowModal(false);
-        setFormData({ username: '', pin: '', name: '', role: 'cashier' });
+        setFormData({ ...emptyEmployeeForm });
         setFormError('');
       } else {
         setFormError(data.error || 'Failed to create employee');
@@ -16588,7 +16595,18 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
       const payload = {
         name: editFormData.name,
         role: editFormData.role,
-        active: editFormData.active
+        active: editFormData.active,
+        email: editFormData.email,
+        phone: editFormData.phone,
+        employee_code: editFormData.employee_code,
+        department: editFormData.department,
+        employment_type: editFormData.employment_type,
+        hire_date: editFormData.hire_date || null,
+        hourly_rate: editFormData.hourly_rate,
+        emergency_contact_name: editFormData.emergency_contact_name,
+        emergency_contact_phone: editFormData.emergency_contact_phone,
+        address: editFormData.address,
+        notes: editFormData.notes
       };
       if (editFormData.pin) {
         payload.pin = editFormData.pin;
@@ -16657,9 +16675,11 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
               <table className="w-full font-data-table">
                 <thead className="bg-gray-50 border-b border-gray-200">
                   <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Name / ID</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Username</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Employee</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Dept / Type</th>
                     <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</th>
+                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Hire / Rate</th>
                     <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
                     <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
                   </tr>
@@ -16669,14 +16689,27 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                     <tr key={emp.id} className="hover:bg-gray-50/80 transition-colors">
                       <td className="px-3 py-2">
                         <div className="font-medium text-gray-900 leading-tight">{emp.name}</div>
-                        <div className="text-[11px] text-gray-400 tabular-nums">ID: #{emp.id}</div>
+                        <div className="text-[11px] text-gray-400 tabular-nums">
+                          {emp.employee_code ? `${emp.employee_code} • ` : ''}@{emp.username} • #{emp.id}
+                        </div>
                       </td>
-                      <td className="px-3 py-2 text-xs text-gray-600 font-medium">{emp.username}</td>
+                      <td className="px-3 py-2 text-xs text-gray-600">
+                        <div>{emp.email || <span className="text-gray-300">—</span>}</div>
+                        <div className="text-[11px] text-gray-400">{emp.phone || ''}</div>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-gray-600">
+                        <div className="font-medium">{emp.department || <span className="text-gray-300">—</span>}</div>
+                        <div className="text-[11px] text-gray-400 capitalize">{(emp.employment_type || 'full_time').replace('_', '-')}</div>
+                      </td>
                       <td className="px-3 py-2">
                         <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${emp.role === 'admin' ? 'bg-gray-900 text-white' :
                           emp.role === 'manager' ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' :
                             'bg-gray-100 text-gray-600'
                           }`}>{emp.role}</span>
+                      </td>
+                      <td className="px-3 py-2 text-xs text-gray-600 tabular-nums">
+                        <div>{emp.hire_date ? String(emp.hire_date).slice(0, 10) : <span className="text-gray-300">—</span>}</div>
+                        <div className="text-[11px] text-gray-400">{Number(emp.hourly_rate) > 0 ? `₱${Number(emp.hourly_rate).toFixed(2)}/hr` : ''}</div>
                       </td>
                       <td className="px-3 py-2 text-center">
                         <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.active ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-gray-100 text-gray-500'
@@ -16692,11 +16725,22 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                             onClick={() => {
                               setEditFormData({
                                 id: emp.id,
-                                name: emp.name,
-                                username: emp.username,
+                                name: emp.name || '',
+                                username: emp.username || '',
                                 pin: '',
-                                role: emp.role,
-                                active: emp.active
+                                role: emp.role || 'cashier',
+                                active: emp.active,
+                                email: emp.email || '',
+                                phone: emp.phone || '',
+                                employee_code: emp.employee_code || '',
+                                department: emp.department || '',
+                                employment_type: emp.employment_type || 'full_time',
+                                hire_date: emp.hire_date ? String(emp.hire_date).slice(0, 10) : '',
+                                hourly_rate: emp.hourly_rate ? String(emp.hourly_rate) : '',
+                                emergency_contact_name: emp.emergency_contact_name || '',
+                                emergency_contact_phone: emp.emergency_contact_phone || '',
+                                address: emp.address || '',
+                                notes: emp.notes || ''
                               });
                               setFormError('');
                               setShowEditModal(true);
@@ -17196,87 +17240,162 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
         {/* Add Employee Modal */}
         {showModal && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 relative overflow-hidden">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative">
               <div className="absolute top-0 left-0 w-full h-1.5 bg-cyan-600" />
               <button onClick={() => setShowModal(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
               </button>
-              <h2 className="text-xl font-black text-gray-800 mb-1">New Team Member</h2>
-              <p className="text-gray-400 text-xs font-medium mb-6 uppercase tracking-wider">Registration Profile</p>
+              <h2 className="text-lg font-bold text-gray-900">New Team Member</h2>
+              <p className="text-gray-400 text-xs font-medium mb-4">Complete employee profile, payroll, and POS access details</p>
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="col-span-2">
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Full Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:bg-white transition-all font-medium text-sm"
-                      placeholder="e.g. John Doe"
-                    />
+                {/* Identity & Contact */}
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">1. Identity & Contact</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Full Name *</label>
+                      <input type="text" required value={formData.name}
+                        onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="e.g. Juan Dela Cruz" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Username *</label>
+                      <input type="text" required autoCapitalize="none" autoCorrect="off" spellCheck="false" value={formData.username}
+                        onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="juandelacruz" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Email Address</label>
+                      <input type="email" value={formData.email}
+                        onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="juan@store.com" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Phone Number</label>
+                      <input type="tel" value={formData.phone}
+                        onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="0917 123 4567" />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Username</label>
-                    <input
-                      type="text"
-                      required
-                      autoCapitalize="none"
-                      autoCorrect="off"
-                      spellCheck="false"
-                      value={formData.username}
-                      onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:bg-white transition-all font-medium text-sm text-gray-600"
-                      placeholder="johndoe"
-                    />
+                </div>
+
+                {/* Employment & Payroll */}
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">2. Employment & Payroll</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employee ID / Code</label>
+                      <input type="text" value={formData.employee_code}
+                        onChange={(e) => setFormData(prev => ({ ...prev, employee_code: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="EMP-001" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Department</label>
+                      <input type="text" value={formData.department}
+                        onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="Front of House / POS" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employment Type</label>
+                      <select value={formData.employment_type}
+                        onChange={(e) => setFormData(prev => ({ ...prev, employment_type: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500">
+                        <option value="full_time">Full-Time</option>
+                        <option value="part_time">Part-Time</option>
+                        <option value="probationary">Probationary</option>
+                        <option value="contractual">Contractual</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hire Date</label>
+                      <input type="date" value={formData.hire_date}
+                        onChange={(e) => setFormData(prev => ({ ...prev, hire_date: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hourly Rate</label>
+                      <input type="number" step="0.01" min="0" value={formData.hourly_rate}
+                        onChange={(e) => setFormData(prev => ({ ...prev, hourly_rate: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        placeholder="0.00" />
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Login PIN</label>
-                    <input
-                      type="text"
-                      required
-                      maxLength={4}
-                      value={formData.pin || ''}
-                      onChange={(e) => setFormData(prev => ({ ...prev, pin: e.target.value }))}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:bg-white transition-all font-medium text-sm tracking-[.5em]"
-                      placeholder="0000"
-                    />
+                </div>
+
+                {/* POS Access & Security */}
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">3. POS Access & Security</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Role Grade *</label>
+                      <select value={formData.role}
+                        onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                        <option value="waiter">WAITER (L1)</option>
+                        <option value="cashier">CASHIER (L2)</option>
+                        <option value="manager">MANAGER (L3)</option>
+                        <option value="admin">ADMINISTRATOR (ROOT)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">4-Digit POS Login PIN *</label>
+                      <input type="text" required maxLength={4} inputMode="numeric" value={formData.pin || ''}
+                        onChange={(e) => setFormData(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '') }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-mono tracking-[0.4em] focus:outline-none focus:border-cyan-500"
+                        placeholder="0000" />
+                    </div>
                   </div>
-                  <div className="col-span-2">
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Role Grade</label>
-                    <select
-                      value={formData.role}
-                      onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:bg-white transition-all font-bold text-sm text-gray-700"
-                    >
-                      <option value="waiter">WAITER (L1)</option>
-                      <option value="cashier">CASHIER (L2)</option>
-                      <option value="manager">MANAGER (L3)</option>
-                      <option value="admin">ADMINISTRATOR (ROOT)</option>
-                    </select>
+                </div>
+
+                {/* Emergency Contact & Notes */}
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">4. Emergency Contact & Notes</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Contact Name</label>
+                      <input type="text" value={formData.emergency_contact_name}
+                        onChange={(e) => setFormData(prev => ({ ...prev, emergency_contact_name: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="Contact person" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Phone</label>
+                      <input type="tel" value={formData.emergency_contact_phone}
+                        onChange={(e) => setFormData(prev => ({ ...prev, emergency_contact_phone: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="0917 000 0000" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Address / HR Notes</label>
+                      <input type="text" value={formData.address}
+                        onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                        placeholder="Home address or remarks..." />
+                    </div>
                   </div>
                 </div>
 
                 {formError && (
-                  <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-xl">
+                  <div className="flex items-center gap-2 p-2.5 bg-red-50 border border-red-100 rounded-lg">
                     <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                    <p className="text-red-600 text-[11px] font-bold">{formError}</p>
+                    <p className="text-red-600 text-xs font-semibold">{formError}</p>
                   </div>
                 )}
 
-                <div className="flex gap-3 pt-6">
-                  <button
-                    type="button"
-                    onClick={() => { setShowModal(false); setFormError(''); }}
-                    className="flex-1 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-gray-600 transition-colors"
-                  >
+                <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                  <button type="button" onClick={() => { setShowModal(false); setFormError(''); }}
+                    className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    className="flex-1 px-4 py-3 bg-cyan-600 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-cyan-100 hover:shadow-cyan-200 hover:-translate-y-0.5 transition-all"
-                  >
+                  <button type="submit"
+                    className="px-5 py-2 bg-cyan-600 text-white rounded-lg font-semibold text-xs hover:bg-cyan-700 shadow-xs transition-colors">
                     Create Account
                   </button>
                 </div>
@@ -17288,95 +17407,156 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
         {/* Edit Employee Modal */}
         {showEditModal && (
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 relative overflow-hidden">
+            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative">
               <div className="absolute top-0 left-0 w-full h-1.5 bg-amber-500" />
               <button onClick={() => setShowEditModal(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
               </button>
-              <h2 className="text-xl font-black text-gray-800 mb-1">Edit Team Member</h2>
-              <p className="text-gray-400 text-xs font-medium mb-6 uppercase tracking-wider">Update Details & PIN</p>
+              <h2 className="text-lg font-bold text-gray-900">Edit Team Member</h2>
+              <p className="text-gray-400 text-xs font-medium mb-4">Update employee profile, payroll details, role, or PIN</p>
 
               <form onSubmit={handleEditSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={editFormData.name}
-                    onChange={(e) => setEditFormData(prev => ({ ...prev, name: e.target.value }))}
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:bg-white transition-all font-medium text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Username (Read only)</label>
-                  <input
-                    type="text"
-                    disabled
-                    value={editFormData.username}
-                    className="w-full px-4 py-2.5 bg-gray-100 border border-gray-100 rounded-xl font-medium text-sm text-gray-400 cursor-not-allowed"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">New 4-Digit PIN (Leave empty to keep current)</label>
-                  <input
-                    type="password"
-                    maxLength={4}
-                    value={editFormData.pin}
-                    onChange={(e) => setEditFormData(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '') }))}
-                    placeholder="••••"
-                    className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:bg-white transition-all font-medium text-sm tracking-[.5em]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Role Grade</label>
-                    <select
-                      value={editFormData.role}
-                      onChange={(e) => setEditFormData(prev => ({ ...prev, role: e.target.value }))}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:bg-white transition-all font-bold text-sm text-gray-700"
-                    >
-                      <option value="waiter">WAITER (L1)</option>
-                      <option value="cashier">CASHIER (L2)</option>
-                      <option value="manager">MANAGER (L3)</option>
-                      <option value="admin">ADMINISTRATOR (ROOT)</option>
-                    </select>
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">1. Identity & Contact</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Full Name *</label>
+                      <input type="text" required value={editFormData.name}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, name: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Username (Read only)</label>
+                      <input type="text" disabled value={editFormData.username}
+                        className="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-lg text-xs text-gray-400 cursor-not-allowed" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Email Address</label>
+                      <input type="email" value={editFormData.email}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, email: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Phone Number</label>
+                      <input type="tel" value={editFormData.phone}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, phone: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
                   </div>
+                </div>
 
-                  <div>
-                    <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Status</label>
-                    <select
-                      value={editFormData.active ? 'true' : 'false'}
-                      onChange={(e) => setEditFormData(prev => ({ ...prev, active: e.target.value === 'true' }))}
-                      className="w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:bg-white transition-all font-bold text-sm text-gray-700"
-                    >
-                      <option value="true">Active</option>
-                      <option value="false">Inactive</option>
-                    </select>
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">2. Employment & Payroll</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employee ID / Code</label>
+                      <input type="text" value={editFormData.employee_code}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, employee_code: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Department</label>
+                      <input type="text" value={editFormData.department}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, department: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employment Type</label>
+                      <select value={editFormData.employment_type}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, employment_type: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500">
+                        <option value="full_time">Full-Time</option>
+                        <option value="part_time">Part-Time</option>
+                        <option value="probationary">Probationary</option>
+                        <option value="contractual">Contractual</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hire Date</label>
+                      <input type="date" value={editFormData.hire_date}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, hire_date: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hourly Rate</label>
+                      <input type="number" step="0.01" min="0" value={editFormData.hourly_rate}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, hourly_rate: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">3. Access, PIN & Status</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Role Grade</label>
+                      <select value={editFormData.role}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, role: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                        <option value="waiter">WAITER (L1)</option>
+                        <option value="cashier">CASHIER (L2)</option>
+                        <option value="manager">MANAGER (L3)</option>
+                        <option value="admin">ADMINISTRATOR (ROOT)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Status</label>
+                      <select value={editFormData.active ? 'true' : 'false'}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, active: e.target.value === 'true' }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                        <option value="true">Active</option>
+                        <option value="false">Inactive</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">New 4-Digit PIN (Optional)</label>
+                      <input type="password" maxLength={4} value={editFormData.pin}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '') }))}
+                        placeholder="••••"
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-mono tracking-[0.4em] focus:outline-none focus:border-cyan-500" />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
+                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">4. Emergency Contact & Notes</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Contact Name</label>
+                      <input type="text" value={editFormData.emergency_contact_name}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, emergency_contact_name: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Phone</label>
+                      <input type="tel" value={editFormData.emergency_contact_phone}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, emergency_contact_phone: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Address / HR Notes</label>
+                      <input type="text" value={editFormData.address}
+                        onChange={(e) => setEditFormData(prev => ({ ...prev, address: e.target.value }))}
+                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                    </div>
                   </div>
                 </div>
 
                 {formError && (
-                  <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-xl">
+                  <div className="flex items-center gap-2 p-2.5 bg-red-50 border border-red-100 rounded-lg">
                     <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                    <p className="text-red-600 text-[11px] font-bold">{formError}</p>
+                    <p className="text-red-600 text-xs font-semibold">{formError}</p>
                   </div>
                 )}
 
-                <div className="flex gap-3 pt-6">
-                  <button
-                    type="button"
-                    onClick={() => { setShowEditModal(false); setFormError(''); }}
-                    className="flex-1 px-4 py-3 text-[10px] font-black uppercase tracking-widest text-gray-400 hover:text-gray-600 transition-colors"
-                  >
+                <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
+                  <button type="button" onClick={() => { setShowEditModal(false); setFormError(''); }}
+                    className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    className="flex-1 px-4 py-3 bg-amber-500 text-white rounded-xl font-black text-[10px] uppercase tracking-[0.2em] shadow-lg shadow-amber-100 hover:shadow-amber-200 hover:-translate-y-0.5 transition-all"
-                  >
+                  <button type="submit"
+                    className="px-5 py-2 bg-amber-500 text-white rounded-lg font-semibold text-xs hover:bg-amber-600 shadow-xs transition-colors">
                     Save Changes
                   </button>
                 </div>

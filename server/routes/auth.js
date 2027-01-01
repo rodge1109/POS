@@ -491,6 +491,37 @@ router.post('/change-admin-password', verifyToken, async (req, res) => {
   }
 });
 
+let employeeColumnsEnsured = false;
+async function ensureEmployeeColumns() {
+  if (employeeColumnsEnsured) return;
+  try {
+    await pool.query(`
+      ALTER TABLE employees
+        ADD COLUMN IF NOT EXISTS email VARCHAR(255),
+        ADD COLUMN IF NOT EXISTS phone VARCHAR(50),
+        ADD COLUMN IF NOT EXISTS employee_code VARCHAR(50),
+        ADD COLUMN IF NOT EXISTS department VARCHAR(100),
+        ADD COLUMN IF NOT EXISTS employment_type VARCHAR(50) DEFAULT 'full_time',
+        ADD COLUMN IF NOT EXISTS hire_date DATE,
+        ADD COLUMN IF NOT EXISTS hourly_rate NUMERIC(10,2) DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS emergency_contact_name VARCHAR(150),
+        ADD COLUMN IF NOT EXISTS emergency_contact_phone VARCHAR(50),
+        ADD COLUMN IF NOT EXISTS address TEXT,
+        ADD COLUMN IF NOT EXISTS notes TEXT
+    `);
+    employeeColumnsEnsured = true;
+  } catch (err) {
+    console.warn('Warning ensuring employee columns:', err.message);
+  }
+}
+
+const EMPLOYEE_SELECT_FIELDS = `
+  id, username, name, role, active, permissions, created_at,
+  email, phone, employee_code, department, employment_type,
+  hire_date, hourly_rate, emergency_contact_name, emergency_contact_phone,
+  address, notes
+`;
+
 // GET /api/auth/employees - Get all employees (admin only)
 router.get('/employees', verifyToken, async (req, res) => {
   try {
@@ -499,8 +530,10 @@ router.get('/employees', verifyToken, async (req, res) => {
       return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
 
+    await ensureEmployeeColumns();
+
     const result = await pool.query(
-      'SELECT id, username, name, role, active, permissions, created_at FROM employees WHERE company_id = $1 ORDER BY name',
+      `SELECT ${EMPLOYEE_SELECT_FIELDS} FROM employees WHERE company_id = $1 ORDER BY name`,
       [req.company_id]
     );
 
@@ -519,10 +552,17 @@ router.post('/employees', verifyToken, async (req, res) => {
       return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
 
-    const { username, pin, name, role } = req.body;
+    await ensureEmployeeColumns();
+
+    const {
+      username, pin, name, role,
+      email, phone, employee_code, department, employment_type,
+      hire_date, hourly_rate, emergency_contact_name, emergency_contact_phone,
+      address, notes
+    } = req.body;
 
     if (!username || !pin || !name || !role) {
-      return res.status(400).json({ success: false, error: 'All fields are required' });
+      return res.status(400).json({ success: false, error: 'Full name, username, role, and 4-digit PIN are required' });
     }
 
     if (pin.length !== 4 || !/^\d+$/.test(pin)) {
@@ -553,11 +593,38 @@ router.post('/employees', verifyToken, async (req, res) => {
       return res.status(400).json({ success: false, error: 'PIN already in use by another employee' });
     }
 
+    const parsedRate = hourly_rate !== undefined && hourly_rate !== '' && !isNaN(Number(hourly_rate))
+      ? Number(hourly_rate)
+      : 0;
+
     const result = await pool.query(
-      `INSERT INTO employees (username, pin, name, role, company_id, password_hash, permissions)
-       VALUES ($1, $2, $3, $4, $5, $6, '{}')
-       RETURNING id, username, name, role, active, created_at, permissions`,
-      [username.toLowerCase().trim(), pin, name, role, req.company_id, pin]
+      `INSERT INTO employees (
+         username, pin, name, role, company_id, password_hash, permissions,
+         email, phone, employee_code, department, employment_type,
+         hire_date, hourly_rate, emergency_contact_name, emergency_contact_phone,
+         address, notes
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, '{}', $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
+       RETURNING ${EMPLOYEE_SELECT_FIELDS}`,
+      [
+        username.toLowerCase().trim(),
+        pin,
+        name.trim(),
+        role,
+        req.company_id,
+        pin,
+        email ? email.trim() : null,
+        phone ? phone.trim() : null,
+        employee_code ? employee_code.trim() : null,
+        department ? department.trim() : null,
+        employment_type || 'full_time',
+        hire_date || null,
+        parsedRate,
+        emergency_contact_name ? emergency_contact_name.trim() : null,
+        emergency_contact_phone ? emergency_contact_phone.trim() : null,
+        address ? address.trim() : null,
+        notes ? notes.trim() : null
+      ]
     );
 
     res.status(201).json({ success: true, employee: result.rows[0] });
@@ -575,12 +642,42 @@ router.put('/employees/:id', verifyToken, async (req, res) => {
       return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
 
-    const { id } = req.params;
-    const { name, role, active, pin } = req.body;
+    await ensureEmployeeColumns();
 
-    let query = 'UPDATE employees SET name = $1, role = $2, active = $3, updated_at = CURRENT_TIMESTAMP';
-    let params = [name, role, active];
-    let paramCount = 4;
+    const { id } = req.params;
+    const {
+      name, role, active, pin,
+      email, phone, employee_code, department, employment_type,
+      hire_date, hourly_rate, emergency_contact_name, emergency_contact_phone,
+      address, notes
+    } = req.body;
+
+    const parsedRate = hourly_rate !== undefined && hourly_rate !== '' && !isNaN(Number(hourly_rate))
+      ? Number(hourly_rate)
+      : 0;
+
+    let query = `UPDATE employees SET
+      name = $1, role = $2, active = $3,
+      email = $4, phone = $5, employee_code = $6, department = $7,
+      employment_type = $8, hire_date = $9, hourly_rate = $10,
+      emergency_contact_name = $11, emergency_contact_phone = $12,
+      address = $13, notes = $14,
+      updated_at = CURRENT_TIMESTAMP`;
+    let params = [
+      name, role, active,
+      email ? email.trim() : null,
+      phone ? phone.trim() : null,
+      employee_code ? employee_code.trim() : null,
+      department ? department.trim() : null,
+      employment_type || 'full_time',
+      hire_date || null,
+      parsedRate,
+      emergency_contact_name ? emergency_contact_name.trim() : null,
+      emergency_contact_phone ? emergency_contact_phone.trim() : null,
+      address ? address.trim() : null,
+      notes ? notes.trim() : null
+    ];
+    let paramCount = 15;
 
     // If PIN provided, update it too
     if (pin) {
@@ -603,8 +700,8 @@ router.put('/employees/:id', verifyToken, async (req, res) => {
       paramCount++;
     }
 
-    query += ` WHERE id = $${paramCount} RETURNING id, username, name, role, active`;
-    params.push(id);
+    query += ` WHERE id = $${paramCount} AND company_id = $${paramCount + 1} RETURNING ${EMPLOYEE_SELECT_FIELDS}`;
+    params.push(id, req.company_id);
 
     const result = await pool.query(query, params);
 
