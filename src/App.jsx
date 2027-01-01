@@ -1710,6 +1710,7 @@ export default function App() {
         isListening={isListening}
         toggleVoiceSearch={() => toggleVoiceSearch(setSearchQuery)}
         onChangeAdminPasswordClick={() => setIsChangeAdminPasswordModalOpen(true)}
+        businessName={sysConfig.business_name}
       />
 
       {currentPage !== 'home' && (
@@ -2516,7 +2517,7 @@ function SizeModal({ product, onClose, onSelectSize }) {
 }
 
 // Header Component
-function Header({ currentPage, setCurrentPage, searchQuery, setSearchQuery, employee, onEmployeeLogout, currentShift, onEndShift, isListening, toggleVoiceSearch, onChangeAdminPasswordClick }) {
+function Header({ currentPage, setCurrentPage, searchQuery, setSearchQuery, employee, onEmployeeLogout, currentShift, onEndShift, isListening, toggleVoiceSearch, onChangeAdminPasswordClick, businessName }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const activeCompanyId = localStorage.getItem('active_company_id') || '';
 
@@ -2550,8 +2551,10 @@ function Header({ currentPage, setCurrentPage, searchQuery, setSearchQuery, empl
             <div className={`flex items-center space-x-3 cursor-pointer ${(currentPage === 'home' || currentPage === 'menu') ? 'hidden md:flex' : 'flex'}`} onClick={() => setCurrentPage(employee ? 'pos' : 'home')}>
               <img src="/assets/images/lumina-logo.png" alt="Lumina Logo" className="w-10 h-10 object-contain drop-shadow-md" />
               <div className="hidden md:block">
-                <h1 className="text-lg font-black text-white tracking-wider uppercase">Lumina POS</h1>
-                <p className="text-[8px] text-white font-bold opacity-90 uppercase tracking-widest">SME Commerce Engine</p>
+                <h1 className="text-lg font-black text-white tracking-wider uppercase">{businessName?.trim() || 'Lumina POS'}</h1>
+                {!businessName?.trim() && (
+                  <p className="text-[8px] text-white font-bold opacity-90 uppercase tracking-widest">SME Commerce Engine</p>
+                )}
               </div>
             </div>
 
