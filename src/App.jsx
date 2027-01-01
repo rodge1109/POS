@@ -603,6 +603,12 @@ export default function App() {
   const currencySymbol = getCurrencySymbol(sysConfig.currency || 'PHP');
   const formatMoney = React.useCallback((value) => formatCurrency(value, sysConfig.currency || 'PHP'), [sysConfig.currency]);
 
+  const isAdminOrSuperAdmin = (emp) => {
+    if (!emp) return false;
+    const role = String(emp.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    return role === 'admin' || role === 'superadmin';
+  };
+
   // Unified permission checker
   const hasPermission = React.useCallback((id) => {
     if (!employee) return false;
@@ -616,6 +622,7 @@ export default function App() {
     const item = navItems.find(i => i.id === id);
     if (!item) return true; // If not in navItems, assume accessible or handled elsewhere
     if (!item.roles) return true; // Everyone can access if no roles specified
+    if (item.roles.includes('admin') && isAdminOrSuperAdmin(employee)) return true;
     return item.roles.includes(employee.role);
   }, [employee]);
 
@@ -1968,12 +1975,16 @@ export default function App() {
         )}
         {currentPage === 'expenses' && (
           employee ? (
-            <CashDrawerExpensesPage
-              apiUrl={API_URL}
-              fetchWithAuth={fetchWithAuth}
-              currency={sysConfig.currency || 'PHP'}
-              setCurrentPage={setCurrentPage}
-            />
+            (hasPermission('expenses') || hasPermission('pos') || isAdminOrSuperAdmin(employee)) ? (
+              <CashDrawerExpensesPage
+                apiUrl={API_URL}
+                fetchWithAuth={fetchWithAuth}
+                currency={sysConfig.currency || 'PHP'}
+                setCurrentPage={setCurrentPage}
+              />
+            ) : (
+              <AccessDeniedPage message="Access Denied. You do not have permission to access Cash Drawer Expenses." onBack={() => setCurrentPage('pos')} />
+            )
           ) : (
             <EmployeeLoginPage onLogin={(emp) => handleEmployeeLogin(emp, 'expenses')} onAction={(page) => setCurrentPage(page)} onBack={() => setCurrentPage('home')} isOnline={isOnline} />
           )
@@ -3037,7 +3048,7 @@ function SubMenu({ currentPage, setCurrentPage, employee }) {
               {['admin', 'manager'].includes(employee.role) && navBtn('customers', 'Customers', User)}
               {['admin', 'manager'].includes(employee.role) && navBtn('suppliers', 'Suppliers', Truck)}
 
-              {employee.role === 'admin' && (
+              {['admin', 'super_admin', 'superadmin'].includes(String(employee.role || '').toLowerCase()) && (
                 <NavDropdown name="staff" label="Staff" openMenu={openMenu} onToggle={toggle}
                   active={currentPage.startsWith('staff')}>
                   {dropItem('staff-employees', 'Employees')}
@@ -16150,11 +16161,15 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
   });
   const [scheduleActionsLoading, setScheduleActionsLoading] = useState(false);
 
+  const canManageCapabilities = ['admin', 'superadmin'].includes(
+    String(employee?.role || '').toLowerCase().replace(/[\s_-]+/g, '')
+  );
+
   const views = [
     { id: 'staff-employees', name: 'Employees' },
     { id: 'staff-schedules', name: 'Schedules' },
     { id: 'staff-timesheet', name: 'Time Tracking' },
-    { id: 'staff-permissions', name: 'Permissions' },
+    ...(canManageCapabilities ? [{ id: 'staff-permissions', name: 'Permissions' }] : []),
   ];
 
   const dayOptions = [
@@ -16179,6 +16194,7 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
     { id: 'pos', label: 'Terminal / Checkout', group: 'Operations' },
     { id: 'kitchen', label: 'Kitchen Display (KDS)', group: 'Operations' },
     { id: 'orders', label: 'Order Management', group: 'Operations' },
+    { id: 'expenses', label: 'Cash Drawer Expenses', group: 'Operations' },
 
     { id: 'dashboard', label: 'Sales Analytics', group: 'Management' },
     { id: 'products', label: 'Product Matrix', group: 'Management' },
@@ -16676,15 +16692,17 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                           >
                             Edit
                           </button>
-                          <button
-                            className="text-cyan-700 bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
-                            onClick={() => {
-                              setSelectedEmpForPerms(emp);
-                              setCurrentPage('staff-permissions');
-                            }}
-                          >
-                            Permissions
-                          </button>
+                          {canManageCapabilities && (
+                            <button
+                              className="text-cyan-700 bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
+                              onClick={() => {
+                                setSelectedEmpForPerms(emp);
+                                setCurrentPage('staff-permissions');
+                              }}
+                            >
+                              Permissions
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -16695,7 +16713,14 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
           </div>
         )}
 
-        {currentView === 'staff-permissions' && (
+        {currentView === 'staff-permissions' && !canManageCapabilities && (
+          <AccessDeniedPage
+            message="Access Denied. Only Admin or Super Admin can access Functional Capabilities."
+            onBack={() => setCurrentPage('staff-employees')}
+          />
+        )}
+
+        {currentView === 'staff-permissions' && canManageCapabilities && (
           <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
             {/* Employee Selector */}
             <div className="lg:col-span-1 bg-white rounded-xl shadow-xs border border-gray-200 p-3.5">

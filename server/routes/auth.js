@@ -371,8 +371,9 @@ export const verifyToken = (req, res, next) => {
 // GET /api/auth/company-info - Get current store name & 6-digit Company PIN (admin only)
 router.get('/company-info', verifyToken, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Admin access required' });
+    const normalizedRole = String(req.user?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    if (!['admin', 'superadmin'].includes(normalizedRole)) {
+      return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
     const result = await pool.query(
       'SELECT id, name, login_pin FROM companies WHERE id = $1',
@@ -493,8 +494,9 @@ router.post('/change-admin-password', verifyToken, async (req, res) => {
 // GET /api/auth/employees - Get all employees (admin only)
 router.get('/employees', verifyToken, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Admin access required' });
+    const normalizedRole = String(req.user?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    if (!['admin', 'superadmin'].includes(normalizedRole)) {
+      return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
 
     const result = await pool.query(
@@ -512,8 +514,9 @@ router.get('/employees', verifyToken, async (req, res) => {
 // POST /api/auth/employees - Create new employee (admin only)
 router.post('/employees', verifyToken, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Admin access required' });
+    const normalizedRole = String(req.user?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    if (!['admin', 'superadmin'].includes(normalizedRole)) {
+      return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
 
     const { username, pin, name, role } = req.body;
@@ -567,8 +570,9 @@ router.post('/employees', verifyToken, async (req, res) => {
 // PUT /api/auth/employees/:id - Update employee (admin only)
 router.put('/employees/:id', verifyToken, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Admin access required' });
+    const normalizedRole = String(req.user?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    if (!['admin', 'superadmin'].includes(normalizedRole)) {
+      return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
 
     const { id } = req.params;
@@ -618,8 +622,9 @@ router.put('/employees/:id', verifyToken, async (req, res) => {
 // PUT /api/auth/employees/:id/permissions - Update employee permissions (admin only)
 router.put('/employees/:id/permissions', verifyToken, async (req, res) => {
   try {
-    if (req.user.role !== 'admin') {
-      return res.status(403).json({ success: false, error: 'Admin access required' });
+    const normalizedRole = String(req.user?.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+    if (!['admin', 'superadmin'].includes(normalizedRole)) {
+      return res.status(403).json({ success: false, error: 'Admin or Super Admin access required' });
     }
 
     const { id } = req.params;
