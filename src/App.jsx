@@ -16223,7 +16223,19 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
 
   useEffect(() => {
     if (selectedEmpForPerms) {
-      setEmpPermissions(selectedEmpForPerms.permissions || []);
+      const saved = selectedEmpForPerms.permissions;
+      if (Array.isArray(saved) && saved.length > 0) {
+        setEmpPermissions(saved);
+      } else {
+        const role = String(selectedEmpForPerms.role || '').toLowerCase().replace(/[\s_-]+/g, '');
+        if (role === 'admin' || role === 'superadmin') {
+          setEmpPermissions(allPossiblePermissions.map(p => p.id));
+        } else if (role === 'manager') {
+          setEmpPermissions(['pos', 'kitchen', 'orders', 'expenses', 'dashboard', 'products', 'inventory', 'reports', 'customers', 'suppliers', 'settings']);
+        } else {
+          setEmpPermissions(['pos', 'kitchen', 'expenses', 'dashboard']);
+        }
+      }
     } else {
       setEmpPermissions([]);
     }
