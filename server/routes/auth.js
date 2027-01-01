@@ -188,7 +188,10 @@ router.post('/register-company', async (req, res) => {
 
     // 3. Create Default Settings for the company
     const defaultSettings = [
+      { key: 'business_name', value: cleanCompanyName },
       { key: 'store_name', value: cleanCompanyName },
+      { key: 'owner_name', value: cleanOwnerName },
+      { key: 'owner_email', value: cleanEmail },
       { key: 'tax_rate', value: '12' },
       { key: 'currency', value: 'PHP' }
     ];

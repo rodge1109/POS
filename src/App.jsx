@@ -709,7 +709,14 @@ export default function App() {
           const authRes = await fetchWithAuth(`${API_URL}/settings`);
           const authData = await authRes.json();
           if (authData.success) {
-            setSysConfig(prev => ({ ...prev, ...authData.settings }));
+            const s = authData.settings || {};
+            setSysConfig(prev => ({
+              ...prev,
+              ...s,
+              business_name: s.business_name || s.store_name || employee?.company_name || prev.business_name,
+              owner_name: s.owner_name || (employee?.role === 'admin' ? employee?.name : '') || prev.owner_name,
+              owner_email: s.owner_email || (employee?.role === 'admin' && employee?.username?.includes('@') ? employee.username : '') || prev.owner_email,
+            }));
           }
 
           // Give a small delay to ensure localStorage is updated
@@ -1710,7 +1717,7 @@ export default function App() {
         isListening={isListening}
         toggleVoiceSearch={() => toggleVoiceSearch(setSearchQuery)}
         onChangeAdminPasswordClick={() => setIsChangeAdminPasswordModalOpen(true)}
-        businessName={sysConfig.business_name}
+        businessName={sysConfig.business_name || sysConfig.store_name || employee?.company_name}
       />
 
       {currentPage !== 'home' && (
@@ -17489,7 +17496,18 @@ function SettingsPage({
     if (currentView === 'settings-general' || currentView === 'settings-loyalty') {
       fetchWithAuth(`${API_URL}/settings`)
         .then(r => r.json())
-        .then(d => { if (d.success) setSysConfig(prev => ({ ...prev, ...d.settings })); })
+        .then(d => {
+          if (d.success) {
+            const s = d.settings || {};
+            setSysConfig(prev => ({
+              ...prev,
+              ...s,
+              business_name: s.business_name || s.store_name || employee?.company_name || prev.business_name,
+              owner_name: s.owner_name || (employee?.role === 'admin' ? employee?.name : '') || prev.owner_name,
+              owner_email: s.owner_email || (employee?.role === 'admin' && employee?.username?.includes('@') ? employee.username : '') || prev.owner_email,
+            }));
+          }
+        })
         .catch(() => { });
     }
   }, [currentView]);
