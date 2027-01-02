@@ -182,7 +182,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
             </div>
           </div>
           {products.length > 0 && (
-            <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+            <span className="px-3 py-1 rounded-full bg-white border border-gray-300 text-zinc-700 text-xs font-bold">
               {products.length} items available
             </span>
           )}
@@ -249,21 +249,21 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
   if (step === 'done' && submittedOrder) {
     return (
       <div className="min-h-screen bg-gray-50 text-zinc-900 flex flex-col items-center justify-center p-6 select-none">
-        <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 p-8 text-center space-y-6">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-            <CheckCircle2 className="w-10 h-10" />
+        <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-gray-200 p-8 text-center space-y-6">
+          <div className="w-14 h-14 rounded-2xl bg-zinc-900 text-white flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-8 h-8" />
           </div>
 
           <div className="space-y-1">
             <p className="text-xs font-bold uppercase tracking-widest text-gray-400">{store.name} · {diningType}</p>
-            <h2 className="text-xl font-black text-zinc-900">Your Queue Number</h2>
+            <h2 className="text-lg font-black text-zinc-900">Your Queue Number</h2>
             <p className="text-6xl font-black tracking-tight text-red-600 py-2">{submittedOrder.queue_number}</p>
           </div>
 
-          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1">
-            <p className="text-sm font-black text-amber-900">Please proceed to the counter to pay</p>
-            <p className="text-xs text-amber-800">
-              Total Due: <span className="font-black">{formatMoney(submittedOrder.total)}</span>
+          <div className="bg-gray-50 border border-gray-300 rounded-2xl p-4 space-y-1">
+            <p className="text-sm font-black text-zinc-900">Please proceed to the counter to pay</p>
+            <p className="text-xs text-gray-600">
+              Total Due: <span className="font-black text-zinc-900">{formatMoney(submittedOrder.total)}</span>
             </p>
           </div>
 
@@ -271,7 +271,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-3 rounded-xl border border-gray-300 text-zinc-700 hover:bg-gray-100 text-xs font-bold flex items-center gap-1.5"
+              className="px-4 py-3 rounded-xl bg-white border border-zinc-900 text-zinc-900 hover:bg-gray-100 text-xs font-bold flex items-center gap-1.5"
             >
               <Printer className="w-4 h-4" />
               Print Slip
