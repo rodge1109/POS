@@ -57,7 +57,7 @@ router.get('/menu', async (req, res) => {
     for (const row of settingsRes.rows) settingsMap[row.key] = row.value;
 
     const productsRes = await pool.query(
-      `SELECT id, name, category, price, image_url, description, barcode
+      `SELECT *
        FROM products
        WHERE company_id = $1 AND active = true
        ORDER BY category, name`,

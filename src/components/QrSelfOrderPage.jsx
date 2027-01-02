@@ -450,9 +450,9 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
                   className="text-left bg-[#111827] hover:bg-[#162032] border border-slate-800 hover:border-cyan-500/60 rounded-xl p-3 flex flex-col justify-between transition-all active:scale-[0.98]"
                 >
                   <div>
-                    {product.image_url && (
+                    {(product.image_url || product.image) && (
                       <img
-                        src={product.image_url}
+                        src={product.image_url || product.image}
                         alt={product.name}
                         className="w-full h-24 object-cover rounded-lg mb-2 bg-slate-900"
                       />
