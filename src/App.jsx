@@ -10367,57 +10367,176 @@ function CustomersPage({ setCurrentPage }) {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [tierFilter, setTierFilter] = useState('all');
+
+  // Add / Edit Customer Modal
+  const emptyForm = {
+    id: '', name: '', phone: '', email: '', pin: '0000',
+    loyalty_card_number: '', card_status: 'active', birthdate: '',
+    credit_limit: '0', address: '', city: '', barangay: '', notes: ''
+  };
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: '', phone: '', email: '', pin: '0000', address: '', city: '', barangay: '' });
+  const [isEditing, setIsEditing] = useState(false);
+  const [form, setForm] = useState({ ...emptyForm });
   const [saving, setSaving] = useState(false);
+
+  // Digital Loyalty Card Modal
+  const [cardCustomer, setCardCustomer] = useState(null);
+  const [cardQrUrl, setCardQrUrl] = useState('');
+
+  // Loyalty Points & Ledger Modal
+  const [pointsCustomer, setPointsCustomer] = useState(null);
+  const [loyaltyHistory, setLoyaltyHistory] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [ptsType, setPtsType] = useState('bonus');
+  const [ptsAmount, setPtsAmount] = useState('');
+  const [ptsNotes, setPtsNotes] = useState('');
+  const [ptsSaving, setPtsSaving] = useState(false);
 
   const loadCustomers = async () => {
     setLoading(true); setError('');
     try {
-      const res = await fetchWithAuth(`${API_URL}/customers?limit=200`);
+      const res = await fetchWithAuth(`${API_URL}/customers?limit=300`);
       const data = await res.json();
       if (data.success) setCustomers(data.customers || []);
       else setError(data.error || 'Failed to load customers');
-    } catch (e) { setError('Failed to load customers'); }
+    } catch {
+      setError('Failed to load customers');
+    }
     setLoading(false);
   };
 
   useEffect(() => { loadCustomers(); }, []);
 
-  const totalLoyalty = customers.reduce((sum, c) => sum + (Number(c.loyalty_points) || 0), 0);
-  const totalCredit = customers.reduce((sum, c) => sum + (Number(c.credit_balance) || 0), 0);
+  useEffect(() => {
+    if (!cardCustomer) { setCardQrUrl(''); return; }
+    const code = cardCustomer.loyalty_card_number || `LC-${String(cardCustomer.id).padStart(6, '0')}`;
+    QRCode.toDataURL(code, { width: 220, margin: 1, color: { dark: '#111827', light: '#ffffff' } })
+      .then(setCardQrUrl)
+      .catch(() => {});
+  }, [cardCustomer]);
+
+  const openPointsModal = async (cust) => {
+    setPointsCustomer(cust);
+    setPtsType('bonus');
+    setPtsAmount('');
+    setPtsNotes('');
+    setHistoryLoading(true);
+    try {
+      const res = await fetchWithAuth(`${API_URL}/customers/${cust.id}/loyalty-history`);
+      const data = await res.json();
+      if (data.success) setLoyaltyHistory(data.transactions || []);
+      else setLoyaltyHistory([]);
+    } catch {
+      setLoyaltyHistory([]);
+    }
+    setHistoryLoading(false);
+  };
+
+  const submitPointsAction = async (e) => {
+    e.preventDefault();
+    if (!pointsCustomer || !ptsAmount || Number(ptsAmount) === 0) return;
+    setPtsSaving(true);
+    setError('');
+    try {
+      const res = await fetchWithAuth(`${API_URL}/customers/${pointsCustomer.id}/loyalty`, {
+        method: 'POST',
+        body: JSON.stringify({ type: ptsType, points: parseInt(ptsAmount, 10), notes: ptsNotes })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setPointsCustomer(data.customer);
+        setPtsAmount('');
+        setPtsNotes('');
+        loadCustomers();
+        const hRes = await fetchWithAuth(`${API_URL}/customers/${pointsCustomer.id}/loyalty-history`);
+        const hData = await hRes.json();
+        if (hData.success) setLoyaltyHistory(hData.transactions || []);
+      } else {
+        setError(data.error || 'Failed to update points');
+      }
+    } catch {
+      setError('Network error updating points');
+    }
+    setPtsSaving(false);
+  };
 
   const saveCustomer = async () => {
-    if (!form.name.trim() || !form.phone.trim() || !form.pin.trim()) {
+    if (!form.name.trim() || !form.phone.trim() || (!isEditing && !form.pin.trim())) {
       setError('Name, phone, and PIN are required'); return;
     }
     setSaving(true); setError('');
     try {
-      const res = await fetchWithAuth(`${API_URL}/customers/register`, {
-        method: 'POST',
+      const url = isEditing ? `${API_URL}/customers/${form.id}` : `${API_URL}/customers/register`;
+      const method = isEditing ? 'PUT' : 'POST';
+      const res = await fetchWithAuth(url, {
+        method,
         body: JSON.stringify(form)
       });
       const data = await res.json();
       if (data.success) {
         setShowForm(false);
-        setForm({ name: '', phone: '', email: '', pin: '0000', address: '', city: '', barangay: '' });
+        setForm({ ...emptyForm });
+        setIsEditing(false);
         loadCustomers();
       } else {
         setError(data.error || 'Failed to save customer');
       }
-    } catch (e) {
+    } catch {
       setError('Failed to save customer');
     }
     setSaving(false);
   };
+
+  const handlePrintLoyaltyCard = () => {
+    if (!cardCustomer) return;
+    const cardNo = cardCustomer.loyalty_card_number || `LC-${String(cardCustomer.id).padStart(6, '0')}`;
+    const w = window.open('', '_blank', 'width=460,height=340');
+    if (!w) return;
+    w.document.write(`
+      <html><head><title>Loyalty Card - ${cardCustomer.name}</title>
+      <style>body{font-family:system-ui,sans-serif;padding:24px;display:flex;justify-content:center}
+      .card{width:340px;border:2px solid #111827;border-radius:16px;padding:20px;background:#fff}
+      .top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e5e7eb;padding-bottom:10px;margin-bottom:12px}
+      .tier{background:#111827;color:#fff;font-size:10px;font-weight:800;padding:4px 10px;border-radius:999px;text-transform:uppercase}
+      .body{display:flex;justify-content:space-between;align-items:center;gap:12px}
+      .name{font-size:18px;font-weight:800;margin:0}
+      .code{font-family:monospace;font-size:13px;font-weight:700;color:#0891b2;margin:6px 0}
+      .meta{font-size:11px;color:#6b7280}
+      img{width:96px;height:96px}</style></head>
+      <body><div class="card">
+        <div class="top"><strong style="font-size:12px;text-transform:uppercase;letter-spacing:1px">Member Loyalty Card</strong><span class="tier">${cardCustomer.loyalty_tier || 'Bronze'}</span></div>
+        <div class="body"><div><p class="name">${cardCustomer.name}</p><p class="code">${cardNo}</p><p class="meta">${cardCustomer.phone || ''}</p><p class="meta">Points: ${cardCustomer.loyalty_points || 0} pts</p></div>${cardQrUrl ? `<img src="${cardQrUrl}" />` : ''}</div>
+      </div><script>window.onload=()=>window.print()</script></body></html>
+    `);
+    w.document.close();
+  };
+
+  const filteredCustomers = customers.filter((c) => {
+    const matchesTier = tierFilter === 'all' || String(c.loyalty_tier || 'Bronze').toLowerCase() === tierFilter;
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return matchesTier;
+    const cardNo = (c.loyalty_card_number || `LC-${String(c.id).padStart(6, '0')}`).toLowerCase();
+    return matchesTier && (
+      (c.name && c.name.toLowerCase().includes(q)) ||
+      (c.phone && c.phone.toLowerCase().includes(q)) ||
+      (c.email && c.email.toLowerCase().includes(q)) ||
+      cardNo.includes(q)
+    );
+  });
+
+  const totalLoyalty = customers.reduce((sum, c) => sum + (Number(c.loyalty_points) || 0), 0);
+  const totalLifetimeSpend = customers.reduce((sum, c) => sum + (Number(c.lifetime_spend) || 0), 0);
+  const totalCredit = customers.reduce((sum, c) => sum + (Number(c.credit_balance) || 0), 0);
 
   return (
     <div className="min-h-screen bg-gray-100 px-3 sm:px-4 pt-3 pb-8 font-sans antialiased text-sm text-gray-800">
       <div className="w-full max-w-[1600px] mx-auto space-y-3">
         <div className="bg-white rounded-xl border border-gray-200 shadow-xs px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h1 className="text-lg font-bold text-gray-900 tracking-tight">Customers</h1>
-            <p className="text-xs text-gray-500">Manage customer profiles, loyalty points, and credit balances.</p>
+            <h1 className="text-lg font-bold text-gray-900 tracking-tight">Customers &amp; Loyalty Cards</h1>
+            <p className="text-xs text-gray-500">Manage member profiles, loyalty cards, points ledger, and credit balances.</p>
           </div>
           <div className="flex items-center gap-2">
             <button
@@ -10427,7 +10546,7 @@ function CustomersPage({ setCurrentPage }) {
               Exit to POS
             </button>
             <button
-              onClick={() => setShowForm(true)}
+              onClick={() => { setIsEditing(false); setForm({ ...emptyForm }); setError(''); setShowForm(true); }}
               className="px-3.5 py-1.5 bg-cyan-600 text-white rounded-lg text-xs font-semibold hover:bg-cyan-700 transition-colors shadow-xs"
             >
               + New Customer
@@ -10440,10 +10559,10 @@ function CustomersPage({ setCurrentPage }) {
           <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
             <div className="flex items-center gap-2 text-cyan-600 mb-1">
               <User className="w-4 h-4" />
-              <span className="text-[11px] font-semibold uppercase tracking-wide">Total Profiles</span>
+              <span className="text-[11px] font-semibold uppercase tracking-wide">Total Members</span>
             </div>
             <p className="text-xl font-bold text-gray-900 tabular-nums">{customers.length}</p>
-            <p className="text-[11px] text-gray-400">Registered Customers</p>
+            <p className="text-[11px] text-gray-400">Loyalty Card Holders</p>
           </div>
           <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
             <div className="flex items-center gap-2 text-gray-700 mb-1">
@@ -10451,7 +10570,15 @@ function CustomersPage({ setCurrentPage }) {
               <span className="text-[11px] font-semibold uppercase tracking-wide">Loyalty Pool</span>
             </div>
             <p className="text-xl font-bold text-gray-900 tabular-nums">{totalLoyalty.toLocaleString()}</p>
-            <p className="text-[11px] text-gray-400">Total Points Issued</p>
+            <p className="text-[11px] text-gray-400">Active Points Balance</p>
+          </div>
+          <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
+            <div className="flex items-center gap-2 text-gray-700 mb-1">
+              <ShoppingBag className="w-4 h-4" />
+              <span className="text-[11px] font-semibold uppercase tracking-wide">Member Spend</span>
+            </div>
+            <p className="text-xl font-bold text-gray-900 tabular-nums">₱{totalLifetimeSpend.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+            <p className="text-[11px] text-gray-400">Tracked Lifetime Sales</p>
           </div>
           <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
             <div className="flex items-center gap-2 text-gray-700 mb-1">
@@ -10461,22 +10588,36 @@ function CustomersPage({ setCurrentPage }) {
             <p className="text-xl font-bold text-gray-900 tabular-nums">₱{totalCredit.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
             <p className="text-[11px] text-gray-400">Outstanding Balances</p>
           </div>
-          <div className="bg-white p-3.5 rounded-xl shadow-xs border border-gray-200">
-            <div className="flex items-center gap-2 text-gray-700 mb-1">
-              <PieChart className="w-4 h-4" />
-              <span className="text-[11px] font-semibold uppercase tracking-wide">Avg Engagement</span>
-            </div>
-            <p className="text-xl font-bold text-gray-900 tabular-nums">84%</p>
-            <p className="text-[11px] text-gray-400">Retention Rate</p>
-          </div>
         </div>
 
         {error && <div className="bg-red-50 text-red-700 border border-red-200 rounded-lg px-3.5 py-2.5 text-xs font-semibold">{error}</div>}
 
         <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-200 bg-gray-50/70">
-            <h3 className="font-bold text-gray-900 text-sm">Customer Directory</h3>
-            <button onClick={loadCustomers} className="text-xs font-semibold px-3 py-1 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-1.5 text-gray-700">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 border-b border-gray-200 bg-gray-50/70">
+            <div className="flex items-center gap-2 flex-1">
+              <div className="relative flex-1 max-w-md">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  placeholder="Search name, phone, email, or Loyalty Card #..."
+                  className="w-full pl-8 pr-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                />
+              </div>
+              <select
+                value={tierFilter}
+                onChange={(e) => setTierFilter(e.target.value)}
+                className="px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 focus:outline-none focus:border-cyan-500"
+              >
+                <option value="all">All Tiers</option>
+                <option value="bronze">Bronze</option>
+                <option value="silver">Silver</option>
+                <option value="gold">Gold</option>
+                <option value="diamond">Diamond</option>
+              </select>
+            </div>
+            <button onClick={loadCustomers} className="text-xs font-semibold px-3 py-1.5 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-1.5 text-gray-700 shrink-0">
               <Activity className="w-3.5 h-3.5 text-cyan-600" />
               <span>Sync Data</span>
             </button>
@@ -10491,101 +10632,309 @@ function CustomersPage({ setCurrentPage }) {
               <table className="w-full text-sm font-data-table">
                 <thead className="bg-gray-50 text-gray-500 border-b border-gray-200 sticky top-0 z-10">
                   <tr>
-                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Customer</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Member</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Loyalty Card #</th>
                     <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Contact</th>
-                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Loyalty</th>
-                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Credit Balance</th>
-                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Joined</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Tier &amp; Points</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Spend / Visits</th>
+                    <th className="px-3 py-2 text-left font-semibold uppercase tracking-wide text-xs">Credit</th>
+                    <th className="px-3 py-2 text-center font-semibold uppercase tracking-wide text-xs">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
-                  {customers.length === 0 && (
-                    <tr><td className="px-3 py-8 text-center text-xs text-gray-400" colSpan={5}>No customers found.</td></tr>
+                  {filteredCustomers.length === 0 && (
+                    <tr><td className="px-3 py-8 text-center text-xs text-gray-400" colSpan={7}>No customers found.</td></tr>
                   )}
-                  {customers.map(c => (
-                    <tr key={c.id} className="hover:bg-gray-50/80 transition-colors group">
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 bg-cyan-50 text-cyan-700 border border-cyan-100 rounded-lg flex items-center justify-center font-bold text-xs shrink-0">
-                            {c.name.charAt(0).toUpperCase()}
+                  {filteredCustomers.map(c => {
+                    const cardNo = c.loyalty_card_number || `LC-${c.id.toString().padStart(6, '0')}`;
+                    const tier = (c.loyalty_tier || 'Bronze');
+                    return (
+                      <tr key={c.id} className="hover:bg-gray-50/80 transition-colors group">
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-8 h-8 bg-cyan-50 text-cyan-700 border border-cyan-100 rounded-lg flex items-center justify-center font-bold text-xs shrink-0">
+                              {c.name.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                              <p className="font-medium text-gray-900 leading-tight">{c.name}</p>
+                              <p className="text-[11px] text-gray-400 tabular-nums">
+                                Joined {c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                              </p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-medium text-gray-900 leading-tight">{c.name}</p>
-                            <p className="text-[11px] text-gray-400 tabular-nums">ID: LMN-{c.id.toString().padStart(4, '0')}</p>
+                        </td>
+                        <td className="px-3 py-2">
+                          <span className="font-mono text-xs font-bold text-gray-900 bg-gray-100 border border-gray-200 px-2 py-0.5 rounded">
+                            {cardNo}
+                          </span>
+                          {c.card_status && c.card_status !== 'active' && (
+                            <span className="ml-1.5 text-[10px] font-bold uppercase text-red-600">{c.card_status}</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <p className="text-gray-700 font-medium text-xs tabular-nums">{c.phone || '—'}</p>
+                          <p className="text-[11px] text-gray-400">{c.email || '—'}</p>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center gap-1.5">
+                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                              tier.toLowerCase() === 'diamond' ? 'bg-gray-900 text-white' :
+                              tier.toLowerCase() === 'gold' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                              tier.toLowerCase() === 'silver' ? 'bg-slate-200 text-slate-800' :
+                              'bg-cyan-50 text-cyan-700 border border-cyan-100'
+                            }`}>{tier}</span>
+                            <span className="text-gray-800 font-semibold text-xs tabular-nums">{(c.loyalty_points || 0).toLocaleString()} pts</span>
+                            {Number(c.loyalty_discount) > 0 && (
+                              <span className="text-[10px] text-gray-400">({c.loyalty_discount}% off)</span>
+                            )}
                           </div>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <p className="text-gray-700 font-medium text-xs tabular-nums">{c.phone || '—'}</p>
-                        <p className="text-[11px] text-gray-400">{c.email || '—'}</p>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-gray-800 font-semibold text-xs tabular-nums">{(c.loyalty_points || 0)} pts</span>
-                          <span className="text-[10px] font-semibold uppercase px-1.5 py-0.5 bg-cyan-50 text-cyan-700 rounded">{c.loyalty_tier || 'standard'}</span>
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 tabular-nums">
-                        <span className={`font-semibold text-xs ${Number(c.credit_balance) > 0 ? 'text-orange-600' : 'text-emerald-600'}`}>
-                          ₱{(Number(c.credit_balance) || 0).toFixed(2)}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2">
-                        <div className="flex items-center text-gray-500 text-xs gap-1.5 tabular-nums">
-                          <Clock className="w-3.5 h-3.5 opacity-40" />
-                          <span>{c.created_at ? new Date(c.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}</span>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-3 py-2 text-xs tabular-nums">
+                          <div className="font-semibold text-gray-800">₱{(Number(c.lifetime_spend) || 0).toFixed(2)}</div>
+                          <div className="text-[11px] text-gray-400">{c.visit_count || 0} visits</div>
+                        </td>
+                        <td className="px-3 py-2 tabular-nums">
+                          <span className={`font-semibold text-xs ${Number(c.credit_balance) > 0 ? 'text-orange-600' : 'text-gray-700'}`}>
+                            ₱{(Number(c.credit_balance) || 0).toFixed(2)}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 text-center">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              onClick={() => setCardCustomer(c)}
+                              className="px-2 py-0.5 bg-white border border-gray-900 text-gray-900 hover:bg-gray-100 rounded text-[11px] font-semibold"
+                            >
+                              Card
+                            </button>
+                            <button
+                              onClick={() => openPointsModal(c)}
+                              className="px-2 py-0.5 bg-cyan-50 border border-cyan-200 text-cyan-700 hover:bg-cyan-100 rounded text-[11px] font-semibold"
+                            >
+                              Points
+                            </button>
+                            <button
+                              onClick={() => {
+                                setIsEditing(true);
+                                setError('');
+                                setForm({
+                                  id: c.id,
+                                  name: c.name || '',
+                                  phone: c.phone || '',
+                                  email: c.email || '',
+                                  pin: '',
+                                  loyalty_card_number: c.loyalty_card_number || cardNo,
+                                  card_status: c.card_status || 'active',
+                                  birthdate: c.birthdate ? String(c.birthdate).slice(0, 10) : '',
+                                  credit_limit: c.credit_limit != null ? String(c.credit_limit) : '0',
+                                  address: c.address || '',
+                                  city: c.city || '',
+                                  barangay: c.barangay || '',
+                                  notes: c.notes || ''
+                                });
+                                setShowForm(true);
+                              }}
+                              className="px-2 py-0.5 bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 rounded text-[11px] font-semibold"
+                            >
+                              Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
           )}
         </div>
 
+        {/* New / Edit Customer Modal */}
         {showForm && (
-          <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-md z-[100] flex items-center justify-center px-4 animate-fadeIn" onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false); }}>
-            <div className="bg-white rounded-[2.5rem] shadow-2xl w-full max-w-xl overflow-hidden border border-gray-100">
-              <div className="bg-[#0A0F0D] py-8 px-10 border-b border-gray-800 flex justify-between items-center">
+          <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-xs z-[100] flex items-center justify-center p-4 animate-fadeIn" onClick={(e) => { if (e.target === e.currentTarget) setShowForm(false); }}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-gray-200">
+              <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gray-50">
                 <div>
-                  <h3 className="text-xl font-black text-white uppercase tracking-tight">Onboard Subscriber</h3>
-                  <p className="text-gray-500 text-[10px] font-black uppercase tracking-widest mt-1">Lumina Identity Protocol</p>
+                  <h3 className="text-base font-bold text-gray-900">{isEditing ? 'Edit Customer & Loyalty Card' : 'Register New Loyalty Member'}</h3>
+                  <p className="text-gray-500 text-xs">Industry-standard CRM &amp; Loyalty Card profile</p>
                 </div>
-                <button onClick={() => setShowForm(false)} className="w-10 h-10 bg-white/5 text-gray-400 hover:text-white rounded-full flex items-center justify-center transition-all">
-                  <X className="w-6 h-6" />
+                <button onClick={() => setShowForm(false)} className="text-gray-400 hover:text-gray-600">
+                  <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Full Legal Name</label>
-                  <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-cyan-500 focus:outline-none transition-all" placeholder="Juan Dela Cruz" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
+              <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Full Name *</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" placeholder="Juan Dela Cruz" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Secure PIN</label>
-                  <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-cyan-500 focus:outline-none tracking-[1em] font-black" type="password" maxLength="6" placeholder="••••" value={form.pin} onChange={e => setForm({ ...form, pin: e.target.value.replace(/\D/g, '') })} />
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Phone Number *</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" placeholder="0917 123 4567" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
                 </div>
-                <div className="space-y-2 col-span-2">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Contact Intelligence</label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-cyan-500 focus:outline-none transition-all" placeholder="Phone Link" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })} />
-                    <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-cyan-500 focus:outline-none transition-all" type="email" placeholder="Email (Optional)" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Loyalty Card # / Barcode</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono focus:border-cyan-500 focus:outline-none" placeholder="Auto-generated if blank (e.g. LC-000001)" value={form.loyalty_card_number} onChange={e => setForm({ ...form, loyalty_card_number: e.target.value })} />
+                </div>
+                {isEditing ? (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">Card Status</label>
+                    <select className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" value={form.card_status} onChange={e => setForm({ ...form, card_status: e.target.value })}>
+                      <option value="active">Active</option>
+                      <option value="suspended">Suspended</option>
+                      <option value="lost">Lost / Replaced</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-600 mb-1">Member PIN (4-6 digits) *</label>
+                    <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs font-mono tracking-widest focus:border-cyan-500 focus:outline-none" type="password" maxLength="6" placeholder="0000" value={form.pin} onChange={e => setForm({ ...form, pin: e.target.value.replace(/\D/g, '') })} />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Email (Optional)</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" type="email" placeholder="juan@email.com" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Birthdate (Optional)</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" type="date" value={form.birthdate} onChange={e => setForm({ ...form, birthdate: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Credit Limit (₱)</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" type="number" min="0" step="0.01" value={form.credit_limit} onChange={e => setForm({ ...form, credit_limit: e.target.value })} />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">City</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Full Address</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" placeholder="Street / Barangay" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-gray-600 mb-1">Notes</label>
+                  <input className="w-full bg-white border border-gray-300 rounded-lg px-3 py-2 text-xs focus:border-cyan-500 focus:outline-none" placeholder="VIP preferences, allergies, etc." value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
+                </div>
+              </div>
+              <div className="px-6 py-4 border-t border-gray-200 bg-gray-50 flex justify-end gap-2">
+                <button onClick={() => setShowForm(false)} className="px-4 py-2 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700 hover:bg-gray-100">Cancel</button>
+                <button onClick={saveCustomer} disabled={saving} className="px-5 py-2 bg-cyan-600 text-white rounded-lg text-xs font-semibold hover:bg-cyan-700 disabled:opacity-50">
+                  {saving ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Member & Issue Card'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Digital Loyalty Card Modal */}
+        {cardCustomer && (
+          <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs z-[100] flex items-center justify-center p-4" onClick={(e) => { if (e.target === e.currentTarget) setCardCustomer(null); }}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
+                <h3 className="text-sm font-bold text-gray-900">Digital Loyalty Card</h3>
+                <button onClick={() => setCardCustomer(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              </div>
+              <div className="p-5">
+                <div className="border-2 border-gray-900 rounded-2xl p-5 bg-gray-50 space-y-4">
+                  <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+                    <span className="text-[11px] font-black uppercase tracking-widest text-gray-700">Member Loyalty Card</span>
+                    <span className="px-2.5 py-0.5 rounded-full bg-gray-900 text-white text-[10px] font-bold uppercase">
+                      {cardCustomer.loyalty_tier || 'Bronze'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="space-y-1 min-w-0">
+                      <p className="text-lg font-black text-gray-900 truncate">{cardCustomer.name}</p>
+                      <p className="font-mono text-sm font-bold text-cyan-700">
+                        {cardCustomer.loyalty_card_number || `LC-${String(cardCustomer.id).padStart(6, '0')}`}
+                      </p>
+                      <p className="text-xs text-gray-500">{cardCustomer.phone}</p>
+                      <p className="text-xs font-bold text-gray-900 pt-1">
+                        {(cardCustomer.loyalty_points || 0).toLocaleString()} pts
+                        {Number(cardCustomer.loyalty_discount) > 0 ? ` · ${cardCustomer.loyalty_discount}% Member Discount` : ''}
+                      </p>
+                    </div>
+                    {cardQrUrl && (
+                      <img src={cardQrUrl} alt="Loyalty QR" className="w-24 h-24 rounded-lg border border-gray-200 bg-white p-1 shrink-0" />
+                    )}
                   </div>
                 </div>
-                <div className="space-y-1 col-span-2">
-                  <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Geographic Origin</label>
-                  <input className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-cyan-500 focus:outline-none transition-all" placeholder="Full Address" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })} />
-                </div>
-                <div className="grid grid-cols-2 gap-3 col-span-2">
-                  <input className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-cyan-500 focus:outline-none transition-all" placeholder="City" value={form.city} onChange={e => setForm({ ...form, city: e.target.value })} />
-                  <input className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:border-cyan-500 focus:outline-none transition-all" placeholder="Barangay" value={form.barangay} onChange={e => setForm({ ...form, barangay: e.target.value })} />
-                </div>
               </div>
-              <div className="px-10 pb-10 flex gap-4">
-                <button onClick={() => setShowForm(false)} className="flex-1 py-4 border border-gray-200 rounded-2xl font-bold text-gray-500 hover:bg-gray-50 hover:text-gray-900 transition-all">ABORT</button>
-                <button onClick={saveCustomer} disabled={saving} className="flex-[2] py-4 bg-cyan-600 text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-cyan-700 disabled:opacity-50 shadow-xl shadow-cyan-200 transition-all">
-                  {saving ? 'PROCESSING IDENTITY...' : 'AUTHORIZE SUBSCRIBER'}
+              <div className="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end gap-2">
+                <button onClick={() => setCardCustomer(null)} className="px-4 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700">Close</button>
+                <button onClick={handlePrintLoyaltyCard} className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                  <Printer className="w-3.5 h-3.5" />
+                  Print Card
                 </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Loyalty Points & Ledger Modal */}
+        {pointsCustomer && (
+          <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs z-[100] flex items-center justify-center p-4" onClick={(e) => { if (e.target === e.currentTarget) setPointsCustomer(null); }}>
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col border border-gray-200 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between bg-gray-50">
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900">Loyalty Points — {pointsCustomer.name}</h3>
+                  <p className="text-xs text-gray-500">
+                    Card: <span className="font-mono font-bold text-gray-800">{pointsCustomer.loyalty_card_number || `LC-${String(pointsCustomer.id).padStart(6, '0')}`}</span> ·
+                    Balance: <span className="font-bold text-cyan-700">{(pointsCustomer.loyalty_points || 0).toLocaleString()} pts</span> ({pointsCustomer.loyalty_tier || 'Bronze'})
+                  </p>
+                </div>
+                <button onClick={() => setPointsCustomer(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
+              </div>
+
+              <form onSubmit={submitPointsAction} className="p-4 border-b border-gray-200 bg-gray-50/50 grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                <div className="sm:col-span-3">
+                  <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">Action</label>
+                  <select value={ptsType} onChange={(e) => setPtsType(e.target.value)} className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold">
+                    <option value="bonus">+ Bonus / Earn</option>
+                    <option value="redeem">- Redeem Points</option>
+                    <option value="adjust">± Manual Adjust</option>
+                  </select>
+                </div>
+                <div className="sm:col-span-3">
+                  <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">Points</label>
+                  <input type="number" required value={ptsAmount} onChange={(e) => setPtsAmount(e.target.value)} placeholder="e.g. 50" className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs" />
+                </div>
+                <div className="sm:col-span-4">
+                  <label className="block text-[10px] font-bold uppercase text-gray-500 mb-1">Reason / Notes</label>
+                  <input type="text" value={ptsNotes} onChange={(e) => setPtsNotes(e.target.value)} placeholder="Birthday reward, voucher..." className="w-full px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs" />
+                </div>
+                <div className="sm:col-span-2">
+                  <button type="submit" disabled={ptsSaving} className="w-full py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold disabled:opacity-50">
+                    {ptsSaving ? '...' : 'Apply'}
+                  </button>
+                </div>
+              </form>
+
+              <div className="p-4 overflow-y-auto flex-1">
+                <p className="text-[11px] font-bold uppercase text-gray-500 mb-2">Points Ledger</p>
+                {historyLoading ? (
+                  <p className="text-xs text-gray-400 text-center py-6">Loading history...</p>
+                ) : loyaltyHistory.length === 0 ? (
+                  <p className="text-xs text-gray-400 text-center py-6">No loyalty point transactions yet.</p>
+                ) : (
+                  <div className="divide-y divide-gray-100 border border-gray-200 rounded-xl overflow-hidden">
+                    {loyaltyHistory.map((tx) => (
+                      <div key={tx.id} className="px-3 py-2 flex items-center justify-between text-xs bg-white">
+                        <div>
+                          <span className="font-bold uppercase text-[10px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 mr-2">{tx.transaction_type}</span>
+                          <span className="text-gray-700">{tx.notes || '—'}</span>
+                          <div className="text-[10px] text-gray-400 mt-0.5">
+                            {new Date(tx.created_at).toLocaleString()} · by {tx.created_by}
+                          </div>
+                        </div>
+                        <div className="text-right font-mono">
+                          <div className={`font-bold ${tx.points >= 0 ? 'text-cyan-700' : 'text-red-600'}`}>
+                            {tx.points >= 0 ? `+${tx.points}` : tx.points} pts
+                          </div>
+                          <div className="text-[10px] text-gray-400">Bal: {tx.balance_after}</div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>

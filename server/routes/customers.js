@@ -4,18 +4,100 @@ import { parseCsvLine } from '../utils/csvParser.js';
 
 const router = express.Router();
 
-// GET all customers (with credit info)
+let customerSchemaEnsured = false;
+async function ensureCustomerLoyaltySchema() {
+  if (customerSchemaEnsured) return;
+  try {
+    await pool.query(`
+      ALTER TABLE customers
+        ADD COLUMN IF NOT EXISTS loyalty_card_number VARCHAR(64),
+        ADD COLUMN IF NOT EXISTS card_status VARCHAR(20) DEFAULT 'active',
+        ADD COLUMN IF NOT EXISTS birthdate DATE,
+        ADD COLUMN IF NOT EXISTS notes TEXT,
+        ADD COLUMN IF NOT EXISTS lifetime_points INTEGER DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS lifetime_spend NUMERIC(12,2) DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS visit_count INTEGER DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS last_visit_at TIMESTAMP
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS loyalty_transactions (
+        id SERIAL PRIMARY KEY,
+        company_id UUID,
+        customer_id INTEGER NOT NULL,
+        order_id INTEGER,
+        transaction_type VARCHAR(30) NOT NULL,
+        points INTEGER NOT NULL,
+        balance_after INTEGER NOT NULL DEFAULT 0,
+        notes TEXT,
+        created_by VARCHAR(100) DEFAULT 'POS',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      )
+    `);
+    customerSchemaEnsured = true;
+  } catch (err) {
+    console.warn('Warning ensuring customer loyalty schema:', err.message);
+  }
+}
+
+const CUSTOMER_FIELDS = `
+  id, name, email, phone, address, city, barangay,
+  credit_balance, credit_limit, loyalty_points, loyalty_tier, loyalty_discount,
+  COALESCE(NULLIF(loyalty_card_number, ''), 'LC-' || LPAD(id::text, 6, '0')) AS loyalty_card_number,
+  COALESCE(card_status, 'active') AS card_status,
+  birthdate, notes,
+  COALESCE(lifetime_points, loyalty_points, 0) AS lifetime_points,
+  COALESCE(lifetime_spend, 0) AS lifetime_spend,
+  COALESCE(visit_count, 0) AS visit_count,
+  last_visit_at,
+  created_at
+`;
+
+async function computeTierAndDiscount(db, companyId, totalPoints) {
+  const settingsRes = await db.query(
+    `SELECT key, value FROM system_settings WHERE company_id::text = $1::text AND key LIKE 'loyalty_%'`,
+    [String(companyId || '')]
+  );
+  const settings = {};
+  settingsRes.rows.forEach((r) => { settings[r.key] = r.value; });
+
+  const silverThreshold = parseInt(settings.loyalty_silver_threshold, 10) || 100;
+  const silverDiscount = parseFloat(settings.loyalty_silver_discount) || 5;
+  const goldThreshold = parseInt(settings.loyalty_gold_threshold, 10) || 500;
+  const goldDiscount = parseFloat(settings.loyalty_gold_discount) || 10;
+  const diamondThreshold = parseInt(settings.loyalty_diamond_threshold, 10) || 1000;
+  const diamondDiscount = parseFloat(settings.loyalty_diamond_discount) || 15;
+
+  if (totalPoints >= diamondThreshold) return { tier: 'Diamond', discount: diamondDiscount };
+  if (totalPoints >= goldThreshold) return { tier: 'Gold', discount: goldDiscount };
+  if (totalPoints >= silverThreshold) return { tier: 'Silver', discount: silverDiscount };
+  return { tier: 'Bronze', discount: 0 };
+}
+
+// GET all customers (with credit & loyalty card info)
 router.get('/', async (req, res) => {
   try {
-    const { limit = 50, offset = 0 } = req.query;
+    await ensureCustomerLoyaltySchema();
+    const { limit = 200, offset = 0, q = '', tier = '' } = req.query;
+    const params = [req.company_id];
+    let whereExtra = '';
 
+    if (q && q.trim()) {
+      params.push(`%${q.trim()}%`);
+      whereExtra += ` AND (name ILIKE $${params.length} OR phone ILIKE $${params.length} OR email ILIKE $${params.length} OR COALESCE(NULLIF(loyalty_card_number, ''), 'LC-' || LPAD(id::text, 6, '0')) ILIKE $${params.length})`;
+    }
+    if (tier && tier.trim() && tier.toLowerCase() !== 'all') {
+      params.push(tier.trim());
+      whereExtra += ` AND LOWER(COALESCE(loyalty_tier, 'bronze')) = LOWER($${params.length})`;
+    }
+
+    params.push(limit, offset);
     const result = await pool.query(
-      `SELECT id, name, email, phone, address, city, barangay,
-              credit_balance, credit_limit, loyalty_points, loyalty_tier, loyalty_discount, created_at
+      `SELECT ${CUSTOMER_FIELDS}
        FROM customers 
-       WHERE company_id::text = $1::text OR company_id::text = '562b9f65-608f-455f-8340-ba9a2811b936'
-       ORDER BY name ASC LIMIT $2 OFFSET $3`,
-      [req.company_id, limit, offset]
+       WHERE (company_id::text = $1::text OR company_id::text = '562b9f65-608f-455f-8340-ba9a2811b936')
+       ${whereExtra}
+       ORDER BY name ASC LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params
     );
 
     res.json({ success: true, customers: result.rows });
@@ -28,7 +110,12 @@ router.get('/', async (req, res) => {
 // POST register new customer
 router.post('/register', async (req, res) => {
   try {
-    const { name, phone, pin, email, address, city, barangay, company_id: bodyCompanyId } = req.body;
+    await ensureCustomerLoyaltySchema();
+    const {
+      name, phone, pin, email, address, city, barangay,
+      loyalty_card_number, birthdate, notes, credit_limit,
+      company_id: bodyCompanyId
+    } = req.body;
     
     // Determine company context
     const company_id = req.company_id || bodyCompanyId || '00000000-0000-0000-0000-000000000000';
@@ -53,13 +140,41 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Phone number already registered' });
     }
 
-    const result = await pool.query(
-      `INSERT INTO customers (name, phone, pin, email, address, city, barangay, company_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, name, phone, email, credit_balance, credit_limit, loyalty_points, loyalty_discount, loyalty_tier, company_id`,
-      [name, phone, pin, email || null, address || null, city || null, barangay || null, company_id]
+    const cleanCard = loyalty_card_number ? loyalty_card_number.trim() : null;
+    if (cleanCard) {
+      const dupCard = await pool.query(
+        'SELECT id FROM customers WHERE loyalty_card_number = $1 AND company_id::text = $2::text',
+        [cleanCard, String(company_id)]
+      );
+      if (dupCard.rows.length > 0) {
+        return res.status(400).json({ success: false, error: 'Loyalty card number already assigned to another member' });
+      }
+    }
+
+    const parsedLimit = credit_limit !== undefined && credit_limit !== '' && !isNaN(Number(credit_limit))
+      ? Number(credit_limit)
+      : 0;
+
+    const insertRes = await pool.query(
+      `INSERT INTO customers (name, phone, pin, email, address, city, barangay, loyalty_card_number, birthdate, notes, credit_limit, loyalty_tier, card_status, company_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, 'Bronze', 'active', $12)
+       RETURNING id`,
+      [
+        name.trim(), phone.trim(), pin, email || null, address || null,
+        city || null, barangay || null, cleanCard, birthdate || null,
+        notes || null, parsedLimit, company_id
+      ]
     );
 
-    res.status(201).json({ success: true, customer: result.rows[0] });
+    const newId = insertRes.rows[0].id;
+    if (!cleanCard) {
+      const generatedCard = `LC-${String(newId).padStart(6, '0')}`;
+      await pool.query('UPDATE customers SET loyalty_card_number = $1 WHERE id = $2', [generatedCard, newId]);
+    }
+
+    const finalRes = await pool.query(`SELECT ${CUSTOMER_FIELDS}, company_id FROM customers WHERE id = $1`, [newId]);
+
+    res.status(201).json({ success: true, customer: finalRes.rows[0] });
   } catch (error) {
     console.error('Error registering customer:', error);
     res.status(500).json({ success: false, error: 'Failed to register customer: ' + error.message });
@@ -94,17 +209,19 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// GET search customers (for POS lookup)
+// GET search customers (for POS & Loyalty Card lookup)
 router.get('/search', async (req, res) => {
   try {
+    await ensureCustomerLoyaltySchema();
     const { query } = req.query;
     if (!query) return res.json({ success: true, customers: [] });
 
     const searchQuery = `%${query}%`;
     const result = await pool.query(
-      `SELECT id, name, phone, email, credit_balance, credit_limit, loyalty_points, loyalty_discount, loyalty_tier
+      `SELECT ${CUSTOMER_FIELDS}
        FROM customers 
-       WHERE (phone ILIKE $1 OR name ILIKE $1) AND company_id = $2
+       WHERE (phone ILIKE $1 OR name ILIKE $1 OR COALESCE(NULLIF(loyalty_card_number, ''), 'LC-' || LPAD(id::text, 6, '0')) ILIKE $1)
+         AND company_id = $2
        LIMIT 10`,
       [searchQuery, req.company_id]
     );
@@ -359,18 +476,43 @@ router.post('/', async (req, res) => {
 // PUT update customer
 router.put('/:id', async (req, res) => {
   try {
+    await ensureCustomerLoyaltySchema();
     const { id } = req.params;
-    const { name, email, phone, address, city, barangay, credit_limit, player_id, loyalty_points, loyalty_discount, loyalty_tier } = req.body;
+    const {
+      name, email, phone, address, city, barangay, credit_limit, player_id,
+      loyalty_points, loyalty_discount, loyalty_tier,
+      loyalty_card_number, card_status, birthdate, notes
+    } = req.body;
+
+    const cleanCard = loyalty_card_number ? loyalty_card_number.trim() : null;
+    if (cleanCard) {
+      const dupCard = await pool.query(
+        'SELECT id FROM customers WHERE loyalty_card_number = $1 AND id != $2 AND company_id::text = $3::text',
+        [cleanCard, id, String(req.company_id)]
+      );
+      if (dupCard.rows.length > 0) {
+        return res.status(400).json({ success: false, error: 'Loyalty card number already assigned to another member' });
+      }
+    }
 
     const result = await pool.query(
       `UPDATE customers SET name = $1, email = $2, phone = $3, address = $4, city = $5,
-       barangay = $6, credit_limit = $7, player_id = $8,
+       barangay = $6, credit_limit = COALESCE($7, credit_limit), player_id = $8,
        loyalty_points = COALESCE($9, loyalty_points),
        loyalty_discount = COALESCE($10, loyalty_discount),
        loyalty_tier = COALESCE($11, loyalty_tier),
+       loyalty_card_number = COALESCE($12, loyalty_card_number),
+       card_status = COALESCE($13, card_status),
+       birthdate = COALESCE($14, birthdate),
+       notes = COALESCE($15, notes),
        updated_at = CURRENT_TIMESTAMP
-       WHERE id = $12 AND company_id = $13 RETURNING id, name, phone, email, credit_balance, credit_limit, loyalty_points, loyalty_discount, loyalty_tier`,
-      [name, email, phone, address, city, barangay, credit_limit, player_id, loyalty_points, loyalty_discount, loyalty_tier, id, req.company_id]
+       WHERE id = $16 AND company_id = $17 RETURNING ${CUSTOMER_FIELDS}`,
+      [
+        name, email, phone, address, city, barangay, credit_limit, player_id,
+        loyalty_points, loyalty_discount, loyalty_tier,
+        cleanCard, card_status || null, birthdate || null, notes ?? null,
+        id, req.company_id
+      ]
     );
 
     if (result.rows.length === 0) {
@@ -381,6 +523,95 @@ router.put('/:id', async (req, res) => {
   } catch (error) {
     console.error('Error updating customer:', error);
     res.status(500).json({ success: false, error: 'Failed to update customer' });
+  }
+});
+
+// GET loyalty points transaction history
+router.get('/:id/loyalty-history', async (req, res) => {
+  try {
+    await ensureCustomerLoyaltySchema();
+    const { id } = req.params;
+    const result = await pool.query(
+      `SELECT id, transaction_type, points, balance_after, notes, created_by, created_at
+       FROM loyalty_transactions
+       WHERE customer_id = $1 AND (company_id IS NULL OR company_id::text = $2::text)
+       ORDER BY created_at DESC
+       LIMIT 50`,
+      [id, String(req.company_id)]
+    );
+    res.json({ success: true, transactions: result.rows });
+  } catch (error) {
+    console.error('Error fetching loyalty history:', error);
+    res.status(500).json({ success: false, error: 'Failed to fetch loyalty history' });
+  }
+});
+
+// POST earn / redeem / bonus / adjust loyalty points
+router.post('/:id/loyalty', async (req, res) => {
+  const client = await pool.connect();
+  try {
+    await ensureCustomerLoyaltySchema();
+    const { id } = req.params;
+    const { type = 'adjust', points, notes = '' } = req.body;
+    const pts = parseInt(points, 10);
+
+    if (isNaN(pts) || pts === 0) {
+      return res.status(400).json({ success: false, error: 'Valid non-zero points required' });
+    }
+
+    await client.query('BEGIN');
+    const custRes = await client.query(
+      'SELECT id, loyalty_points, lifetime_points FROM customers WHERE id = $1 AND company_id = $2 FOR UPDATE',
+      [id, req.company_id]
+    );
+    if (custRes.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ success: false, error: 'Customer not found' });
+    }
+
+    const currentPts = Number(custRes.rows[0].loyalty_points || 0);
+    const delta = type === 'redeem' ? -Math.abs(pts) : (type === 'earn' || type === 'bonus' ? Math.abs(pts) : pts);
+    const nextPts = currentPts + delta;
+
+    if (nextPts < 0) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ success: false, error: 'Insufficient loyalty points balance' });
+    }
+
+    const lifetimeBase = Number(custRes.rows[0].lifetime_points || currentPts);
+    const nextLifetime = delta > 0 ? lifetimeBase + delta : lifetimeBase;
+    const { tier, discount } = await computeTierAndDiscount(client, req.company_id, nextLifetime);
+
+    const updatedRes = await client.query(
+      `UPDATE customers
+       SET loyalty_points = $1,
+           lifetime_points = $2,
+           loyalty_tier = $3,
+           loyalty_discount = $4,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $5 AND company_id = $6
+       RETURNING ${CUSTOMER_FIELDS}`,
+      [nextPts, nextLifetime, tier, discount, id, req.company_id]
+    );
+
+    await client.query(
+      `INSERT INTO loyalty_transactions (company_id, customer_id, transaction_type, points, balance_after, notes, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        req.company_id, id, type, delta, nextPts,
+        notes.trim() || `${type.toUpperCase()} ${Math.abs(delta)} pts`,
+        req.user?.name || 'Admin'
+      ]
+    );
+
+    await client.query('COMMIT');
+    res.json({ success: true, customer: updatedRes.rows[0] });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    console.error('Error updating loyalty points:', error);
+    res.status(500).json({ success: false, error: 'Failed to update loyalty points' });
+  } finally {
+    client.release();
   }
 });
 

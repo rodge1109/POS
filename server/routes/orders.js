@@ -671,6 +671,23 @@ router.post('/', async (req, res) => {
                      WHERE id = $4 AND company_id = $5`,
             [earnedPoints, tier, discount, customerId, req.company_id]
           );
+
+          // Record lifetime spend, visit count, and immutable loyalty ledger entry (best-effort)
+          await client.query(
+            `UPDATE customers SET
+               lifetime_points = COALESCE(lifetime_points, 0) + $1,
+               lifetime_spend = COALESCE(lifetime_spend, 0) + $2,
+               visit_count = COALESCE(visit_count, 0) + 1,
+               last_visit_at = CURRENT_TIMESTAMP
+             WHERE id = $3 AND company_id = $4`,
+            [earnedPoints, canonicalTotal, customerId, req.company_id]
+          ).catch(() => {});
+
+          await client.query(
+            `INSERT INTO loyalty_transactions (company_id, customer_id, order_id, transaction_type, points, balance_after, notes, created_by)
+             VALUES ($1, $2, $3, 'earn', $4, $5, $6, 'POS')`,
+            [req.company_id, customerId, order.id, earnedPoints, currentTotalPoints, `Order ${order.order_number}`]
+          ).catch(() => {});
         }
       }
     }

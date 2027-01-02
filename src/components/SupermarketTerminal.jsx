@@ -1692,9 +1692,11 @@ export function SupermarketCheckoutModal({
   const filteredCust = customersList.filter((c) => {
     const q = custQuery.trim().toLowerCase();
     if (!q) return true;
+    const cardNo = (c.loyalty_card_number || `LC-${String(c.id).padStart(6, '0')}`).toLowerCase();
     return (
       (c.name && c.name.toLowerCase().includes(q)) ||
-      (c.phone && String(c.phone).toLowerCase().includes(q))
+      (c.phone && String(c.phone).toLowerCase().includes(q)) ||
+      cardNo.includes(q)
     );
   });
 
@@ -1952,46 +1954,62 @@ export function SupermarketCheckoutModal({
             </div>
           )}
 
-          {/* Credit Customer Picker */}
-          {paymentMethod === 'credit' && (
-            <div className="space-y-2">
-              <label className="block text-xs font-bold uppercase tracking-wide text-slate-400">
-                Select Customer (Required for Credit)
+          {/* Loyalty Member / Credit Customer Picker */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="block text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                {paymentMethod === 'credit' ? 'Select Customer (Required for Credit)' : 'Loyalty Member / Card # (Optional)'}
               </label>
-              <input
-                type="text"
-                autoFocus
-                value={custQuery}
-                onChange={(e) => setCustQuery(e.target.value)}
-                placeholder="Search customer by name or phone..."
-                className="w-full px-3.5 py-2 bg-[#0B1220] border border-cyan-500/60 rounded-lg text-sm text-white placeholder-slate-500 focus:outline-none"
-              />
-              <div className="max-h-32 overflow-auto space-y-1 bg-[#0B1220] border border-slate-800 rounded-lg p-1.5">
-                {filteredCust.length === 0 ? (
-                  <p className="text-xs text-slate-500 text-center py-3">No customers found.</p>
-                ) : (
-                  filteredCust.slice(0, 12).map((c) => {
-                    const active = selectedCustomer?.id === c.id;
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setSelectedCustomer(c)}
-                        className={`w-full text-left px-3 py-1.5 rounded text-xs flex justify-between items-center ${
-                          active
-                            ? 'bg-cyan-600 text-white font-bold'
-                            : 'text-slate-300 hover:bg-[#162032]'
-                        }`}
-                      >
-                        <span>{c.name}</span>
-                        <span className="font-mono text-[11px] opacity-80">{c.phone || ''}</span>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
+              {selectedCustomer && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomer(null)}
+                  className="text-[11px] font-bold text-cyan-400 hover:text-cyan-300"
+                >
+                  Clear ({selectedCustomer.name})
+                </button>
+              )}
             </div>
-          )}
+            {(paymentMethod === 'credit' || !selectedCustomer) && (
+              <>
+                <input
+                  type="text"
+                  autoFocus={paymentMethod === 'credit'}
+                  value={custQuery}
+                  onChange={(e) => setCustQuery(e.target.value)}
+                  placeholder="Scan Loyalty Card # or search name / phone..."
+                  className="w-full px-3.5 py-2 bg-[#0B1220] border border-cyan-500/50 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none"
+                />
+                {(paymentMethod === 'credit' || custQuery.trim().length > 0) && (
+                  <div className="max-h-28 overflow-auto space-y-1 bg-[#0B1220] border border-slate-800 rounded-lg p-1.5">
+                    {filteredCust.length === 0 ? (
+                      <p className="text-xs text-slate-500 text-center py-2">No members found.</p>
+                    ) : (
+                      filteredCust.slice(0, 10).map((c) => {
+                        const active = selectedCustomer?.id === c.id;
+                        const cardNo = c.loyalty_card_number || `LC-${String(c.id).padStart(6, '0')}`;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => { setSelectedCustomer(c); setCustQuery(''); }}
+                            className={`w-full text-left px-3 py-1.5 rounded text-xs flex justify-between items-center ${
+                              active
+                                ? 'bg-cyan-600 text-white font-bold'
+                                : 'text-slate-300 hover:bg-[#162032]'
+                            }`}
+                          >
+                            <span>{c.name} <span className="font-mono text-[10px] opacity-75">({cardNo})</span></span>
+                            <span className="font-mono text-[11px] opacity-80">{c.loyalty_points || 0} pts</span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
 
           {/* QR Self-Order Pickup Option */}
           {hasActiveQrOrder && (
