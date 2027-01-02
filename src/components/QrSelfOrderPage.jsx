@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
-  ShoppingBag, Search, Plus, Minus, Trash2, Bell, BellRing,
-  CheckCircle2, Clock, ChefHat, X, Volume2, RefreshCw
+  ShoppingBag, Search, Plus, Minus, Trash2, X, Store, Volume2
 } from 'lucide-react';
 
 export default function QrSelfOrderPage({ apiUrl, companyId }) {
@@ -30,6 +29,13 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
     }
   });
   const [trackedOrder, setTrackedOrder] = useState(null);
+  const [showTrackerView, setShowTrackerView] = useState(() => {
+    try {
+      return Boolean(localStorage.getItem(storageKey));
+    } catch {
+      return false;
+    }
+  });
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [isRinging, setIsRinging] = useState(false);
 
@@ -117,6 +123,7 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
       if (data.success && data.order) {
         const nextStatus = data.order.status;
         if (prevStatusRef.current && prevStatusRef.current !== 'ready' && nextStatus === 'ready') {
+          setShowTrackerView(true);
           setIsRinging(true);
           playChime(true);
           if (navigator.vibrate) {
@@ -124,8 +131,8 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
           }
           try {
             if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification(`${store.name} — Order ${data.order.queue_number} Ready!`, {
-                body: 'Your order is ready for pickup at the counter.'
+              new Notification(`${store.name} — Number ${data.order.queue_number} Ready!`, {
+                body: 'Your order is ready at the counter.'
               });
             }
           } catch { /* ignore */ }
@@ -213,7 +220,6 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
     if (cart.length === 0 || submitting) return;
     setSubmitting(true);
     try {
-      // Unlock audio on user submit gesture so ringing works when order is ready
       enableSoundAlert();
 
       const res = await fetch(`${apiUrl}/qr-order`, {
@@ -232,6 +238,7 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
         prevStatusRef.current = data.order.status;
         setTrackedOrder(data.order);
         setActiveOrderId(String(data.order.id));
+        setShowTrackerView(true);
         setCart([]);
         setShowCartDrawer(false);
       } else {
@@ -249,126 +256,160 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
     prevStatusRef.current = null;
     setTrackedOrder(null);
     setActiveOrderId('');
+    setShowTrackerView(false);
     try { localStorage.removeItem(storageKey); } catch { /* ignore */ }
   };
 
-  // LIVE ORDER TRACKER VIEW
-  if (activeOrderId && trackedOrder) {
+  const formatTime = (iso) => {
+    if (!iso) return '';
+    try {
+      return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    } catch {
+      return '';
+    }
+  };
+
+  // LIVE ORDER TRACKER VIEW (Reference-inspired Light Card + Full-Green Ready Screen)
+  if (activeOrderId && trackedOrder && showTrackerView) {
     const st = trackedOrder.status;
     const isReady = st === 'ready';
     const isDone = st === 'completed' || st === 'cancelled';
 
-    return (
-      <div className="min-h-screen bg-[#0B1220] text-slate-100 flex flex-col items-center justify-center p-4">
-        <div className="w-full max-w-md bg-[#111827] border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
-          <div className={`px-5 py-4 flex items-center justify-between ${isReady ? 'bg-emerald-600 animate-pulse' : 'bg-cyan-700'}`}>
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-widest text-white/80">{store.name}</p>
-              <h1 className="text-lg font-black text-white">Self-Order Tracker</h1>
-            </div>
-            <button
-              type="button"
-              onClick={enableSoundAlert}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
-                soundEnabled
-                  ? 'bg-white/20 text-white border-white/40'
-                  : 'bg-amber-400 text-slate-950 border-amber-300'
-              }`}
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              {soundEnabled ? 'Sound On' : 'Enable Ring'}
-            </button>
-          </div>
-
-          <div className="p-5 space-y-5">
-            {/* Queue Number */}
-            <div className="text-center bg-[#0B1220] border border-slate-800 rounded-xl p-5">
-              <p className="text-xs font-bold uppercase tracking-widest text-slate-400">Your Queue Number</p>
-              <p className="text-5xl font-black font-mono text-cyan-300 mt-1">{trackedOrder.queue_number}</p>
-              <p className="text-xs text-slate-400 mt-2">
-                Name: <span className="text-white font-semibold">{trackedOrder.customer_name}</span>
-              </p>
+    if (isReady) {
+      return (
+        <div className="min-h-screen bg-[#146C3B] text-white flex flex-col items-center justify-center p-5">
+          <div className="w-full max-w-sm space-y-5 text-center">
+            <div className="space-y-1">
+              <p className="text-sm text-emerald-100 font-medium">Your number at {store.name}</p>
+              <p className="text-6xl font-black tracking-tight">{trackedOrder.queue_number}</p>
+              <p className="text-3xl font-black mt-1">Ready</p>
             </div>
 
-            {/* Status Banner */}
-            {isReady ? (
-              <div className="bg-emerald-950/70 border-2 border-emerald-400 rounded-xl p-4 text-center space-y-3">
-                <BellRing className="w-10 h-10 text-emerald-400 mx-auto animate-bounce" />
-                <div>
-                  <h2 className="text-xl font-black text-emerald-300 uppercase">Order Ready!</h2>
-                  <p className="text-xs text-emerald-100 mt-1">Please proceed to the counter to pick up your order.</p>
-                </div>
-                {isRinging && (
-                  <button
-                    type="button"
-                    onClick={() => setIsRinging(false)}
-                    className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs uppercase tracking-wider"
-                  >
-                    Stop Ring / On My Way
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {[
-                  { id: 'held', label: 'Sent to Counter (Hold / Recall)', icon: Clock, active: st === 'held', done: ['recalled', 'preparing', 'ready', 'completed'].includes(st) },
-                  { id: 'recalled', label: 'Recalled / Preparing', icon: ChefHat, active: st === 'recalled' || st === 'preparing', done: ['ready', 'completed'].includes(st) },
-                  { id: 'ready', label: 'Ready for Pickup', icon: Bell, active: st === 'ready', done: st === 'completed' }
-                ].map((step) => (
-                  <div
-                    key={step.id}
-                    className={`flex items-center gap-3 p-3 rounded-xl border ${
-                      step.active
-                        ? 'bg-cyan-950/50 border-cyan-500 text-cyan-200'
-                        : step.done
-                        ? 'bg-emerald-950/30 border-emerald-700/50 text-emerald-300'
-                        : 'bg-[#0B1220] border-slate-800 text-slate-500'
-                    }`}
-                  >
-                    {step.done ? <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" /> : <step.icon className="w-5 h-5 shrink-0" />}
-                    <span className="text-xs font-bold">{step.label}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* Order Summary */}
-            <div className="bg-[#0B1220] border border-slate-800 rounded-xl p-3.5 space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase">
-                <span>Items</span>
-                <span>{formatMoney(trackedOrder.total)}</span>
-              </div>
-              <div className="divide-y divide-slate-800/80 text-xs">
-                {(trackedOrder.items || []).map((it, idx) => (
-                  <div key={idx} className="py-1.5 flex items-center justify-between">
-                    <span className="text-slate-200">{it.quantity}× {it.displayName || it.name}</span>
-                    <span className="font-mono text-slate-300">{formatMoney(it.price * it.quantity)}</span>
-                  </div>
-                ))}
-              </div>
+            <div className="space-y-2 text-sm text-emerald-50">
+              <p>Show this number to the cashier.</p>
+              <p className="font-bold">This stops when the cashier hands over your order.</p>
             </div>
 
-            <div className="flex gap-2">
+            {isRinging && (
               <button
                 type="button"
-                onClick={fetchTrackedOrder}
-                className="px-4 py-2.5 rounded-xl bg-[#162032] border border-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1.5"
+                onClick={() => setIsRinging(false)}
+                className="w-full py-2.5 rounded-xl bg-white text-[#146C3B] font-bold text-xs uppercase tracking-wide shadow"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                Refresh
+                Stop Buzzer
               </button>
+            )}
+
+            <div className="border-t border-white/25 pt-4 text-left text-xs space-y-1 text-emerald-50">
+              {(trackedOrder.items || []).map((it, idx) => (
+                <div key={idx}>{it.quantity} × {it.displayName || it.name}</div>
+              ))}
+              <div className="pt-1 font-bold text-white">Total: {formatMoney(trackedOrder.total)}</div>
+              {trackedOrder.created_at && (
+                <div className="text-emerald-100/80">Ordered at {formatTime(trackedOrder.created_at)}</div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setShowTrackerView(false)}
+                className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold shadow"
+              >
+                Back to menu
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    const statusTitle =
+      st === 'held'
+        ? 'Proceed to counter'
+        : st === 'completed'
+        ? 'Completed'
+        : st === 'cancelled'
+        ? 'Cancelled'
+        : 'Being prepared';
+
+    const statusSubtitle =
+      st === 'held'
+        ? 'Please go to the counter to pay for your order.'
+        : st === 'completed'
+        ? 'Order handed over. Thank you!'
+        : st === 'cancelled'
+        ? 'This order was cancelled.'
+        : "Paid. We'll ring your phone when it's ready.";
+
+    return (
+      <div className="min-h-screen bg-gray-100 text-zinc-900 flex flex-col items-center justify-center p-4">
+        <div className="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-gray-200/80 p-6 space-y-4">
+          <div className="text-center space-y-1">
+            <p className="text-xs font-medium text-gray-500">Your number at {store.name}</p>
+            <p className="text-5xl font-black tracking-tight text-zinc-900">{trackedOrder.queue_number}</p>
+            <p className="text-lg font-extrabold text-zinc-900 pt-1">{statusTitle}</p>
+            <p className="text-xs text-gray-600">{statusSubtitle}</p>
+            {!isDone && (
+              <p className="text-xs font-bold text-zinc-900 pt-0.5">
+                Keep this page open and your volume up.
+              </p>
+            )}
+          </div>
+
+          {!isDone && !soundEnabled && (
+            <div className="space-y-2 pt-1">
+              <p className="text-[11px] text-center text-gray-600 font-medium">
+                Tap the button so your phone can buzz you. Without it, this phone stays silent.
+              </p>
+              <button
+                type="button"
+                onClick={enableSoundAlert}
+                className="w-full py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm"
+              >
+                <Volume2 className="w-4 h-4" />
+                Turn on my buzzer
+              </button>
+            </div>
+          )}
+
+          <div className="border-t border-gray-100 pt-3 text-xs text-gray-700 space-y-1">
+            {(trackedOrder.items || []).map((it, idx) => (
+              <div key={idx}>{it.quantity} × {it.displayName || it.name}</div>
+            ))}
+            <div className="pt-1 font-bold text-zinc-900">Total: {formatMoney(trackedOrder.total)}</div>
+            {trackedOrder.created_at && (
+              <div className="text-gray-500">Ordered at {formatTime(trackedOrder.created_at)}</div>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 pt-1">
+            {isDone ? (
               <button
                 type="button"
                 onClick={startNewOrder}
-                className={`flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-wide ${
-                  isDone || isReady
-                    ? 'bg-cyan-600 hover:bg-cyan-500 text-white'
-                    : 'bg-[#162032] border border-slate-700 text-slate-300'
-                }`}
+                className="w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold"
               >
-                {isDone ? 'Start New Order' : 'Order Another'}
+                Start new order
               </button>
-            </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={startNewOrder}
+                  className="px-3 py-2 rounded-xl text-xs font-semibold text-gray-500 hover:bg-gray-100"
+                >
+                  New order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowTrackerView(false)}
+                  className="px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-bold"
+                >
+                  Back to menu
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -376,35 +417,42 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0B1220] text-slate-100 pb-24">
-      {/* Sticky Header */}
-      <header className="sticky top-0 z-30 bg-[#111827]/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+    <div className="min-h-screen bg-gray-50 text-zinc-900 pb-28">
+      {/* Light Sticky Header */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200 px-4 py-3">
         <div className="max-w-3xl mx-auto space-y-2.5">
           <div className="flex items-center justify-between">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-cyan-400">Self-Service Menu</p>
-              <h1 className="text-base font-black text-white">{store.name}</h1>
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-zinc-900 text-white flex items-center justify-center shadow-xs">
+                <Store className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Self-Service Menu</p>
+                <h1 className="text-base font-black text-zinc-900 leading-tight">{store.name}</h1>
+              </div>
             </div>
             <button
               type="button"
               onClick={enableSoundAlert}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 border ${
-                soundEnabled ? 'bg-cyan-950/60 border-cyan-500/50 text-cyan-300' : 'bg-[#162032] border-slate-700 text-slate-300'
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 border transition-colors ${
+                soundEnabled
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                  : 'bg-white border-gray-200 text-zinc-700 hover:bg-gray-100'
               }`}
             >
-              <Bell className="w-3.5 h-3.5" />
-              {soundEnabled ? 'Ring Ready' : 'Enable Ring'}
+              <Volume2 className="w-3.5 h-3.5" />
+              {soundEnabled ? 'Buzzer On' : 'Enable Buzzer'}
             </button>
           </div>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search items..."
-              className="w-full pl-9 pr-3 py-2 bg-[#0B1220] border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+              placeholder="Search menu..."
+              className="w-full pl-9 pr-3 py-2 bg-gray-100 border border-gray-200 rounded-xl text-sm text-zinc-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-zinc-900"
             />
           </div>
 
@@ -414,10 +462,10 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${
                   selectedCategory === cat
-                    ? 'bg-cyan-600 text-white'
-                    : 'bg-[#162032] text-slate-300 border border-slate-800'
+                    ? 'bg-zinc-900 text-white'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:bg-gray-100'
                 }`}
               >
                 {cat}
@@ -427,79 +475,104 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
         </div>
       </header>
 
-      {/* Product Grid */}
+      {/* Product List / Grid (Light Mode) */}
       <main className="max-w-3xl mx-auto p-4">
         {loading ? (
-          <p className="text-center text-slate-400 py-16 text-sm">Loading menu...</p>
+          <p className="text-center text-gray-400 py-16 text-sm">Loading menu...</p>
         ) : error ? (
-          <p className="text-center text-red-400 py-16 text-sm">{error}</p>
+          <p className="text-center text-red-500 py-16 text-sm">{error}</p>
         ) : filteredProducts.length === 0 ? (
-          <p className="text-center text-slate-500 py-16 text-sm">No matching items found.</p>
+          <p className="text-center text-gray-400 py-16 text-sm">No matching items found.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {filteredProducts.map((product) => {
               const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
               const minPrice = hasSizes
                 ? Math.min(...product.sizes.map((s) => Number(s.price)))
                 : Number(product.price || 0);
               return (
-                <button
+                <div
                   key={product.id}
-                  type="button"
                   onClick={() => addToCart(product)}
-                  className="text-left bg-[#111827] hover:bg-[#162032] border border-slate-800 hover:border-cyan-500/60 rounded-xl p-3 flex flex-col justify-between transition-all active:scale-[0.98]"
+                  className="bg-white hover:border-zinc-400 border border-gray-200 rounded-2xl p-3 flex items-center gap-3 shadow-xs cursor-pointer transition-all active:scale-[0.99]"
                 >
-                  <div>
-                    {(product.image_url || product.image) && (
-                      <img
-                        src={product.image_url || product.image}
-                        alt={product.name}
-                        className="w-full h-24 object-cover rounded-lg mb-2 bg-slate-900"
-                      />
-                    )}
-                    <p className="text-xs font-bold text-white line-clamp-2">{product.name}</p>
-                  </div>
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-black font-mono text-cyan-300">
+                  {(product.image_url || product.image) && (
+                    <img
+                      src={product.image_url || product.image}
+                      alt={product.name}
+                      className="w-16 h-16 object-cover rounded-xl bg-gray-100 shrink-0"
+                    />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold text-zinc-900 truncate">{product.name}</p>
+                    <p className="text-xs font-extrabold text-zinc-700 mt-0.5">
                       {hasSizes ? `From ${formatMoney(minPrice)}` : formatMoney(minPrice)}
-                    </span>
-                    <span className="w-6 h-6 rounded-lg bg-cyan-600/20 text-cyan-300 flex items-center justify-center">
-                      <Plus className="w-3.5 h-3.5" />
-                    </span>
+                    </p>
                   </div>
-                </button>
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); addToCart(product); }}
+                    className="px-3.5 py-1.5 rounded-full bg-red-700 hover:bg-red-800 text-white text-xs font-bold shrink-0"
+                  >
+                    Add
+                  </button>
+                </div>
               );
             })}
           </div>
         )}
       </main>
 
-      {/* Bottom Cart Bar */}
-      {cartCount > 0 && (
-        <div className="fixed bottom-0 inset-x-0 z-40 p-3 bg-[#0B1220]/95 backdrop-blur border-t border-slate-800">
-          <div className="max-w-3xl mx-auto">
-            <button
-              type="button"
-              onClick={() => setShowCartDrawer(true)}
-              className="w-full py-3.5 px-4 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-black text-sm flex items-center justify-between shadow-xl"
-            >
-              <span className="flex items-center gap-2">
-                <ShoppingBag className="w-4 h-4" />
-                View Order ({cartCount} {cartCount === 1 ? 'item' : 'items'})
-              </span>
-              <span className="font-mono">{formatMoney(cartTotal)}</span>
-            </button>
+      {/* Bottom Floating Bar: Active Order Pill + Cart Bar */}
+      {(cartCount > 0 || (activeOrderId && trackedOrder)) && (
+        <div className="fixed bottom-0 inset-x-0 z-40 p-3 bg-white/95 backdrop-blur border-t border-gray-200">
+          <div className="max-w-3xl mx-auto space-y-2">
+            {activeOrderId && trackedOrder && (
+              <button
+                type="button"
+                onClick={() => setShowTrackerView(true)}
+                className={`w-full py-2.5 px-4 rounded-xl border text-xs font-bold flex items-center justify-between ${
+                  trackedOrder.status === 'ready'
+                    ? 'bg-[#146C3B] text-white border-[#146C3B]'
+                    : 'bg-gray-100 text-zinc-900 border-gray-300'
+                }`}
+              >
+                <span>
+                  Number {trackedOrder.queue_number}:{' '}
+                  {trackedOrder.status === 'ready'
+                    ? 'Ready for pickup!'
+                    : trackedOrder.status === 'held'
+                    ? 'Proceed to counter to pay'
+                    : 'Being prepared'}
+                </span>
+                <span className="underline">View</span>
+              </button>
+            )}
+
+            {cartCount > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowCartDrawer(true)}
+                className="w-full py-3 px-4 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-sm flex items-center justify-between shadow-lg"
+              >
+                <span className="flex items-center gap-2">
+                  <ShoppingBag className="w-4 h-4" />
+                  View Order ({cartCount} {cartCount === 1 ? 'item' : 'items'})
+                </span>
+                <span>{formatMoney(cartTotal)}</span>
+              </button>
+            )}
           </div>
         </div>
       )}
 
-      {/* Size Picker Modal */}
+      {/* Size Picker Modal (Light) */}
       {sizeModalProduct && (
-        <div className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#111827] border border-slate-700 rounded-2xl p-4 space-y-3">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-white border border-gray-200 rounded-2xl p-4 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-white">{sizeModalProduct.name}</h3>
-              <button type="button" onClick={() => setSizeModalProduct(null)} className="text-slate-400">
+              <h3 className="text-sm font-black text-zinc-900">{sizeModalProduct.name}</h3>
+              <button type="button" onClick={() => setSizeModalProduct(null)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -509,10 +582,10 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
                   key={s.id || s.name}
                   type="button"
                   onClick={() => addToCart(sizeModalProduct, s)}
-                  className="w-full flex items-center justify-between p-3 rounded-xl bg-[#162032] hover:bg-cyan-600/20 border border-slate-700 hover:border-cyan-400 text-xs font-bold"
+                  className="w-full flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-gray-100 border border-gray-200 text-xs font-bold"
                 >
-                  <span className="text-white">{s.name}</span>
-                  <span className="font-mono text-cyan-300">{formatMoney(s.price)}</span>
+                  <span className="text-zinc-900">{s.name}</span>
+                  <span className="text-zinc-900">{formatMoney(s.price)}</span>
                 </button>
               ))}
             </div>
@@ -520,74 +593,74 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
         </div>
       )}
 
-      {/* Cart & Submit Drawer */}
+      {/* Cart & Submit Drawer (Light) */}
       {showCartDrawer && (
-        <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handleSubmitOrder}
-            className="w-full max-w-md bg-[#111827] border border-slate-700 rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden"
+            className="w-full max-w-md bg-white border border-gray-200 rounded-t-2xl sm:rounded-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl"
           >
-            <div className="px-4 py-3 bg-cyan-700 flex items-center justify-between">
-              <h3 className="text-sm font-black text-white uppercase">Review Your Order</h3>
-              <button type="button" onClick={() => setShowCartDrawer(false)} className="text-white/80 hover:text-white">
+            <div className="px-4 py-3.5 border-b border-gray-200 flex items-center justify-between">
+              <h3 className="text-sm font-black text-zinc-900">Your Order</h3>
+              <button type="button" onClick={() => setShowCartDrawer(false)} className="text-gray-400 hover:text-gray-600">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="p-4 overflow-y-auto space-y-3 flex-1">
               {cart.map((item, idx) => (
-                <div key={`${item.id}-${item.selectedSize || ''}`} className="flex items-center justify-between gap-2 bg-[#0B1220] border border-slate-800 rounded-xl p-2.5">
+                <div key={`${item.id}-${item.selectedSize || ''}`} className="flex items-center justify-between gap-2 bg-gray-50 border border-gray-200 rounded-xl p-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-white truncate">{item.displayName}</p>
-                    <p className="text-[11px] font-mono text-cyan-300">{formatMoney(item.price)} each</p>
+                    <p className="text-xs font-bold text-zinc-900 truncate">{item.displayName}</p>
+                    <p className="text-[11px] text-gray-500">{formatMoney(item.price)} each</p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <button type="button" onClick={() => updateCartQty(idx, -1)} className="w-7 h-7 rounded-lg bg-[#162032] border border-slate-700 flex items-center justify-center">
-                      {item.quantity === 1 ? <Trash2 className="w-3.5 h-3.5 text-red-400" /> : <Minus className="w-3.5 h-3.5" />}
+                    <button type="button" onClick={() => updateCartQty(idx, -1)} className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-zinc-700">
+                      {item.quantity === 1 ? <Trash2 className="w-3.5 h-3.5 text-red-500" /> : <Minus className="w-3.5 h-3.5" />}
                     </button>
-                    <span className="w-6 text-center text-xs font-mono font-bold">{item.quantity}</span>
-                    <button type="button" onClick={() => updateCartQty(idx, 1)} className="w-7 h-7 rounded-lg bg-[#162032] border border-slate-700 flex items-center justify-center">
+                    <span className="w-6 text-center text-xs font-bold">{item.quantity}</span>
+                    <button type="button" onClick={() => updateCartQty(idx, 1)} className="w-7 h-7 rounded-lg bg-white border border-gray-200 flex items-center justify-center text-zinc-700">
                       <Plus className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
               ))}
 
-              <div className="space-y-2 pt-2 border-t border-slate-800">
+              <div className="space-y-2 pt-2 border-t border-gray-100">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">Your Name (for Queue Callout)</label>
+                  <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Your Name (Optional)</label>
                   <input
                     type="text"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="e.g. Maria"
-                    className="w-full px-3 py-2 bg-[#0B1220] border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm text-zinc-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-zinc-900"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">Order Note (Optional)</label>
+                  <label className="block text-[11px] font-bold text-gray-500 uppercase mb-1">Note (Optional)</label>
                   <input
                     type="text"
                     value={customerNote}
                     onChange={(e) => setCustomerNote(e.target.value)}
                     placeholder="Less ice, extra bag, etc."
-                    className="w-full px-3 py-2 bg-[#0B1220] border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+                    className="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-sm text-zinc-900 placeholder-gray-400 focus:outline-none focus:bg-white focus:border-zinc-900"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="p-4 border-t border-slate-800 bg-[#0B1220] space-y-2">
+            <div className="p-4 border-t border-gray-200 bg-gray-50 space-y-2">
               <div className="flex items-center justify-between text-sm font-black">
-                <span className="text-slate-400">Total</span>
-                <span className="font-mono text-cyan-300 text-lg">{formatMoney(cartTotal)}</span>
+                <span className="text-gray-500">Total</span>
+                <span className="text-zinc-900 text-lg">{formatMoney(cartTotal)}</span>
               </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 disabled:opacity-50 text-white font-black text-sm uppercase tracking-wide"
+                className="w-full py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 disabled:opacity-50 text-white font-bold text-sm"
               >
-                {submitting ? 'Sending to Counter...' : 'Submit Order & Get Queue #'}
+                {submitting ? 'Sending to Counter...' : 'Submit Order & Get Number'}
               </button>
             </div>
           </form>
@@ -596,4 +669,3 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
     </div>
   );
 }
-

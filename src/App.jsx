@@ -8092,6 +8092,19 @@ function POSPage({
       if (result.success) {
         const change = (paymentMethod === 'cash' || paymentMethod === 'split') ? Math.max(0, Math.round((received - total) * 100) / 100) : 0;
 
+        // Link completed POS order to recalled QR self-order -> either 'completed' (ready at counter) or 'preparing' (Kitchen auto-ring)
+        try {
+          const activeQrId = localStorage.getItem('pos_active_qr_order_id');
+          if (activeQrId) {
+            localStorage.removeItem('pos_active_qr_order_id');
+            const nextQrStatus = override?.qrCompleteNow ? 'completed' : 'preparing';
+            fetchWithAuth(`${API_URL}/qr-order/${activeQrId}/status`, {
+              method: 'PATCH',
+              body: JSON.stringify({ status: nextQrStatus, pos_order_id: result.order?.id || null }),
+            }).catch(() => {});
+          }
+        } catch { /* ignore */ }
+
         // Capture order for printing
         setLastOrderData({
           orderNumber: result.orderNumber,

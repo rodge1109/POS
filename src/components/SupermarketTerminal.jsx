@@ -172,6 +172,7 @@ export default function SupermarketTerminal({
       items.forEach((item) => addToCart(item, item.selectedSize ? { name: item.selectedSize, price: item.price } : null, item.quantity || 1));
     }
     await updateQrOrderStatus(qrOrder.id, 'recalled');
+    try { localStorage.setItem('pos_active_qr_order_id', String(qrOrder.id)); } catch { /* ignore */ }
     setShowHoldModal(false);
     showToast(`Recalled QR order ${qrOrder.queue_number} (${qrOrder.customer_name}).`, 'ok');
   };
@@ -1611,6 +1612,10 @@ export function SupermarketCheckoutModal({
   const [splitMethod2, setSplitMethod2] = useState('gcash');
   const [splitAmount2, setSplitAmount2] = useState('');
   const [splitRef, setSplitRef] = useState('');
+  const hasActiveQrOrder = (() => {
+    try { return Boolean(localStorage.getItem('pos_active_qr_order_id')); } catch { return false; }
+  })();
+  const [qrCompleteNow, setQrCompleteNow] = useState(true);
 
   // Auto-select exact amount and focus tendered input on open
   useEffect(() => {
@@ -1676,10 +1681,11 @@ export function SupermarketCheckoutModal({
       onConfirm({
         amountReceivedOverride: splitTotal,
         paymentReferenceOverride: breakdown,
+        qrCompleteNow,
       });
       return;
     }
-    onConfirm();
+    onConfirm({ qrCompleteNow });
   };
 
   const quickBills = [50, 100, 200, 500, 1000, 2000];
@@ -1985,6 +1991,26 @@ export function SupermarketCheckoutModal({
                 )}
               </div>
             </div>
+          )}
+
+          {/* QR Self-Order Pickup Option */}
+          {hasActiveQrOrder && (
+            <label className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#0B1220] border border-emerald-500/40 cursor-pointer select-none">
+              <div>
+                <p className="text-xs font-bold text-emerald-300">QR Order: Ready at Counter Now</p>
+                <p className="text-[11px] text-slate-400">
+                  {qrCompleteNow
+                    ? 'Marks QR order Completed & removes from F5 queue on payment.'
+                    : 'Sends to Kitchen (Preparing) — rings customer when Kitchen marks Ready.'}
+                </p>
+              </div>
+              <input
+                type="checkbox"
+                checked={qrCompleteNow}
+                onChange={(e) => setQrCompleteNow(e.target.checked)}
+                className="w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0"
+              />
+            </label>
           )}
 
           {/* Action Buttons */}

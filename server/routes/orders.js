@@ -781,6 +781,16 @@ router.put('/:id/status', async (req, res) => {
 
     const updatedOrder = result.rows[0];
 
+    // Sync linked QR self-order status so Kitchen marking Ready automatically rings the customer
+    if (order_status === 'ready' || order_status === 'completed') {
+      await pool.query(
+        `UPDATE qr_self_orders
+         SET status = $1, updated_at = CURRENT_TIMESTAMP
+         WHERE pos_order_id::text = $2::text`,
+        [order_status, String(id)]
+      ).catch(() => {});
+    }
+
     // Send push notification to customer when order is ready
     if (order_status === 'completed' && updatedOrder.customer_id) {
       try {
