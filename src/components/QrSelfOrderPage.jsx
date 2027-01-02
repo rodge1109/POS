@@ -484,7 +484,7 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
         ) : filteredProducts.length === 0 ? (
           <p className="text-center text-gray-400 py-16 text-sm">No matching items found.</p>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {filteredProducts.map((product) => {
               const hasSizes = Array.isArray(product.sizes) && product.sizes.length > 0;
               const minPrice = hasSizes
@@ -494,28 +494,30 @@ export default function QrSelfOrderPage({ apiUrl, companyId }) {
                 <div
                   key={product.id}
                   onClick={() => addToCart(product)}
-                  className="bg-white hover:border-zinc-400 border border-gray-200 rounded-2xl p-3 flex items-center gap-3 shadow-xs cursor-pointer transition-all active:scale-[0.99]"
+                  className="bg-white hover:border-zinc-400 border border-gray-200 rounded-2xl p-2.5 sm:p-3 flex flex-col justify-between gap-2 shadow-xs cursor-pointer transition-all active:scale-[0.99]"
                 >
-                  {(product.image_url || product.image) && (
-                    <img
-                      src={product.image_url || product.image}
-                      alt={product.name}
-                      className="w-16 h-16 object-cover rounded-xl bg-gray-100 shrink-0"
-                    />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-zinc-900 truncate">{product.name}</p>
-                    <p className="text-xs font-extrabold text-zinc-700 mt-0.5">
+                  <div>
+                    {(product.image_url || product.image) && (
+                      <img
+                        src={product.image_url || product.image}
+                        alt={product.name}
+                        className="w-full h-24 sm:h-28 object-cover rounded-xl bg-gray-100 mb-2"
+                      />
+                    )}
+                    <p className="text-xs sm:text-sm font-bold text-zinc-900 line-clamp-2 leading-snug">{product.name}</p>
+                  </div>
+                  <div className="flex items-center justify-between gap-1.5 pt-1">
+                    <p className="text-xs font-extrabold text-zinc-800 truncate">
                       {hasSizes ? `From ${formatMoney(minPrice)}` : formatMoney(minPrice)}
                     </p>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); addToCart(product); }}
+                      className="px-2.5 py-1 rounded-full bg-red-700 hover:bg-red-800 text-white text-[11px] font-bold shrink-0"
+                    >
+                      Add
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={(e) => { e.stopPropagation(); addToCart(product); }}
-                    className="px-3.5 py-1.5 rounded-full bg-red-700 hover:bg-red-800 text-white text-xs font-bold shrink-0"
-                  >
-                    Add
-                  </button>
                 </div>
               );
             })}

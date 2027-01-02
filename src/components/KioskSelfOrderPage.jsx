@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Utensils, ShoppingBag, Plus, Minus, Trash2, X, Search, RotateCcw, CheckCircle2, Printer, Store
+  Utensils, ShoppingBag, ShoppingCart, Plus, Minus, Trash2, X, Search, RotateCcw, CheckCircle2, Printer, Store
 } from 'lucide-react';
 
 export default function KioskSelfOrderPage({ apiUrl, companyId }) {
@@ -271,7 +271,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-3 rounded-xl bg-white border border-zinc-900 text-zinc-900 hover:bg-gray-100 text-xs font-bold flex items-center gap-1.5"
+              className="px-5 py-3 rounded-full bg-white border border-zinc-900 text-zinc-900 hover:bg-gray-100 text-xs font-bold flex items-center gap-1.5"
             >
               <Printer className="w-4 h-4" />
               Print Slip
@@ -279,7 +279,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
             <button
               type="button"
               onClick={resetKiosk}
-              className="flex-1 py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-bold"
+              className="flex-1 py-3 rounded-full bg-zinc-900 hover:bg-zinc-800 text-white text-sm font-bold"
             >
               Done ({resetSeconds}s)
             </button>
@@ -324,7 +324,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
         <button
           type="button"
           onClick={resetKiosk}
-          className="px-3.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-100 text-xs font-bold text-gray-600 flex items-center gap-1.5"
+          className="px-4 py-2 rounded-full border border-gray-300 bg-white hover:bg-gray-100 text-xs font-bold text-gray-700 flex items-center gap-1.5"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           Start Over
@@ -342,7 +342,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`w-full text-left px-3.5 py-3.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all ${
+                className={`w-full text-left px-4 py-3 rounded-full text-xs sm:text-sm font-extrabold transition-all ${
                   active
                     ? 'bg-red-600 text-white shadow-md'
                     : 'bg-gray-50 text-zinc-700 hover:bg-gray-100'
@@ -406,15 +406,20 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
 
       {/* Bottom Order Bar */}
       <footer className="bg-white border-t border-gray-200 px-5 py-3.5 flex items-center justify-between gap-4 shrink-0">
-        <div>
-          <p className="text-xs font-bold uppercase text-gray-400">Your Order ({cartCount} {cartCount === 1 ? 'item' : 'items'})</p>
-          <p className="text-2xl font-black text-zinc-900">{formatMoney(cartTotal)}</p>
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-full bg-gray-100 border border-gray-200 flex items-center justify-center text-zinc-900 shrink-0">
+            <ShoppingCart className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-xs font-bold uppercase text-gray-400">Your Order ({cartCount} {cartCount === 1 ? 'item' : 'items'})</p>
+            <p className="text-2xl font-black text-zinc-900">{formatMoney(cartTotal)}</p>
+          </div>
         </div>
         <button
           type="button"
           disabled={cartCount === 0}
           onClick={() => setShowReview(true)}
-          className="px-7 py-4 rounded-2xl bg-red-600 hover:bg-red-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-black text-base shadow-lg transition-colors"
+          className="px-8 py-3.5 rounded-full bg-red-600 hover:bg-red-700 disabled:bg-gray-200 disabled:text-gray-400 text-white font-black text-base shadow-lg transition-colors"
         >
           Review &amp; Pay →
         </button>
@@ -470,7 +475,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
                   <button
                     type="button"
                     onClick={() => setModalQty((q) => Math.max(1, q - 1))}
-                    className="w-10 h-10 rounded-xl bg-white border border-gray-300 flex items-center justify-center text-zinc-800"
+                    className="w-10 h-10 rounded-full bg-white border border-gray-300 flex items-center justify-center text-zinc-800"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -478,7 +483,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
                   <button
                     type="button"
                     onClick={() => setModalQty((q) => q + 1)}
-                    className="w-10 h-10 rounded-xl bg-white border border-gray-300 flex items-center justify-center text-zinc-800"
+                    className="w-10 h-10 rounded-full bg-white border border-gray-300 flex items-center justify-center text-zinc-800"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -488,7 +493,7 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
               <button
                 type="button"
                 onClick={confirmAddProduct}
-                className="w-full py-4 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-black text-base shadow-lg"
+                className="w-full py-4 rounded-full bg-red-600 hover:bg-red-700 text-white font-black text-base shadow-lg"
               >
                 Add to Order — {formatMoney((modalSize ? Number(modalSize.price) : Number(activeProduct.price || 0)) * modalQty)}
               </button>
@@ -522,11 +527,11 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
                     <p className="text-xs font-semibold text-red-600">{formatMoney(item.price * item.quantity)}</p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => updateCartQty(idx, -1)} className="w-9 h-9 rounded-xl bg-white border border-gray-300 flex items-center justify-center">
+                    <button type="button" onClick={() => updateCartQty(idx, -1)} className="w-9 h-9 rounded-full bg-white border border-gray-300 flex items-center justify-center">
                       {item.quantity === 1 ? <Trash2 className="w-4 h-4 text-red-500" /> : <Minus className="w-4 h-4" />}
                     </button>
                     <span className="w-7 text-center text-sm font-black">{item.quantity}</span>
-                    <button type="button" onClick={() => updateCartQty(idx, 1)} className="w-9 h-9 rounded-xl bg-white border border-gray-300 flex items-center justify-center">
+                    <button type="button" onClick={() => updateCartQty(idx, 1)} className="w-9 h-9 rounded-full bg-white border border-gray-300 flex items-center justify-center">
                       <Plus className="w-4 h-4" />
                     </button>
                   </div>
@@ -554,14 +559,14 @@ export default function KioskSelfOrderPage({ apiUrl, companyId }) {
                 <button
                   type="button"
                   onClick={() => setShowReview(false)}
-                  className="px-5 py-3.5 rounded-2xl border border-gray-300 bg-white text-zinc-700 font-bold text-sm"
+                  className="px-6 py-3.5 rounded-full border border-gray-300 bg-white text-zinc-700 font-bold text-sm"
                 >
                   Back
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-black text-base shadow-lg"
+                  className="flex-1 py-3.5 rounded-full bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-black text-base shadow-lg"
                 >
                   {submitting ? 'Sending Order...' : 'Confirm & Pay at Counter'}
                 </button>
