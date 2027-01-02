@@ -7,6 +7,7 @@ import SupermarketTerminal, { SupermarketCheckoutModal } from './components/Supe
 import SupermarketDashboard from './components/SupermarketDashboard';
 import CashDrawerExpensesPage from './components/CashDrawerExpensesPage';
 import QrSelfOrderPage from './components/QrSelfOrderPage';
+import KioskSelfOrderPage from './components/KioskSelfOrderPage';
 import QRCode from 'qrcode';
 
 
@@ -1647,6 +1648,10 @@ export default function App() {
   if (urlParams.get('qr') === 'order') {
     const qrCid = urlParams.get('cid') || publicCompanyId || localStorage.getItem('active_company_id') || '';
     return <QrSelfOrderPage apiUrl={API_URL} companyId={qrCid} />;
+  }
+  if (urlParams.get('kiosk') === '1' || urlParams.get('kiosk') === 'true') {
+    const kioskCid = urlParams.get('cid') || publicCompanyId || localStorage.getItem('active_company_id') || '';
+    return <KioskSelfOrderPage apiUrl={API_URL} companyId={kioskCid} />;
   }
 
   return (
@@ -17704,8 +17709,10 @@ function SettingsPage({
   // Store Self-Order QR Code
   const activeCompanyId = employee?.company_id || localStorage.getItem('active_company_id') || '';
   const qrOrderUrl = `${window.location.origin}/?qr=order${activeCompanyId ? `&cid=${encodeURIComponent(activeCompanyId)}` : ''}`;
+  const kioskOrderUrl = `${window.location.origin}/?kiosk=1${activeCompanyId ? `&cid=${encodeURIComponent(activeCompanyId)}` : ''}`;
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [qrCopied, setQrCopied] = useState(false);
+  const [kioskCopied, setKioskCopied] = useState(false);
 
   useEffect(() => {
     QRCode.toDataURL(qrOrderUrl, { width: 280, margin: 2, color: { dark: '#0f172a', light: '#ffffff' } })
@@ -17938,6 +17945,37 @@ function SettingsPage({
                     >
                       Preview Page
                     </a>
+                  </div>
+
+                  <div className="pt-3 mt-2 border-t border-gray-200 space-y-2">
+                    <label className="block text-[11px] font-semibold text-gray-500 uppercase">Touchscreen Kiosk Mode Link (Tablet / Counter Monitor)</label>
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <input
+                        type="text"
+                        readOnly
+                        value={kioskOrderUrl}
+                        className="flex-1 min-w-[200px] px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-mono text-gray-700"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(kioskOrderUrl);
+                          setKioskCopied(true);
+                          setTimeout(() => setKioskCopied(false), 2000);
+                        }}
+                        className="px-3 py-1.5 bg-white border border-gray-900 text-gray-900 hover:bg-gray-100 rounded-lg text-xs font-semibold"
+                      >
+                        {kioskCopied ? 'Copied!' : 'Copy Kiosk Link'}
+                      </button>
+                      <a
+                        href={kioskOrderUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold"
+                      >
+                        Launch Kiosk
+                      </a>
+                    </div>
                   </div>
                 </div>
               </div>
