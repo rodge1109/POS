@@ -1,4 +1,5 @@
 import express from 'express';
+import nodemailer from 'nodemailer';
 import pool from '../config/database.js';
 import { parseCsvLine } from '../utils/csvParser.js';
 
@@ -381,6 +382,90 @@ router.post('/:id/payment', async (req, res) => {
   }
 });
 
+// POST send digital loyalty card via email (uses store SMTP settings)
+router.post('/:id/send-card', async (req, res) => {
+  try {
+    await ensureCustomerLoyaltySchema();
+    const { id } = req.params;
+    const { email: overrideEmail, cardDataUrl } = req.body;
+
+    const custRes = await pool.query(
+      `SELECT ${CUSTOMER_FIELDS} FROM customers WHERE id = $1 AND company_id = $2`,
+      [id, req.company_id]
+    );
+    if (custRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Customer not found' });
+    }
+    const cust = custRes.rows[0];
+    const targetEmail = (overrideEmail || cust.email || '').trim();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      return res.status(400).json({ success: false, error: 'Please provide a valid recipient email address.' });
+    }
+
+    // Save email to customer record if they didn't have one yet
+    if (!cust.email && targetEmail) {
+      await pool.query('UPDATE customers SET email = $1 WHERE id = $2', [targetEmail, id]).catch(() => {});
+    }
+
+    const settingsRes = await pool.query(
+      'SELECT key, value FROM system_settings WHERE company_id = $1',
+      [req.company_id]
+    );
+    const s = {};
+    settingsRes.rows.forEach((r) => { s[r.key] = r.value; });
+
+    if (!s.smtp_host || !s.smtp_user || !s.smtp_pass) {
+      return res.status(400).json({
+        success: false,
+        error: 'SMTP email is not configured. Please set SMTP Host, User, and Password in Settings → System Config.'
+      });
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: s.smtp_host,
+      port: parseInt(s.smtp_port, 10) || 587,
+      secure: parseInt(s.smtp_port, 10) === 465,
+      auth: { user: s.smtp_user, pass: s.smtp_pass },
+    });
+
+    const storeName = s.business_name || s.store_name || 'Our Store';
+    const cardNo = cust.loyalty_card_number || `LC-${String(cust.id).padStart(6, '0')}`;
+    const attachments = [];
+    if (cardDataUrl && typeof cardDataUrl === 'string' && cardDataUrl.startsWith('data:image/png;base64,')) {
+      const base64Data = cardDataUrl.replace(/^data:image\/png;base64,/, '');
+      attachments.push({
+        filename: `loyalty-card-${cardNo}.png`,
+        content: Buffer.from(base64Data, 'base64'),
+        cid: 'loyaltycard'
+      });
+    }
+
+    await transporter.sendMail({
+      from: s.smtp_from || s.smtp_user,
+      to: targetEmail,
+      subject: `${storeName} — Your Digital Loyalty Card (${cardNo})`,
+      html: `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f8fafc;color:#0f172a">
+          <h2 style="margin:0 0 8px">${storeName} Membership</h2>
+          <p style="margin:0 0 16px;color:#475569;font-size:14px">Hi <strong>${cust.name}</strong>, here is your official Digital Loyalty Card. Present the QR code or Card # at the counter to earn points and member perks.</p>
+          ${attachments.length ? `<div style="margin:16px 0"><img src="cid:loyaltycard" alt="Digital Loyalty Card" style="width:100%;max-width:440px;border-radius:14px;display:block" /></div>` : ''}
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;font-size:13px">
+            <div><strong>Card Number:</strong> <span style="font-family:monospace">${cardNo}</span></div>
+            <div><strong>Tier:</strong> ${cust.loyalty_tier || 'Bronze'}</div>
+            <div><strong>Current Points:</strong> ${cust.loyalty_points || 0} pts</div>
+          </div>
+        </div>
+      `,
+      attachments
+    });
+
+    res.json({ success: true, message: `Loyalty card sent to ${targetEmail}` });
+  } catch (error) {
+    console.error('Error sending loyalty card email:', error);
+    res.status(500).json({ success: false, error: 'Failed to send email: ' + error.message });
+  }
+});
+
 // POST add credit adjustment
 router.post('/:id/adjustment', async (req, res) => {
   const client = await pool.connect();
@@ -433,6 +518,90 @@ router.post('/:id/adjustment', async (req, res) => {
     res.status(500).json({ success: false, error: 'Failed to record adjustment' });
   } finally {
     client.release();
+  }
+});
+
+// POST send digital loyalty card via email (uses store SMTP settings)
+router.post('/:id/send-card', async (req, res) => {
+  try {
+    await ensureCustomerLoyaltySchema();
+    const { id } = req.params;
+    const { email: overrideEmail, cardDataUrl } = req.body;
+
+    const custRes = await pool.query(
+      `SELECT ${CUSTOMER_FIELDS} FROM customers WHERE id = $1 AND company_id = $2`,
+      [id, req.company_id]
+    );
+    if (custRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Customer not found' });
+    }
+    const cust = custRes.rows[0];
+    const targetEmail = (overrideEmail || cust.email || '').trim();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      return res.status(400).json({ success: false, error: 'Please provide a valid recipient email address.' });
+    }
+
+    // Save email to customer record if they didn't have one yet
+    if (!cust.email && targetEmail) {
+      await pool.query('UPDATE customers SET email = $1 WHERE id = $2', [targetEmail, id]).catch(() => {});
+    }
+
+    const settingsRes = await pool.query(
+      'SELECT key, value FROM system_settings WHERE company_id = $1',
+      [req.company_id]
+    );
+    const s = {};
+    settingsRes.rows.forEach((r) => { s[r.key] = r.value; });
+
+    if (!s.smtp_host || !s.smtp_user || !s.smtp_pass) {
+      return res.status(400).json({
+        success: false,
+        error: 'SMTP email is not configured. Please set SMTP Host, User, and Password in Settings → System Config.'
+      });
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: s.smtp_host,
+      port: parseInt(s.smtp_port, 10) || 587,
+      secure: parseInt(s.smtp_port, 10) === 465,
+      auth: { user: s.smtp_user, pass: s.smtp_pass },
+    });
+
+    const storeName = s.business_name || s.store_name || 'Our Store';
+    const cardNo = cust.loyalty_card_number || `LC-${String(cust.id).padStart(6, '0')}`;
+    const attachments = [];
+    if (cardDataUrl && typeof cardDataUrl === 'string' && cardDataUrl.startsWith('data:image/png;base64,')) {
+      const base64Data = cardDataUrl.replace(/^data:image\/png;base64,/, '');
+      attachments.push({
+        filename: `loyalty-card-${cardNo}.png`,
+        content: Buffer.from(base64Data, 'base64'),
+        cid: 'loyaltycard'
+      });
+    }
+
+    await transporter.sendMail({
+      from: s.smtp_from || s.smtp_user,
+      to: targetEmail,
+      subject: `${storeName} — Your Digital Loyalty Card (${cardNo})`,
+      html: `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f8fafc;color:#0f172a">
+          <h2 style="margin:0 0 8px">${storeName} Membership</h2>
+          <p style="margin:0 0 16px;color:#475569;font-size:14px">Hi <strong>${cust.name}</strong>, here is your official Digital Loyalty Card. Present the QR code or Card # at the counter to earn points and member perks.</p>
+          ${attachments.length ? `<div style="margin:16px 0"><img src="cid:loyaltycard" alt="Digital Loyalty Card" style="width:100%;max-width:440px;border-radius:14px;display:block" /></div>` : ''}
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;font-size:13px">
+            <div><strong>Card Number:</strong> <span style="font-family:monospace">${cardNo}</span></div>
+            <div><strong>Tier:</strong> ${cust.loyalty_tier || 'Bronze'}</div>
+            <div><strong>Current Points:</strong> ${cust.loyalty_points || 0} pts</div>
+          </div>
+        </div>
+      `,
+      attachments
+    });
+
+    res.json({ success: true, message: `Loyalty card sent to ${targetEmail}` });
+  } catch (error) {
+    console.error('Error sending loyalty card email:', error);
+    res.status(500).json({ success: false, error: 'Failed to send email: ' + error.message });
   }
 });
 
@@ -615,6 +784,90 @@ router.post('/:id/loyalty', async (req, res) => {
   }
 });
 
+// POST send digital loyalty card via email (uses store SMTP settings)
+router.post('/:id/send-card', async (req, res) => {
+  try {
+    await ensureCustomerLoyaltySchema();
+    const { id } = req.params;
+    const { email: overrideEmail, cardDataUrl } = req.body;
+
+    const custRes = await pool.query(
+      `SELECT ${CUSTOMER_FIELDS} FROM customers WHERE id = $1 AND company_id = $2`,
+      [id, req.company_id]
+    );
+    if (custRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Customer not found' });
+    }
+    const cust = custRes.rows[0];
+    const targetEmail = (overrideEmail || cust.email || '').trim();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      return res.status(400).json({ success: false, error: 'Please provide a valid recipient email address.' });
+    }
+
+    // Save email to customer record if they didn't have one yet
+    if (!cust.email && targetEmail) {
+      await pool.query('UPDATE customers SET email = $1 WHERE id = $2', [targetEmail, id]).catch(() => {});
+    }
+
+    const settingsRes = await pool.query(
+      'SELECT key, value FROM system_settings WHERE company_id = $1',
+      [req.company_id]
+    );
+    const s = {};
+    settingsRes.rows.forEach((r) => { s[r.key] = r.value; });
+
+    if (!s.smtp_host || !s.smtp_user || !s.smtp_pass) {
+      return res.status(400).json({
+        success: false,
+        error: 'SMTP email is not configured. Please set SMTP Host, User, and Password in Settings → System Config.'
+      });
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: s.smtp_host,
+      port: parseInt(s.smtp_port, 10) || 587,
+      secure: parseInt(s.smtp_port, 10) === 465,
+      auth: { user: s.smtp_user, pass: s.smtp_pass },
+    });
+
+    const storeName = s.business_name || s.store_name || 'Our Store';
+    const cardNo = cust.loyalty_card_number || `LC-${String(cust.id).padStart(6, '0')}`;
+    const attachments = [];
+    if (cardDataUrl && typeof cardDataUrl === 'string' && cardDataUrl.startsWith('data:image/png;base64,')) {
+      const base64Data = cardDataUrl.replace(/^data:image\/png;base64,/, '');
+      attachments.push({
+        filename: `loyalty-card-${cardNo}.png`,
+        content: Buffer.from(base64Data, 'base64'),
+        cid: 'loyaltycard'
+      });
+    }
+
+    await transporter.sendMail({
+      from: s.smtp_from || s.smtp_user,
+      to: targetEmail,
+      subject: `${storeName} — Your Digital Loyalty Card (${cardNo})`,
+      html: `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f8fafc;color:#0f172a">
+          <h2 style="margin:0 0 8px">${storeName} Membership</h2>
+          <p style="margin:0 0 16px;color:#475569;font-size:14px">Hi <strong>${cust.name}</strong>, here is your official Digital Loyalty Card. Present the QR code or Card # at the counter to earn points and member perks.</p>
+          ${attachments.length ? `<div style="margin:16px 0"><img src="cid:loyaltycard" alt="Digital Loyalty Card" style="width:100%;max-width:440px;border-radius:14px;display:block" /></div>` : ''}
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;font-size:13px">
+            <div><strong>Card Number:</strong> <span style="font-family:monospace">${cardNo}</span></div>
+            <div><strong>Tier:</strong> ${cust.loyalty_tier || 'Bronze'}</div>
+            <div><strong>Current Points:</strong> ${cust.loyalty_points || 0} pts</div>
+          </div>
+        </div>
+      `,
+      attachments
+    });
+
+    res.json({ success: true, message: `Loyalty card sent to ${targetEmail}` });
+  } catch (error) {
+    console.error('Error sending loyalty card email:', error);
+    res.status(500).json({ success: false, error: 'Failed to send email: ' + error.message });
+  }
+});
+
 // PUT update customer PIN
 router.put('/:id/pin', async (req, res) => {
   try {
@@ -736,6 +989,90 @@ router.post('/bulk', async (req, res) => {
     res.status(500).json({ success: false, error: 'Failed to import customers: ' + error.message });
   } finally {
     client.release();
+  }
+});
+
+// POST send digital loyalty card via email (uses store SMTP settings)
+router.post('/:id/send-card', async (req, res) => {
+  try {
+    await ensureCustomerLoyaltySchema();
+    const { id } = req.params;
+    const { email: overrideEmail, cardDataUrl } = req.body;
+
+    const custRes = await pool.query(
+      `SELECT ${CUSTOMER_FIELDS} FROM customers WHERE id = $1 AND company_id = $2`,
+      [id, req.company_id]
+    );
+    if (custRes.rows.length === 0) {
+      return res.status(404).json({ success: false, error: 'Customer not found' });
+    }
+    const cust = custRes.rows[0];
+    const targetEmail = (overrideEmail || cust.email || '').trim();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      return res.status(400).json({ success: false, error: 'Please provide a valid recipient email address.' });
+    }
+
+    // Save email to customer record if they didn't have one yet
+    if (!cust.email && targetEmail) {
+      await pool.query('UPDATE customers SET email = $1 WHERE id = $2', [targetEmail, id]).catch(() => {});
+    }
+
+    const settingsRes = await pool.query(
+      'SELECT key, value FROM system_settings WHERE company_id = $1',
+      [req.company_id]
+    );
+    const s = {};
+    settingsRes.rows.forEach((r) => { s[r.key] = r.value; });
+
+    if (!s.smtp_host || !s.smtp_user || !s.smtp_pass) {
+      return res.status(400).json({
+        success: false,
+        error: 'SMTP email is not configured. Please set SMTP Host, User, and Password in Settings → System Config.'
+      });
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: s.smtp_host,
+      port: parseInt(s.smtp_port, 10) || 587,
+      secure: parseInt(s.smtp_port, 10) === 465,
+      auth: { user: s.smtp_user, pass: s.smtp_pass },
+    });
+
+    const storeName = s.business_name || s.store_name || 'Our Store';
+    const cardNo = cust.loyalty_card_number || `LC-${String(cust.id).padStart(6, '0')}`;
+    const attachments = [];
+    if (cardDataUrl && typeof cardDataUrl === 'string' && cardDataUrl.startsWith('data:image/png;base64,')) {
+      const base64Data = cardDataUrl.replace(/^data:image\/png;base64,/, '');
+      attachments.push({
+        filename: `loyalty-card-${cardNo}.png`,
+        content: Buffer.from(base64Data, 'base64'),
+        cid: 'loyaltycard'
+      });
+    }
+
+    await transporter.sendMail({
+      from: s.smtp_from || s.smtp_user,
+      to: targetEmail,
+      subject: `${storeName} — Your Digital Loyalty Card (${cardNo})`,
+      html: `
+        <div style="font-family:system-ui,-apple-system,sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#f8fafc;color:#0f172a">
+          <h2 style="margin:0 0 8px">${storeName} Membership</h2>
+          <p style="margin:0 0 16px;color:#475569;font-size:14px">Hi <strong>${cust.name}</strong>, here is your official Digital Loyalty Card. Present the QR code or Card # at the counter to earn points and member perks.</p>
+          ${attachments.length ? `<div style="margin:16px 0"><img src="cid:loyaltycard" alt="Digital Loyalty Card" style="width:100%;max-width:440px;border-radius:14px;display:block" /></div>` : ''}
+          <div style="background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px;font-size:13px">
+            <div><strong>Card Number:</strong> <span style="font-family:monospace">${cardNo}</span></div>
+            <div><strong>Tier:</strong> ${cust.loyalty_tier || 'Bronze'}</div>
+            <div><strong>Current Points:</strong> ${cust.loyalty_points || 0} pts</div>
+          </div>
+        </div>
+      `,
+      attachments
+    });
+
+    res.json({ success: true, message: `Loyalty card sent to ${targetEmail}` });
+  } catch (error) {
+    console.error('Error sending loyalty card email:', error);
+    res.status(500).json({ success: false, error: 'Failed to send email: ' + error.message });
   }
 });
 

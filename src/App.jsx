@@ -1910,7 +1910,7 @@ export default function App() {
         {currentPage === 'customers' && (
           employee ? (
             hasPermission('customers') ? (
-              <CustomersPage setCurrentPage={setCurrentPage} />
+              <CustomersPage setCurrentPage={setCurrentPage} storeName={sysConfig.business_name || sysConfig.store_name || employee?.company_name || 'Member Club'} />
             ) : (
               <AccessDeniedPage message="Access Denied. You do not have permission to access Customers." onBack={() => setCurrentPage('dashboard')} />
             )
@@ -8106,7 +8106,7 @@ function POSPage({
             fetchWithAuth(`${API_URL}/qr-order/${activeQrId}/status`, {
               method: 'PATCH',
               body: JSON.stringify({ status: nextQrStatus, pos_order_id: result.order?.id || null }),
-            }).catch(() => {});
+            }).catch(() => { });
           }
         } catch { /* ignore */ }
 
@@ -10363,7 +10363,7 @@ function ReconciliationAssistant({ message, mood = 'ok' }) {
 }
 
 // Customers Management Page
-function CustomersPage({ setCurrentPage }) {
+function CustomersPage({ setCurrentPage, storeName = 'Member Club' }) {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -10384,6 +10384,9 @@ function CustomersPage({ setCurrentPage }) {
   // Digital Loyalty Card Modal
   const [cardCustomer, setCardCustomer] = useState(null);
   const [cardQrUrl, setCardQrUrl] = useState('');
+  const [cardEmail, setCardEmail] = useState('');
+  const [cardEmailSending, setCardEmailSending] = useState(false);
+  const [cardEmailMsg, setCardEmailMsg] = useState({ type: '', text: '' });
 
   // Loyalty Points & Ledger Modal
   const [pointsCustomer, setPointsCustomer] = useState(null);
@@ -10411,11 +10414,140 @@ function CustomersPage({ setCurrentPage }) {
 
   useEffect(() => {
     if (!cardCustomer) { setCardQrUrl(''); return; }
+    setCardEmail(cardCustomer.email || '');
+    setCardEmailMsg({ type: '', text: '' });
     const code = cardCustomer.loyalty_card_number || `LC-${String(cardCustomer.id).padStart(6, '0')}`;
-    QRCode.toDataURL(code, { width: 220, margin: 1, color: { dark: '#111827', light: '#ffffff' } })
+    QRCode.toDataURL(code, { width: 240, margin: 1, color: { dark: '#0f172a', light: '#ffffff' } })
       .then(setCardQrUrl)
-      .catch(() => {});
+      .catch(() => { });
   }, [cardCustomer]);
+
+  const renderLoyaltyCardPng = (cust, qrUrl) => new Promise((resolve) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 860;
+    canvas.height = 520;
+    const ctx = canvas.getContext('2d');
+
+    // Executive dark gradient background
+    const grad = ctx.createLinearGradient(0, 0, 860, 520);
+    grad.addColorStop(0, '#0f172a');
+    grad.addColorStop(0.55, '#1e293b');
+    grad.addColorStop(1, '#111827');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(0, 0, 860, 520, 32);
+    ctx.fill();
+
+    // Subtle top accent bar
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillRect(0, 0, 860, 8);
+
+    // Store title & label
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    ctx.fillText('OFFICIAL MEMBER LOYALTY CARD', 48, 68);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 30px system-ui, sans-serif';
+    ctx.fillText(String(storeName || 'Member Club').toUpperCase(), 48, 108);
+
+    // Tier pill
+    const tierText = String(cust.loyalty_tier || 'Bronze').toUpperCase();
+    ctx.fillStyle = tierText === 'GOLD' ? '#f59e0b' : tierText === 'DIAMOND' ? '#38bdf8' : tierText === 'SILVER' ? '#cbd5e1' : '#0891b2';
+    ctx.beginPath();
+    ctx.roundRect(650, 48, 162, 42, 21);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 18px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(tierText, 731, 75);
+    ctx.textAlign = 'left';
+
+    // Divider
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(48, 140);
+    ctx.lineTo(812, 140);
+    ctx.stroke();
+
+    // Member details
+    const cardNo = cust.loyalty_card_number || `LC-${String(cust.id).padStart(6, '0')}`;
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.fillText('MEMBER NAME', 48, 198);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 36px system-ui, sans-serif';
+    ctx.fillText(cust.name || 'Member', 48, 240);
+
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = 'bold 16px system-ui, sans-serif';
+    ctx.fillText('CARD NUMBER', 48, 300);
+    ctx.fillStyle = '#22d3ee';
+    ctx.font = 'bold 32px monospace';
+    ctx.fillText(cardNo, 48, 342);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '600 20px system-ui, sans-serif';
+    const discText = Number(cust.loyalty_discount) > 0 ? `  •  ${cust.loyalty_discount}% Member Discount` : '';
+    ctx.fillText(`${(cust.loyalty_points || 0).toLocaleString()} Points${discText}`, 48, 410);
+
+    ctx.fillStyle = '#64748b';
+    ctx.font = '500 16px system-ui, sans-serif';
+    ctx.fillText(cust.phone || '', 48, 452);
+
+    // White QR badge on right
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(592, 180, 220, 220, 20);
+    ctx.fill();
+
+    if (qrUrl) {
+      const img = new Image();
+      img.onload = () => {
+        ctx.drawImage(img, 608, 196, 188, 188);
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => resolve(canvas.toDataURL('image/png'));
+      img.src = qrUrl;
+    } else {
+      resolve(canvas.toDataURL('image/png'));
+    }
+  });
+
+  const handleDownloadLoyaltyCard = async () => {
+    if (!cardCustomer) return;
+    const pngUrl = await renderLoyaltyCardPng(cardCustomer, cardQrUrl);
+    const cardNo = cardCustomer.loyalty_card_number || `LC-${String(cardCustomer.id).padStart(6, '0')}`;
+    const a = document.createElement('a');
+    a.href = pngUrl;
+    a.download = `loyalty-card-${cardNo}.png`;
+    a.click();
+  };
+
+  const handleSendLoyaltyCardEmail = async (e) => {
+    e.preventDefault();
+    if (!cardCustomer || !cardEmail.trim()) return;
+    setCardEmailSending(true);
+    setCardEmailMsg({ type: '', text: '' });
+    try {
+      const cardDataUrl = await renderLoyaltyCardPng(cardCustomer, cardQrUrl);
+      const res = await fetchWithAuth(`${API_URL}/customers/${cardCustomer.id}/send-card`, {
+        method: 'POST',
+        body: JSON.stringify({ email: cardEmail.trim(), cardDataUrl })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setCardEmailMsg({ type: 'success', text: data.message || 'Loyalty card sent!' });
+        loadCustomers();
+      } else {
+        setCardEmailMsg({ type: 'err', text: data.error || 'Failed to send email' });
+      }
+    } catch {
+      setCardEmailMsg({ type: 'err', text: 'Network error sending email' });
+    }
+    setCardEmailSending(false);
+  };
 
   const openPointsModal = async (cust) => {
     setPointsCustomer(cust);
@@ -10677,12 +10809,11 @@ function CustomersPage({ setCurrentPage }) {
                         </td>
                         <td className="px-3 py-2">
                           <div className="flex items-center gap-1.5">
-                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                              tier.toLowerCase() === 'diamond' ? 'bg-gray-900 text-white' :
-                              tier.toLowerCase() === 'gold' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
-                              tier.toLowerCase() === 'silver' ? 'bg-slate-200 text-slate-800' :
-                              'bg-cyan-50 text-cyan-700 border border-cyan-100'
-                            }`}>{tier}</span>
+                            <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${tier.toLowerCase() === 'diamond' ? 'bg-gray-900 text-white' :
+                                tier.toLowerCase() === 'gold' ? 'bg-amber-100 text-amber-800 border border-amber-200' :
+                                  tier.toLowerCase() === 'silver' ? 'bg-slate-200 text-slate-800' :
+                                    'bg-cyan-50 text-cyan-700 border border-cyan-100'
+                              }`}>{tier}</span>
                             <span className="text-gray-800 font-semibold text-xs tabular-nums">{(c.loyalty_points || 0).toLocaleString()} pts</span>
                             {Number(c.loyalty_discount) > 0 && (
                               <span className="text-[10px] text-gray-400">({c.loyalty_discount}% off)</span>
@@ -10827,39 +10958,94 @@ function CustomersPage({ setCurrentPage }) {
         {/* Digital Loyalty Card Modal */}
         {cardCustomer && (
           <div className="fixed inset-0 bg-gray-900/50 backdrop-blur-xs z-[100] flex items-center justify-center p-4" onClick={(e) => { if (e.target === e.currentTarget) setCardCustomer(null); }}>
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md border border-gray-200 overflow-hidden">
+            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-gray-200 overflow-hidden">
               <div className="px-5 py-3.5 border-b border-gray-200 flex items-center justify-between">
-                <h3 className="text-sm font-bold text-gray-900">Digital Loyalty Card</h3>
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900">Digital Loyalty Card</h3>
+                  <p className="text-[11px] text-gray-500">Download PNG, print, or email directly to member</p>
+                </div>
                 <button onClick={() => setCardCustomer(null)} className="text-gray-400 hover:text-gray-600"><X className="w-5 h-5" /></button>
               </div>
-              <div className="p-5">
-                <div className="border-2 border-gray-900 rounded-2xl p-5 bg-gray-50 space-y-4">
-                  <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-                    <span className="text-[11px] font-black uppercase tracking-widest text-gray-700">Member Loyalty Card</span>
-                    <span className="px-2.5 py-0.5 rounded-full bg-gray-900 text-white text-[10px] font-bold uppercase">
+              <div className="p-5 space-y-4">
+                {/* Executive Membership Card Preview */}
+                <div className="relative rounded-2xl p-5 bg-gradient-to-br from-slate-900 via-slate-800 to-zinc-900 text-white shadow-xl overflow-hidden border border-slate-700">
+                  <div className="absolute top-0 inset-x-0 h-1 bg-cyan-400" />
+                  <div className="flex items-start justify-between border-b border-white/10 pb-3 mb-4">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Official Member Loyalty Card</p>
+                      <p className="text-sm font-black uppercase tracking-wide text-white mt-0.5">{storeName}</p>
+                    </div>
+                    <span className={`px-3 py-0.5 rounded-full text-[10px] font-black uppercase ${String(cardCustomer.loyalty_tier || 'Bronze').toLowerCase() === 'gold'
+                        ? 'bg-amber-400 text-slate-950'
+                        : String(cardCustomer.loyalty_tier || 'Bronze').toLowerCase() === 'diamond'
+                          ? 'bg-sky-400 text-slate-950'
+                          : String(cardCustomer.loyalty_tier || 'Bronze').toLowerCase() === 'silver'
+                            ? 'bg-slate-200 text-slate-950'
+                            : 'bg-cyan-500 text-slate-950'
+                      }`}>
                       {cardCustomer.loyalty_tier || 'Bronze'}
                     </span>
                   </div>
+
                   <div className="flex items-center justify-between gap-4">
-                    <div className="space-y-1 min-w-0">
-                      <p className="text-lg font-black text-gray-900 truncate">{cardCustomer.name}</p>
-                      <p className="font-mono text-sm font-bold text-cyan-700">
-                        {cardCustomer.loyalty_card_number || `LC-${String(cardCustomer.id).padStart(6, '0')}`}
-                      </p>
-                      <p className="text-xs text-gray-500">{cardCustomer.phone}</p>
-                      <p className="text-xs font-bold text-gray-900 pt-1">
+                    <div className="space-y-1.5 min-w-0">
+                      <div>
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Member Name</p>
+                        <p className="text-lg font-black text-white truncate">{cardCustomer.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Card Number</p>
+                        <p className="font-mono text-sm font-bold text-cyan-300 tracking-wider">
+                          {cardCustomer.loyalty_card_number || `LC-${String(cardCustomer.id).padStart(6, '0')}`}
+                        </p>
+                      </div>
+                      <p className="text-xs font-semibold text-slate-200 pt-1">
                         {(cardCustomer.loyalty_points || 0).toLocaleString()} pts
                         {Number(cardCustomer.loyalty_discount) > 0 ? ` · ${cardCustomer.loyalty_discount}% Member Discount` : ''}
                       </p>
                     </div>
                     {cardQrUrl && (
-                      <img src={cardQrUrl} alt="Loyalty QR" className="w-24 h-24 rounded-lg border border-gray-200 bg-white p-1 shrink-0" />
+                      <div className="bg-white p-1.5 rounded-xl shadow-md shrink-0">
+                        <img src={cardQrUrl} alt="Loyalty QR" className="w-24 h-24 rounded-lg" />
+                      </div>
                     )}
                   </div>
                 </div>
+
+                {/* Send via Email */}
+                <form onSubmit={handleSendLoyaltyCardEmail} className="bg-gray-50 border border-gray-200 rounded-xl p-3 space-y-2">
+                  <label className="block text-[11px] font-bold uppercase tracking-wide text-gray-600">Send Card via Email</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="email"
+                      required
+                      value={cardEmail}
+                      onChange={(e) => setCardEmail(e.target.value)}
+                      placeholder="member@email.com"
+                      className="flex-1 px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={cardEmailSending}
+                      className="px-3.5 py-1.5 bg-gray-900 hover:bg-gray-800 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      {cardEmailSending ? 'Sending...' : 'Send Email'}
+                    </button>
+                  </div>
+                  {cardEmailMsg.text && (
+                    <p className={`text-xs font-semibold ${cardEmailMsg.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>
+                      {cardEmailMsg.text}
+                    </p>
+                  )}
+                </form>
               </div>
               <div className="px-5 py-3.5 border-t border-gray-200 bg-gray-50 flex justify-end gap-2">
                 <button onClick={() => setCardCustomer(null)} className="px-4 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-semibold text-gray-700">Close</button>
+                <button onClick={handleDownloadLoyaltyCard} className="px-4 py-1.5 bg-white border border-gray-900 text-gray-900 hover:bg-gray-100 rounded-lg text-xs font-semibold flex items-center gap-1.5">
+                  <Download className="w-3.5 h-3.5" />
+                  Download PNG
+                </button>
                 <button onClick={handlePrintLoyaltyCard} className="px-4 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5">
                   <Printer className="w-3.5 h-3.5" />
                   Print Card
