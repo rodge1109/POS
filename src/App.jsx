@@ -6,6 +6,8 @@ import PosAiAssistant from './components/PosAiAssistant';
 import SupermarketTerminal, { SupermarketCheckoutModal } from './components/SupermarketTerminal';
 import SupermarketDashboard from './components/SupermarketDashboard';
 import CashDrawerExpensesPage from './components/CashDrawerExpensesPage';
+import QrSelfOrderPage from './components/QrSelfOrderPage';
+import QRCode from 'qrcode';
 
 
 // ─── Offline DB (IndexedDB) — loaded dynamically so a failure never crashes the app ───
@@ -1640,6 +1642,12 @@ export default function App() {
     clearCart,
     replaceCart
   };
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('qr') === 'order') {
+    const qrCid = urlParams.get('cid') || publicCompanyId || localStorage.getItem('active_company_id') || '';
+    return <QrSelfOrderPage apiUrl={API_URL} companyId={qrCid} />;
+  }
 
   return (
     <CartContext.Provider value={contextValue}>
@@ -8268,6 +8276,8 @@ function POSPage({
             }}
             startCameraScanner={startScanner}
             onSwitchToStandard={() => switchTerminalMode('standard')}
+            apiUrl={API_URL}
+            fetchWithAuth={fetchWithAuth}
             isOnline={isOnline}
             isCheckoutModalOpen={showPaymentModal || showSuccessOverlay}
           />
@@ -16645,13 +16655,22 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                   Change Admin Password
                 </button>
               )}
-              <button
-                onClick={() => setShowModal(true)}
-                className="bg-cyan-600 text-white px-3.5 py-1.5 rounded-lg hover:bg-cyan-700 font-semibold text-xs shadow-xs transition-colors flex items-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" />
-                Add Employee
-              </button>
+              {!(showModal || showEditModal) ? (
+                <button
+                  onClick={() => { setShowEditModal(false); setFormError(''); setShowModal(true); }}
+                  className="bg-cyan-600 text-white px-3.5 py-1.5 rounded-lg hover:bg-cyan-700 font-semibold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                >
+                  <Plus className="w-4 h-4" />
+                  Add Employee
+                </button>
+              ) : (
+                <button
+                  onClick={() => { setShowModal(false); setShowEditModal(false); setFormError(''); }}
+                  className="bg-white text-gray-900 border border-gray-900 px-3.5 py-1.5 rounded-lg hover:bg-gray-100 font-semibold text-xs transition-colors flex items-center gap-1.5"
+                >
+                  ← Back to Employees
+                </button>
+              )}
             </div>
           </div>
 
@@ -16659,8 +16678,8 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
             {views.map(view => (
               <button
                 key={view.id}
-                onClick={() => setCurrentPage(view.id)}
-                className={`px-3.5 py-1.5 rounded-lg font-semibold text-xs transition-colors whitespace-nowrap ${currentView === view.id ? 'bg-cyan-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
+                onClick={() => { setShowModal(false); setShowEditModal(false); setFormError(''); setCurrentPage(view.id); }}
+                className={`px-3.5 py-1.5 rounded-lg font-semibold text-xs transition-colors whitespace-nowrap ${currentView === view.id && !(showModal || showEditModal) ? 'bg-cyan-600 text-white shadow-xs' : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-900'
                   }`}
               >
                 {view.name}
@@ -16669,408 +16688,705 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
           </div>
         </div>
 
-        {currentView === 'staff-employees' && (
-          <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full font-data-table">
-                <thead className="bg-gray-50 border-b border-gray-200">
-                  <tr>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Employee</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Dept / Type</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</th>
-                    <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Hire / Rate</th>
-                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
-                    <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {employees.map(emp => (
-                    <tr key={emp.id} className="hover:bg-gray-50/80 transition-colors">
-                      <td className="px-3 py-2">
-                        <div className="font-medium text-gray-900 leading-tight">{emp.name}</div>
-                        <div className="text-[11px] text-gray-400 tabular-nums">
-                          {emp.employee_code ? `${emp.employee_code} • ` : ''}@{emp.username} • #{emp.id}
-                        </div>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-gray-600">
-                        <div>{emp.email || <span className="text-gray-300">—</span>}</div>
-                        <div className="text-[11px] text-gray-400">{emp.phone || ''}</div>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-gray-600">
-                        <div className="font-medium">{emp.department || <span className="text-gray-300">—</span>}</div>
-                        <div className="text-[11px] text-gray-400 capitalize">{(emp.employment_type || 'full_time').replace('_', '-')}</div>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${emp.role === 'admin' ? 'bg-gray-900 text-white' :
-                          emp.role === 'manager' ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' :
-                            'bg-gray-100 text-gray-600'
-                          }`}>{emp.role}</span>
-                      </td>
-                      <td className="px-3 py-2 text-xs text-gray-600 tabular-nums">
-                        <div>{emp.hire_date ? String(emp.hire_date).slice(0, 10) : <span className="text-gray-300">—</span>}</div>
-                        <div className="text-[11px] text-gray-400">{Number(emp.hourly_rate) > 0 ? `₱${Number(emp.hourly_rate).toFixed(2)}/hr` : ''}</div>
-                      </td>
-                      <td className="px-3 py-2 text-center">
-                        <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.active ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-gray-100 text-gray-500'
-                          }`}>
-                          <div className={`w-1.5 h-1.5 rounded-full ${emp.active ? 'bg-cyan-600' : 'bg-gray-400'}`} />
-                          {emp.active ? 'Active' : 'Inactive'}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2 text-center">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            className="text-gray-900 bg-white border border-gray-900 hover:bg-gray-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
-                            onClick={() => {
-                              setEditFormData({
-                                id: emp.id,
-                                name: emp.name || '',
-                                username: emp.username || '',
-                                pin: '',
-                                role: emp.role || 'cashier',
-                                active: emp.active,
-                                email: emp.email || '',
-                                phone: emp.phone || '',
-                                employee_code: emp.employee_code || '',
-                                department: emp.department || '',
-                                employment_type: emp.employment_type || 'full_time',
-                                hire_date: emp.hire_date ? String(emp.hire_date).slice(0, 10) : '',
-                                hourly_rate: emp.hourly_rate ? String(emp.hourly_rate) : '',
-                                emergency_contact_name: emp.emergency_contact_name || '',
-                                emergency_contact_phone: emp.emergency_contact_phone || '',
-                                address: emp.address || '',
-                                notes: emp.notes || ''
-                              });
-                              setFormError('');
-                              setShowEditModal(true);
-                            }}
-                          >
-                            Edit
-                          </button>
-                          {canManageCapabilities && (
-                            <button
-                              className="text-cyan-700 bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
-                              onClick={() => {
-                                setSelectedEmpForPerms(emp);
-                                setCurrentPage('staff-permissions');
-                              }}
-                            >
-                              Permissions
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {currentView === 'staff-permissions' && !canManageCapabilities && (
-          <AccessDeniedPage
-            message="Access Denied. Only Admin or Super Admin can access Functional Capabilities."
-            onBack={() => setCurrentPage('staff-employees')}
-          />
-        )}
-
-        {currentView === 'staff-permissions' && canManageCapabilities && (
-          <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
-            {/* Employee Selector */}
-            <div className="lg:col-span-1 bg-white rounded-xl shadow-xs border border-gray-200 p-3.5">
-              <h3 className="font-bold text-xs text-gray-500 uppercase tracking-wide mb-2.5">Select Team Member</h3>
-              <div className="space-y-1">
-                {employees.map(emp => (
-                  <button
-                    key={emp.id}
-                    onClick={() => setSelectedEmpForPerms(emp)}
-                    className={`w-full text-left px-3 py-2 rounded-lg transition-colors group ${selectedEmpForPerms?.id === emp.id ? 'bg-cyan-600 text-white shadow-xs' : 'hover:bg-gray-50 text-gray-700'}`}
-                  >
-                    <div className="font-semibold text-xs leading-tight">{emp.name}</div>
-                    <div className={`text-[10px] font-medium uppercase ${selectedEmpForPerms?.id === emp.id ? 'text-cyan-100' : 'text-gray-400 group-hover:text-cyan-600'}`}>{emp.role}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Permission Matrix */}
-            <div className="lg:col-span-3 space-y-3">
-              {selectedEmpForPerms ? (
-                <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
-                  <div className="bg-cyan-600 px-4 py-3 flex items-center justify-between">
-                    <div>
-                      <h2 className="text-white font-bold text-sm">Functional Capabilities</h2>
-                      <p className="text-cyan-100 text-xs">Managing access for <span className="underline decoration-white/30">{selectedEmpForPerms.name}</span></p>
-                    </div>
-                    {permMsg.text && (
-                      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${permMsg.type === 'success' ? 'bg-white text-emerald-600' : 'bg-red-500 text-white'}`}>
-                        {permMsg.text}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="p-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                      {['Operations', 'Management', 'CRM', 'Admin'].map(group => (
-                        <div key={group} className="space-y-2">
-                          <h4 className="font-bold text-[11px] text-gray-500 uppercase tracking-wide border-b border-gray-100 pb-1">{group} Module</h4>
-                          <div className="space-y-1.5">
-                            {allPossiblePermissions.filter(p => p.group === group).map(perm => {
-                              const isChecked = empPermissions.includes(perm.id);
-                              return (
-                                <div
-                                  key={perm.id}
-                                  onClick={() => togglePermission(perm.id)}
-                                  className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors cursor-pointer group ${isChecked ? 'bg-cyan-50 border-cyan-200' : 'border-gray-100 hover:border-gray-300'}`}
-                                >
-                                  <div className="flex items-center gap-2.5">
-                                    <div className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${isChecked ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-400 group-hover:text-cyan-600 group-hover:bg-cyan-50'}`}>
-                                      {isChecked ? <Check className="w-4 h-4" /> : <div className="w-1.5 h-1.5 rounded-full bg-current" />}
-                                    </div>
-                                    <span className={`font-bold text-sm ${isChecked ? 'text-cyan-900' : 'text-gray-600'}`}>{perm.label}</span>
-                                  </div>
-                                  <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${isChecked ? 'bg-cyan-600 border-cyan-600' : 'border-gray-200 group-hover:border-cyan-300'}`}>
-                                    {isChecked && <Check className="w-3 h-3 text-white" />}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="mt-10 pt-6 border-t border-gray-100 flex items-center justify-end gap-3">
-                      <p className="text-xs text-gray-400 font-medium italic mr-auto max-w-sm">
-                        * Note: Disabling permissions for an active user will take effect on their next dashboard refresh.
-                      </p>
-                      <button
-                        onClick={() => setSelectedEmpForPerms(null)}
-                        className="px-6 py-2.5 rounded-xl font-bold text-xs text-gray-500 hover:bg-gray-50 uppercase tracking-widest"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        onClick={handleSavePermissions}
-                        disabled={permSaving}
-                        className="px-8 py-2.5 rounded-xl bg-cyan-600 text-white font-black text-xs uppercase tracking-[0.2em] shadow-lg shadow-cyan-100 hover:shadow-cyan-200 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0"
-                      >
-                        {permSaving ? 'Saving...' : 'Apply Changes'}
-                      </button>
-                    </div>
-                  </div>
+        {(showModal || showEditModal) ? (() => {
+          const isEdit = showEditModal;
+          const activeData = isEdit ? editFormData : formData;
+          const setActiveField = (field, value) => {
+            if (isEdit) {
+              setEditFormData(prev => ({ ...prev, [field]: value }));
+            } else {
+              setFormData(prev => ({ ...prev, [field]: value }));
+            }
+          };
+          return (
+            <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+              <div className={`px-5 py-3.5 border-b border-gray-200 flex items-center justify-between ${isEdit ? 'bg-amber-50/70' : 'bg-cyan-50/60'}`}>
+                <div>
+                  <h2 className="text-base font-bold text-gray-900">{isEdit ? 'Edit Team Member' : 'New Team Member'}</h2>
+                  <p className="text-gray-500 text-xs">
+                    {isEdit ? 'Update employee profile, payroll details, role, or PIN' : 'Complete employee profile, payroll, and POS access details'}
+                  </p>
                 </div>
-              ) : (
-                <div className="bg-white rounded-2xl shadow-sm border border-dashed border-gray-300 p-20 flex flex-col items-center justify-center text-center">
-                  <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-6">
-                    <Shield className="w-8 h-8 text-gray-300" />
-                  </div>
-                  <h3 className="font-black text-gray-800 text-lg mb-2">Access Control Center</h3>
-                  <p className="text-gray-400 text-sm max-w-xs leading-relaxed">Select a member from the left panel to modify their functional access permissions across the platform.</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {currentView === 'staff-schedules' && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-              <div className="bg-white rounded-xl border border-gray-100 p-4">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Scheduled Shifts</p>
-                <p className="text-2xl font-black text-gray-900 mt-1">{Number(scheduleMetrics?.summary?.shifts_count || 0)}</p>
+                <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold uppercase ${isEdit ? 'bg-amber-100 text-amber-800' : 'bg-cyan-100 text-cyan-800'}`}>
+                  {isEdit ? 'Editing Profile' : 'New Registration'}
+                </span>
               </div>
-              <div className="bg-white rounded-xl border border-gray-100 p-4">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Labor Hours</p>
-                <p className="text-2xl font-black text-cyan-700 mt-1">{Number(scheduleMetrics?.summary?.total_hours || 0).toFixed(2)}h</p>
-              </div>
-              <div className="bg-white rounded-xl border border-gray-100 p-4">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Avg Hours / Shift</p>
-                <p className="text-2xl font-black text-gray-900 mt-1">{Number(scheduleMetrics?.summary?.avg_hours_per_shift || 0).toFixed(2)}h</p>
-              </div>
-              <div className="bg-white rounded-xl border border-gray-100 p-4">
-                <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Top Scheduled Staff</p>
-                <p className="text-base font-bold text-gray-800 mt-2 truncate">{scheduleMetrics?.by_employee?.[0]?.employee_name || '-'}</p>
-                <p className="text-xs text-gray-500">{Number(scheduleMetrics?.by_employee?.[0]?.total_hours || 0).toFixed(2)}h</p>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-              <div className="xl:col-span-1 space-y-6">
-                <div className="bg-white rounded-xl border border-gray-100 p-5">
-                  <h3 className="text-sm font-black text-gray-700 uppercase tracking-wider mb-4">Assign Shift</h3>
-                  <form onSubmit={handleCreateSchedule} className="space-y-3">
-                    <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Employee</label>
-                      <select
-                        required
-                        value={scheduleForm.employee_id}
-                        onChange={(e) => setScheduleForm(prev => ({ ...prev, employee_id: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                      >
-                        <option value="" disabled>Select employee</option>
-                        {employees.map(emp => (
-                          <option key={emp.id} value={emp.id}>{emp.name} ({emp.role})</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Date</label>
-                        <input
-                          type="date"
-                          required
-                          value={scheduleForm.shift_date}
-                          onChange={(e) => setScheduleForm(prev => ({ ...prev, shift_date: e.target.value }))}
-                          className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Break (min)</label>
-                        <input
-                          type="number"
-                          min="0"
-                          value={scheduleForm.break_minutes}
-                          onChange={(e) => setScheduleForm(prev => ({ ...prev, break_minutes: e.target.value }))}
-                          className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Start</label>
-                        <input
-                          type="time"
-                          required
-                          value={scheduleForm.start_time}
-                          onChange={(e) => setScheduleForm(prev => ({ ...prev, start_time: e.target.value }))}
-                          className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">End</label>
-                        <input
-                          type="time"
-                          required
-                          value={scheduleForm.end_time}
-                          onChange={(e) => setScheduleForm(prev => ({ ...prev, end_time: e.target.value }))}
-                          className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Status</label>
-                      <select
-                        value={scheduleForm.status}
-                        onChange={(e) => setScheduleForm(prev => ({ ...prev, status: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                      >
-                        <option value="published">Published</option>
-                        <option value="scheduled">Draft</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Notes</label>
-                      <textarea
-                        rows={2}
-                        value={scheduleForm.notes}
-                        onChange={(e) => setScheduleForm(prev => ({ ...prev, notes: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm resize-none"
-                        placeholder="Optional notes"
-                      />
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={scheduleSaving}
-                      className="w-full py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-bold disabled:opacity-50"
-                    >
-                      {scheduleSaving ? 'Saving...' : 'Save Schedule'}
-                    </button>
-                  </form>
-                </div>
-
-                <div className="bg-white rounded-xl border border-gray-100 p-5">
-                  <h3 className="text-sm font-black text-gray-700 uppercase tracking-wider mb-4">Weekly Template</h3>
-                  <form onSubmit={handleCreateTemplate} className="space-y-3">
-                    <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Employee</label>
-                      <select
-                        required
-                        value={templateForm.employee_id}
-                        onChange={(e) => setTemplateForm(prev => ({ ...prev, employee_id: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                      >
-                        <option value="" disabled>Select employee</option>
-                        {employees.map(emp => (
-                          <option key={emp.id} value={emp.id}>{emp.name} ({emp.role})</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Day</label>
-                      <select
-                        value={templateForm.day_of_week}
-                        onChange={(e) => setTemplateForm(prev => ({ ...prev, day_of_week: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                      >
-                        {dayOptions.map(d => (
-                          <option key={d.value} value={d.value}>{d.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="grid grid-cols-2 gap-3">
-                      <input
-                        type="time"
-                        value={templateForm.start_time}
-                        onChange={(e) => setTemplateForm(prev => ({ ...prev, start_time: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                      />
-                      <input
-                        type="time"
-                        value={templateForm.end_time}
-                        onChange={(e) => setTemplateForm(prev => ({ ...prev, end_time: e.target.value }))}
-                        className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                      />
-                    </div>
-                    <input
-                      type="number"
-                      min="0"
-                      value={templateForm.break_minutes}
-                      onChange={(e) => setTemplateForm(prev => ({ ...prev, break_minutes: e.target.value }))}
-                      className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
-                      placeholder="Break minutes"
-                    />
-                    <button
-                      type="submit"
-                      disabled={templateSaving}
-                      className="w-full py-2.5 rounded-lg bg-gray-900 text-white text-sm font-bold disabled:opacity-50"
-                    >
-                      {templateSaving ? 'Saving...' : 'Save Template'}
-                    </button>
-                  </form>
-
-                  <div className="mt-4 border-t border-gray-100 pt-3 space-y-2 max-h-44 overflow-auto">
-                    {scheduleTemplates.length === 0 ? (
-                      <p className="text-xs text-gray-500">No templates yet.</p>
-                    ) : scheduleTemplates.map(t => (
-                      <div key={t.id} className="text-xs border border-gray-200 rounded-lg p-2 flex items-center justify-between gap-2">
+              <form onSubmit={isEdit ? handleEditSubmit : handleSubmit} className="p-5 space-y-4">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* Left Column */}
+                  <div className="space-y-4">
+                    {/* 1. Identity & Contact */}
+                    <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-4 space-y-3">
+                      <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">1. Identity & Contact</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <p className="font-bold text-gray-700">{t.employee_name} · {dayOptions.find(d => d.value === Number(t.day_of_week))?.label}</p>
-                          <p className="text-gray-500">{String(t.start_time).slice(0, 5)} - {String(t.end_time).slice(0, 5)} ({Number(t.break_minutes || 0)}m)</p>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Full Name *</label>
+                          <input type="text" required value={activeData.name}
+                            onChange={(e) => setActiveField('name', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="e.g. Juan Dela Cruz" />
                         </div>
-                        <button onClick={() => handleDeleteTemplate(t.id)} className="text-red-600 font-bold">Delete</button>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                            {isEdit ? 'Username (Read only)' : 'Username *'}
+                          </label>
+                          <input type="text" required={!isEdit} disabled={isEdit} autoCapitalize="none" autoCorrect="off" spellCheck="false" value={activeData.username}
+                            onChange={(e) => setActiveField('username', e.target.value)}
+                            className={`w-full px-3 py-2 border border-gray-200 rounded-lg text-xs focus:outline-none ${isEdit ? 'bg-gray-100 text-gray-400 cursor-not-allowed' : 'bg-white focus:border-cyan-500'}`}
+                            placeholder="juandelacruz" />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Email Address</label>
+                          <input type="email" value={activeData.email}
+                            onChange={(e) => setActiveField('email', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="juan@store.com" />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Phone Number</label>
+                          <input type="tel" value={activeData.phone}
+                            onChange={(e) => setActiveField('phone', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="0917 123 4567" />
+                        </div>
                       </div>
+                    </div>
+
+                    {/* 3. POS Access & Security */}
+                    <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-4 space-y-3">
+                      <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">
+                        {isEdit ? '3. Access, PIN & Status' : '3. POS Access & Security'}
+                      </p>
+                      <div className={`grid grid-cols-1 ${isEdit ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Role Grade *</label>
+                          <select value={activeData.role}
+                            onChange={(e) => setActiveField('role', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                            <option value="waiter">WAITER (L1)</option>
+                            <option value="cashier">CASHIER (L2)</option>
+                            <option value="manager">MANAGER (L3)</option>
+                            <option value="admin">ADMINISTRATOR (ROOT)</option>
+                          </select>
+                        </div>
+                        {isEdit && (
+                          <div>
+                            <label className="block text-[11px] font-semibold text-gray-600 mb-1">Status</label>
+                            <select value={activeData.active ? 'true' : 'false'}
+                              onChange={(e) => setActiveField('active', e.target.value === 'true')}
+                              className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
+                              <option value="true">Active</option>
+                              <option value="false">Inactive</option>
+                            </select>
+                          </div>
+                        )}
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">
+                            {isEdit ? 'New 4-Digit PIN (Optional)' : '4-Digit POS Login PIN *'}
+                          </label>
+                          <input type={isEdit ? 'password' : 'text'} required={!isEdit} maxLength={4} inputMode="numeric" value={activeData.pin || ''}
+                            onChange={(e) => setActiveField('pin', e.target.value.replace(/\D/g, ''))}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-mono tracking-[0.4em] focus:outline-none focus:border-cyan-500"
+                            placeholder={isEdit ? '••••' : '0000'} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right Column */}
+                  <div className="space-y-4">
+                    {/* 2. Employment & Payroll */}
+                    <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-4 space-y-3">
+                      <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">2. Employment & Payroll</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employee ID / Code</label>
+                          <input type="text" value={activeData.employee_code}
+                            onChange={(e) => setActiveField('employee_code', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="EMP-001" />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Department</label>
+                          <input type="text" value={activeData.department}
+                            onChange={(e) => setActiveField('department', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="Front of House / POS" />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employment Type</label>
+                          <select value={activeData.employment_type}
+                            onChange={(e) => setActiveField('employment_type', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500">
+                            <option value="full_time">Full-Time</option>
+                            <option value="part_time">Part-Time</option>
+                            <option value="probationary">Probationary</option>
+                            <option value="contractual">Contractual</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hire Date</label>
+                          <input type="date" value={activeData.hire_date}
+                            onChange={(e) => setActiveField('hire_date', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hourly Rate</label>
+                          <input type="number" step="0.01" min="0" value={activeData.hourly_rate}
+                            onChange={(e) => setActiveField('hourly_rate', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            placeholder="0.00" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* 4. Emergency Contact & Notes */}
+                    <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-4 space-y-3">
+                      <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">4. Emergency Contact & Notes</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Contact Name</label>
+                          <input type="text" value={activeData.emergency_contact_name}
+                            onChange={(e) => setActiveField('emergency_contact_name', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="Contact person" />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Phone</label>
+                          <input type="tel" value={activeData.emergency_contact_phone}
+                            onChange={(e) => setActiveField('emergency_contact_phone', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="0917 000 0000" />
+                        </div>
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-semibold text-gray-600 mb-1">Address / HR Notes</label>
+                          <input type="text" value={activeData.address}
+                            onChange={(e) => setActiveField('address', e.target.value)}
+                            className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
+                            placeholder="Home address or remarks..." />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {formError && (
+                  <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-lg">
+                    <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
+                    <p className="text-red-600 text-xs font-semibold">{formError}</p>
+                  </div>
+                )}
+
+                <div className="flex justify-end gap-2 pt-3 border-t border-gray-100">
+                  <button type="button" onClick={() => { setShowModal(false); setShowEditModal(false); setFormError(''); }}
+                    className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+                    Cancel
+                  </button>
+                  <button type="submit"
+                    className={`px-6 py-2 text-white rounded-lg font-semibold text-xs shadow-xs transition-colors ${isEdit ? 'bg-amber-500 hover:bg-amber-600' : 'bg-cyan-600 hover:bg-cyan-700'}`}>
+                    {isEdit ? 'Save Changes' : 'Create Account'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          );
+        })() : (
+          <>
+            {currentView === 'staff-employees' && (
+              <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full font-data-table">
+                    <thead className="bg-gray-50 border-b border-gray-200">
+                      <tr>
+                        <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Employee</th>
+                        <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Contact</th>
+                        <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Dept / Type</th>
+                        <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Role</th>
+                        <th className="text-left px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Hire / Rate</th>
+                        <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Status</th>
+                        <th className="text-center px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-100">
+                      {employees.map(emp => (
+                        <tr key={emp.id} className="hover:bg-gray-50/80 transition-colors">
+                          <td className="px-3 py-2">
+                            <div className="font-medium text-gray-900 leading-tight">{emp.name}</div>
+                            <div className="text-[11px] text-gray-400 tabular-nums">
+                              {emp.employee_code ? `${emp.employee_code} • ` : ''}@{emp.username} • #{emp.id}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-xs text-gray-600">
+                            <div>{emp.email || <span className="text-gray-300">—</span>}</div>
+                            <div className="text-[11px] text-gray-400">{emp.phone || ''}</div>
+                          </td>
+                          <td className="px-3 py-2 text-xs text-gray-600">
+                            <div className="font-medium">{emp.department || <span className="text-gray-300">—</span>}</div>
+                            <div className="text-[11px] text-gray-400 capitalize">{(emp.employment_type || 'full_time').replace('_', '-')}</div>
+                          </td>
+                          <td className="px-3 py-2">
+                            <span className={`px-2 py-0.5 rounded-full text-[11px] font-semibold uppercase ${emp.role === 'admin' ? 'bg-gray-900 text-white' :
+                              emp.role === 'manager' ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' :
+                                'bg-gray-100 text-gray-600'
+                              }`}>{emp.role}</span>
+                          </td>
+                          <td className="px-3 py-2 text-xs text-gray-600 tabular-nums">
+                            <div>{emp.hire_date ? String(emp.hire_date).slice(0, 10) : <span className="text-gray-300">—</span>}</div>
+                            <div className="text-[11px] text-gray-400">{Number(emp.hourly_rate) > 0 ? `₱${Number(emp.hourly_rate).toFixed(2)}/hr` : ''}</div>
+                          </td>
+                          <td className="px-3 py-2 text-center">
+                            <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.active ? 'bg-cyan-50 text-cyan-700 border border-cyan-200' : 'bg-gray-100 text-gray-500'
+                              }`}>
+                              <div className={`w-1.5 h-1.5 rounded-full ${emp.active ? 'bg-cyan-600' : 'bg-gray-400'}`} />
+                              {emp.active ? 'Active' : 'Inactive'}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2 text-center">
+                            <div className="flex items-center justify-center gap-2">
+                              <button
+                                className="text-gray-900 bg-white border border-gray-900 hover:bg-gray-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
+                                onClick={() => {
+                                  setEditFormData({
+                                    id: emp.id,
+                                    name: emp.name || '',
+                                    username: emp.username || '',
+                                    pin: '',
+                                    role: emp.role || 'cashier',
+                                    active: emp.active,
+                                    email: emp.email || '',
+                                    phone: emp.phone || '',
+                                    employee_code: emp.employee_code || '',
+                                    department: emp.department || '',
+                                    employment_type: emp.employment_type || 'full_time',
+                                    hire_date: emp.hire_date ? String(emp.hire_date).slice(0, 10) : '',
+                                    hourly_rate: emp.hourly_rate ? String(emp.hourly_rate) : '',
+                                    emergency_contact_name: emp.emergency_contact_name || '',
+                                    emergency_contact_phone: emp.emergency_contact_phone || '',
+                                    address: emp.address || '',
+                                    notes: emp.notes || ''
+                                  });
+                                  setFormError('');
+                                  setShowEditModal(true);
+                                }}
+                              >
+                                Edit
+                              </button>
+                              {canManageCapabilities && (
+                                <button
+                                  className="text-cyan-700 bg-cyan-50 border border-cyan-200 hover:bg-cyan-100 px-2.5 py-0.5 rounded text-[11px] font-semibold transition-colors"
+                                  onClick={() => {
+                                    setSelectedEmpForPerms(emp);
+                                    setCurrentPage('staff-permissions');
+                                  }}
+                                >
+                                  Permissions
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {currentView === 'staff-permissions' && !canManageCapabilities && (
+              <AccessDeniedPage
+                message="Access Denied. Only Admin or Super Admin can access Functional Capabilities."
+                onBack={() => setCurrentPage('staff-employees')}
+              />
+            )}
+
+            {currentView === 'staff-permissions' && canManageCapabilities && (
+              <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+                {/* Employee Selector */}
+                <div className="lg:col-span-1 bg-white rounded-xl shadow-xs border border-gray-200 p-3.5">
+                  <h3 className="font-bold text-xs text-gray-500 uppercase tracking-wide mb-2.5">Select Team Member</h3>
+                  <div className="space-y-1">
+                    {employees.map(emp => (
+                      <button
+                        key={emp.id}
+                        onClick={() => setSelectedEmpForPerms(emp)}
+                        className={`w-full text-left px-3 py-2 rounded-lg transition-colors group ${selectedEmpForPerms?.id === emp.id ? 'bg-cyan-600 text-white shadow-xs' : 'hover:bg-gray-50 text-gray-700'}`}
+                      >
+                        <div className="font-semibold text-xs leading-tight">{emp.name}</div>
+                        <div className={`text-[10px] font-medium uppercase ${selectedEmpForPerms?.id === emp.id ? 'text-cyan-100' : 'text-gray-400 group-hover:text-cyan-600'}`}>{emp.role}</div>
+                      </button>
                     ))}
                   </div>
                 </div>
 
-                {scheduleError && <p className="text-xs font-semibold text-red-600">{scheduleError}</p>}
-              </div>
+                {/* Permission Matrix */}
+                <div className="lg:col-span-3 space-y-3">
+                  {selectedEmpForPerms ? (
+                    <div className="bg-white rounded-xl shadow-xs border border-gray-200 overflow-hidden">
+                      <div className="bg-cyan-600 px-4 py-3 flex items-center justify-between">
+                        <div>
+                          <h2 className="text-white font-bold text-sm">Functional Capabilities</h2>
+                          <p className="text-cyan-100 text-xs">Managing access for <span className="underline decoration-white/30">{selectedEmpForPerms.name}</span></p>
+                        </div>
+                        {permMsg.text && (
+                          <span className={`px-3 py-1 rounded-full text-xs font-semibold ${permMsg.type === 'success' ? 'bg-white text-emerald-600' : 'bg-red-500 text-white'}`}>
+                            {permMsg.text}
+                          </span>
+                        )}
+                      </div>
 
-              <div className="xl:col-span-2 bg-white rounded-xl border border-gray-100 overflow-hidden">
-                <div className="p-4 border-b border-gray-100 flex flex-wrap gap-2 items-end">
+                      <div className="p-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
+                          {['Operations', 'Management', 'CRM', 'Admin'].map(group => (
+                            <div key={group} className="space-y-2">
+                              <h4 className="font-bold text-[11px] text-gray-500 uppercase tracking-wide border-b border-gray-100 pb-1">{group} Module</h4>
+                              <div className="space-y-1.5">
+                                {allPossiblePermissions.filter(p => p.group === group).map(perm => {
+                                  const isChecked = empPermissions.includes(perm.id);
+                                  return (
+                                    <div
+                                      key={perm.id}
+                                      onClick={() => togglePermission(perm.id)}
+                                      className={`flex items-center justify-between p-2.5 rounded-lg border transition-colors cursor-pointer group ${isChecked ? 'bg-cyan-50 border-cyan-200' : 'border-gray-100 hover:border-gray-300'}`}
+                                    >
+                                      <div className="flex items-center gap-2.5">
+                                        <div className={`w-7 h-7 rounded-md flex items-center justify-center transition-colors ${isChecked ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-400 group-hover:text-cyan-600 group-hover:bg-cyan-50'}`}>
+                                          {isChecked ? <Check className="w-4 h-4" /> : <div className="w-1.5 h-1.5 rounded-full bg-current" />}
+                                        </div>
+                                        <span className={`font-bold text-sm ${isChecked ? 'text-cyan-900' : 'text-gray-600'}`}>{perm.label}</span>
+                                      </div>
+                                      <div className={`w-5 h-5 rounded-md border-2 flex items-center justify-center transition-all ${isChecked ? 'bg-cyan-600 border-cyan-600' : 'border-gray-200 group-hover:border-cyan-300'}`}>
+                                        {isChecked && <Check className="w-3 h-3 text-white" />}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="mt-10 pt-6 border-t border-gray-100 flex items-center justify-end gap-3">
+                          <p className="text-xs text-gray-400 font-medium italic mr-auto max-w-sm">
+                            * Note: Disabling permissions for an active user will take effect on their next dashboard refresh.
+                          </p>
+                          <button
+                            onClick={() => setSelectedEmpForPerms(null)}
+                            className="px-6 py-2.5 rounded-xl font-bold text-xs text-gray-500 hover:bg-gray-50 uppercase tracking-widest"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            onClick={handleSavePermissions}
+                            disabled={permSaving}
+                            className="px-8 py-2.5 rounded-xl bg-cyan-600 text-white font-black text-xs uppercase tracking-[0.2em] shadow-lg shadow-cyan-100 hover:shadow-cyan-200 hover:-translate-y-0.5 transition-all disabled:opacity-50 disabled:translate-y-0"
+                          >
+                            {permSaving ? 'Saving...' : 'Apply Changes'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-white rounded-2xl shadow-sm border border-dashed border-gray-300 p-20 flex flex-col items-center justify-center text-center">
+                      <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-6">
+                        <Shield className="w-8 h-8 text-gray-300" />
+                      </div>
+                      <h3 className="font-black text-gray-800 text-lg mb-2">Access Control Center</h3>
+                      <p className="text-gray-400 text-sm max-w-xs leading-relaxed">Select a member from the left panel to modify their functional access permissions across the platform.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {currentView === 'staff-schedules' && (
+              <div className="space-y-6">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="bg-white rounded-xl border border-gray-100 p-4">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Scheduled Shifts</p>
+                    <p className="text-2xl font-black text-gray-900 mt-1">{Number(scheduleMetrics?.summary?.shifts_count || 0)}</p>
+                  </div>
+                  <div className="bg-white rounded-xl border border-gray-100 p-4">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Labor Hours</p>
+                    <p className="text-2xl font-black text-cyan-700 mt-1">{Number(scheduleMetrics?.summary?.total_hours || 0).toFixed(2)}h</p>
+                  </div>
+                  <div className="bg-white rounded-xl border border-gray-100 p-4">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Avg Hours / Shift</p>
+                    <p className="text-2xl font-black text-gray-900 mt-1">{Number(scheduleMetrics?.summary?.avg_hours_per_shift || 0).toFixed(2)}h</p>
+                  </div>
+                  <div className="bg-white rounded-xl border border-gray-100 p-4">
+                    <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Top Scheduled Staff</p>
+                    <p className="text-base font-bold text-gray-800 mt-2 truncate">{scheduleMetrics?.by_employee?.[0]?.employee_name || '-'}</p>
+                    <p className="text-xs text-gray-500">{Number(scheduleMetrics?.by_employee?.[0]?.total_hours || 0).toFixed(2)}h</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                  <div className="xl:col-span-1 space-y-6">
+                    <div className="bg-white rounded-xl border border-gray-100 p-5">
+                      <h3 className="text-sm font-black text-gray-700 uppercase tracking-wider mb-4">Assign Shift</h3>
+                      <form onSubmit={handleCreateSchedule} className="space-y-3">
+                        <div>
+                          <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Employee</label>
+                          <select
+                            required
+                            value={scheduleForm.employee_id}
+                            onChange={(e) => setScheduleForm(prev => ({ ...prev, employee_id: e.target.value }))}
+                            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                          >
+                            <option value="" disabled>Select employee</option>
+                            {employees.map(emp => (
+                              <option key={emp.id} value={emp.id}>{emp.name} ({emp.role})</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Date</label>
+                            <input
+                              type="date"
+                              required
+                              value={scheduleForm.shift_date}
+                              onChange={(e) => setScheduleForm(prev => ({ ...prev, shift_date: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Break (min)</label>
+                            <input
+                              type="number"
+                              min="0"
+                              value={scheduleForm.break_minutes}
+                              onChange={(e) => setScheduleForm(prev => ({ ...prev, break_minutes: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                            />
+                          </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Start</label>
+                            <input
+                              type="time"
+                              required
+                              value={scheduleForm.start_time}
+                              onChange={(e) => setScheduleForm(prev => ({ ...prev, start_time: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">End</label>
+                            <input
+                              type="time"
+                              required
+                              value={scheduleForm.end_time}
+                              onChange={(e) => setScheduleForm(prev => ({ ...prev, end_time: e.target.value }))}
+                              className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                            />
+                          </div>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Status</label>
+                          <select
+                            value={scheduleForm.status}
+                            onChange={(e) => setScheduleForm(prev => ({ ...prev, status: e.target.value }))}
+                            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                          >
+                            <option value="published">Published</option>
+                            <option value="scheduled">Draft</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Notes</label>
+                          <textarea
+                            rows={2}
+                            value={scheduleForm.notes}
+                            onChange={(e) => setScheduleForm(prev => ({ ...prev, notes: e.target.value }))}
+                            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm resize-none"
+                            placeholder="Optional notes"
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={scheduleSaving}
+                          className="w-full py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-bold disabled:opacity-50"
+                        >
+                          {scheduleSaving ? 'Saving...' : 'Save Schedule'}
+                        </button>
+                      </form>
+                    </div>
+
+                    <div className="bg-white rounded-xl border border-gray-100 p-5">
+                      <h3 className="text-sm font-black text-gray-700 uppercase tracking-wider mb-4">Weekly Template</h3>
+                      <form onSubmit={handleCreateTemplate} className="space-y-3">
+                        <div>
+                          <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Employee</label>
+                          <select
+                            required
+                            value={templateForm.employee_id}
+                            onChange={(e) => setTemplateForm(prev => ({ ...prev, employee_id: e.target.value }))}
+                            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                          >
+                            <option value="" disabled>Select employee</option>
+                            {employees.map(emp => (
+                              <option key={emp.id} value={emp.id}>{emp.name} ({emp.role})</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1.5">Day</label>
+                          <select
+                            value={templateForm.day_of_week}
+                            onChange={(e) => setTemplateForm(prev => ({ ...prev, day_of_week: e.target.value }))}
+                            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                          >
+                            {dayOptions.map(d => (
+                              <option key={d.value} value={d.value}>{d.label}</option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                          <input
+                            type="time"
+                            value={templateForm.start_time}
+                            onChange={(e) => setTemplateForm(prev => ({ ...prev, start_time: e.target.value }))}
+                            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                          />
+                          <input
+                            type="time"
+                            value={templateForm.end_time}
+                            onChange={(e) => setTemplateForm(prev => ({ ...prev, end_time: e.target.value }))}
+                            className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                          />
+                        </div>
+                        <input
+                          type="number"
+                          min="0"
+                          value={templateForm.break_minutes}
+                          onChange={(e) => setTemplateForm(prev => ({ ...prev, break_minutes: e.target.value }))}
+                          className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-sm"
+                          placeholder="Break minutes"
+                        />
+                        <button
+                          type="submit"
+                          disabled={templateSaving}
+                          className="w-full py-2.5 rounded-lg bg-gray-900 text-white text-sm font-bold disabled:opacity-50"
+                        >
+                          {templateSaving ? 'Saving...' : 'Save Template'}
+                        </button>
+                      </form>
+
+                      <div className="mt-4 border-t border-gray-100 pt-3 space-y-2 max-h-44 overflow-auto">
+                        {scheduleTemplates.length === 0 ? (
+                          <p className="text-xs text-gray-500">No templates yet.</p>
+                        ) : scheduleTemplates.map(t => (
+                          <div key={t.id} className="text-xs border border-gray-200 rounded-lg p-2 flex items-center justify-between gap-2">
+                            <div>
+                              <p className="font-bold text-gray-700">{t.employee_name} · {dayOptions.find(d => d.value === Number(t.day_of_week))?.label}</p>
+                              <p className="text-gray-500">{String(t.start_time).slice(0, 5)} - {String(t.end_time).slice(0, 5)} ({Number(t.break_minutes || 0)}m)</p>
+                            </div>
+                            <button onClick={() => handleDeleteTemplate(t.id)} className="text-red-600 font-bold">Delete</button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {scheduleError && <p className="text-xs font-semibold text-red-600">{scheduleError}</p>}
+                  </div>
+
+                  <div className="xl:col-span-2 bg-white rounded-xl border border-gray-100 overflow-hidden">
+                    <div className="p-4 border-b border-gray-100 flex flex-wrap gap-2 items-end">
+                      <div>
+                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">From</label>
+                        <input
+                          type="date"
+                          value={timesheetRange.start_date}
+                          onChange={(e) => setTimesheetRange(prev => ({ ...prev, start_date: e.target.value }))}
+                          className="px-3 py-2 rounded-lg border border-gray-200 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">To</label>
+                        <input
+                          type="date"
+                          value={timesheetRange.end_date}
+                          onChange={(e) => setTimesheetRange(prev => ({ ...prev, end_date: e.target.value }))}
+                          className="px-3 py-2 rounded-lg border border-gray-200 text-sm"
+                        />
+                      </div>
+                      <button
+                        onClick={refreshScheduleWorkspace}
+                        className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm font-bold hover:bg-gray-200"
+                      >
+                        Refresh
+                      </button>
+                      <button
+                        onClick={handleApplyTemplates}
+                        disabled={scheduleActionsLoading}
+                        className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-bold disabled:opacity-50"
+                      >
+                        Apply Templates To Week
+                      </button>
+                      <button
+                        onClick={handlePublishWeek}
+                        disabled={scheduleActionsLoading}
+                        className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold disabled:opacity-50"
+                      >
+                        Publish Week
+                      </button>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="w-full font-data-table">
+                        <thead className="bg-gray-50/80">
+                          <tr>
+                            <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Date</th>
+                            <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Employee</th>
+                            <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Shift</th>
+                            <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Hours</th>
+                            <th className="text-center px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Status</th>
+                            <th className="text-center px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gray-100">
+                          {scheduleLoading ? (
+                            <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">Loading schedules...</td></tr>
+                          ) : schedules.length === 0 ? (
+                            <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">No schedules found in selected range.</td></tr>
+                          ) : schedules.map(row => (
+                            <tr key={row.id} className="hover:bg-gray-50">
+                              <td className="px-4 py-3 text-sm text-gray-700">{new Date(`${row.shift_date}T00:00:00`).toLocaleDateString()}</td>
+                              <td className="px-4 py-3 text-sm font-semibold text-gray-800">{row.employee_name}</td>
+                              <td className="px-4 py-3 text-sm text-gray-600">{String(row.start_time).slice(0, 5)} - {String(row.end_time).slice(0, 5)}</td>
+                              <td className="px-4 py-3 text-sm text-right text-gray-700">{Number(row.scheduled_hours || 0).toFixed(2)}</td>
+                              <td className="px-4 py-3 text-center">
+                                <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${row.status === 'published' ? 'bg-emerald-100 text-emerald-700' : row.status === 'cancelled' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
+                                  {row.status}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-center">
+                                {row.status !== 'cancelled' ? (
+                                  <button
+                                    onClick={() => handleCancelSchedule(row.id)}
+                                    className="text-xs font-bold text-red-600 hover:underline"
+                                  >
+                                    Cancel
+                                  </button>
+                                ) : (
+                                  <span className="text-xs text-gray-400">-</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {currentView === 'staff-timesheet' && (
+              <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
+                <div className="p-4 border-b border-gray-100 flex flex-wrap items-end gap-2">
                   <div>
                     <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">From</label>
                     <input
@@ -17089,65 +17405,52 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                       className="px-3 py-2 rounded-lg border border-gray-200 text-sm"
                     />
                   </div>
-                  <button
-                    onClick={refreshScheduleWorkspace}
-                    className="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 text-sm font-bold hover:bg-gray-200"
-                  >
-                    Refresh
-                  </button>
-                  <button
-                    onClick={handleApplyTemplates}
-                    disabled={scheduleActionsLoading}
-                    className="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-bold disabled:opacity-50"
-                  >
-                    Apply Templates To Week
-                  </button>
-                  <button
-                    onClick={handlePublishWeek}
-                    disabled={scheduleActionsLoading}
-                    className="px-4 py-2 rounded-lg bg-emerald-600 text-white text-sm font-bold disabled:opacity-50"
-                  >
-                    Publish Week
-                  </button>
+                  <button onClick={fetchTimesheet} className="px-4 py-2 rounded-lg bg-gray-100 text-sm font-bold text-gray-700 hover:bg-gray-200">Refresh</button>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="w-full font-data-table">
                     <thead className="bg-gray-50/80">
                       <tr>
-                        <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Date</th>
                         <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Employee</th>
-                        <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Shift</th>
-                        <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Hours</th>
+                        <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Start</th>
+                        <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">End</th>
+                        <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Orders</th>
+                        <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Sales</th>
                         <th className="text-center px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Status</th>
-                        <th className="text-center px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Action</th>
+                        <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100">
-                      {scheduleLoading ? (
-                        <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">Loading schedules...</td></tr>
-                      ) : schedules.length === 0 ? (
-                        <tr><td colSpan={6} className="px-4 py-8 text-center text-sm text-gray-500">No schedules found in selected range.</td></tr>
-                      ) : schedules.map(row => (
+                      {timesheetLoading ? (
+                        <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">Loading time tracking...</td></tr>
+                      ) : timesheetRows.length === 0 ? (
+                        <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">No shift records in selected range.</td></tr>
+                      ) : timesheetRows.map(row => (
                         <tr key={row.id} className="hover:bg-gray-50">
-                          <td className="px-4 py-3 text-sm text-gray-700">{new Date(`${row.shift_date}T00:00:00`).toLocaleDateString()}</td>
                           <td className="px-4 py-3 text-sm font-semibold text-gray-800">{row.employee_name}</td>
-                          <td className="px-4 py-3 text-sm text-gray-600">{String(row.start_time).slice(0, 5)} - {String(row.end_time).slice(0, 5)}</td>
-                          <td className="px-4 py-3 text-sm text-right text-gray-700">{Number(row.scheduled_hours || 0).toFixed(2)}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{new Date(row.start_time).toLocaleString()}</td>
+                          <td className="px-4 py-3 text-sm text-gray-600">{row.end_time ? new Date(row.end_time).toLocaleString() : '-'}</td>
+                          <td className="px-4 py-3 text-sm text-right text-gray-700">{row.order_count || 0}</td>
+                          <td className="px-4 py-3 text-sm text-right text-gray-700">Php {Number(row.total_sales || 0).toFixed(2)}</td>
                           <td className="px-4 py-3 text-center">
-                            <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${row.status === 'published' ? 'bg-emerald-100 text-emerald-700' : row.status === 'cancelled' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
+                            <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${row.status === 'active' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
                               {row.status}
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-center">
-                            {row.status !== 'cancelled' ? (
+                          <td className="px-4 py-3 text-right">
+                            {row.status === 'closed' && (
                               <button
-                                onClick={() => handleCancelSchedule(row.id)}
-                                className="text-xs font-bold text-red-600 hover:underline"
+                                onClick={() => handleReprintShift(row.id)}
+                                disabled={reprintLoading === row.id}
+                                className="inline-flex items-center gap-1.5 text-cyan-600 hover:text-cyan-700 text-[10px] font-black uppercase tracking-wider hover:underline disabled:opacity-50"
                               >
-                                Cancel
+                                {reprintLoading === row.id ? (
+                                  <div className="w-3 h-3 border-2 border-cyan-600 border-t-transparent rounded-full animate-spin" />
+                                ) : (
+                                  <Printer className="w-3.5 h-3.5" />
+                                )}
+                                Print Summary
                               </button>
-                            ) : (
-                              <span className="text-xs text-gray-400">-</span>
                             )}
                           </td>
                         </tr>
@@ -17156,413 +17459,8 @@ function StaffPage({ currentView, setCurrentPage, setShiftReport, triggerShiftRe
                   </table>
                 </div>
               </div>
-            </div>
-          </div>
-        )}
-
-        {currentView === 'staff-timesheet' && (
-          <div className="bg-white rounded-xl border border-gray-100 overflow-hidden">
-            <div className="p-4 border-b border-gray-100 flex flex-wrap items-end gap-2">
-              <div>
-                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">From</label>
-                <input
-                  type="date"
-                  value={timesheetRange.start_date}
-                  onChange={(e) => setTimesheetRange(prev => ({ ...prev, start_date: e.target.value }))}
-                  className="px-3 py-2 rounded-lg border border-gray-200 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">To</label>
-                <input
-                  type="date"
-                  value={timesheetRange.end_date}
-                  onChange={(e) => setTimesheetRange(prev => ({ ...prev, end_date: e.target.value }))}
-                  className="px-3 py-2 rounded-lg border border-gray-200 text-sm"
-                />
-              </div>
-              <button onClick={fetchTimesheet} className="px-4 py-2 rounded-lg bg-gray-100 text-sm font-bold text-gray-700 hover:bg-gray-200">Refresh</button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full font-data-table">
-                <thead className="bg-gray-50/80">
-                  <tr>
-                    <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Employee</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Start</th>
-                    <th className="text-left px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">End</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Orders</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Sales</th>
-                    <th className="text-center px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Status</th>
-                    <th className="text-right px-4 py-3 text-[11px] font-bold text-gray-400 uppercase">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {timesheetLoading ? (
-                    <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">Loading time tracking...</td></tr>
-                  ) : timesheetRows.length === 0 ? (
-                    <tr><td colSpan={7} className="px-4 py-8 text-center text-sm text-gray-500">No shift records in selected range.</td></tr>
-                  ) : timesheetRows.map(row => (
-                    <tr key={row.id} className="hover:bg-gray-50">
-                      <td className="px-4 py-3 text-sm font-semibold text-gray-800">{row.employee_name}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{new Date(row.start_time).toLocaleString()}</td>
-                      <td className="px-4 py-3 text-sm text-gray-600">{row.end_time ? new Date(row.end_time).toLocaleString() : '-'}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">{row.order_count || 0}</td>
-                      <td className="px-4 py-3 text-sm text-right text-gray-700">Php {Number(row.total_sales || 0).toFixed(2)}</td>
-                      <td className="px-4 py-3 text-center">
-                        <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase ${row.status === 'active' ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700'}`}>
-                          {row.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        {row.status === 'closed' && (
-                          <button
-                            onClick={() => handleReprintShift(row.id)}
-                            disabled={reprintLoading === row.id}
-                            className="inline-flex items-center gap-1.5 text-cyan-600 hover:text-cyan-700 text-[10px] font-black uppercase tracking-wider hover:underline disabled:opacity-50"
-                          >
-                            {reprintLoading === row.id ? (
-                              <div className="w-3 h-3 border-2 border-cyan-600 border-t-transparent rounded-full animate-spin" />
-                            ) : (
-                              <Printer className="w-3.5 h-3.5" />
-                            )}
-                            Print Summary
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* Add Employee Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative">
-              <div className="absolute top-0 left-0 w-full h-1.5 bg-cyan-600" />
-              <button onClick={() => setShowModal(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
-              <h2 className="text-lg font-bold text-gray-900">New Team Member</h2>
-              <p className="text-gray-400 text-xs font-medium mb-4">Complete employee profile, payroll, and POS access details</p>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {/* Identity & Contact */}
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">1. Identity & Contact</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Full Name *</label>
-                      <input type="text" required value={formData.name}
-                        onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="e.g. Juan Dela Cruz" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Username *</label>
-                      <input type="text" required autoCapitalize="none" autoCorrect="off" spellCheck="false" value={formData.username}
-                        onChange={(e) => setFormData(prev => ({ ...prev, username: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="juandelacruz" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Email Address</label>
-                      <input type="email" value={formData.email}
-                        onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="juan@store.com" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Phone Number</label>
-                      <input type="tel" value={formData.phone}
-                        onChange={(e) => setFormData(prev => ({ ...prev, phone: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="0917 123 4567" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Employment & Payroll */}
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">2. Employment & Payroll</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employee ID / Code</label>
-                      <input type="text" value={formData.employee_code}
-                        onChange={(e) => setFormData(prev => ({ ...prev, employee_code: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="EMP-001" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Department</label>
-                      <input type="text" value={formData.department}
-                        onChange={(e) => setFormData(prev => ({ ...prev, department: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="Front of House / POS" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employment Type</label>
-                      <select value={formData.employment_type}
-                        onChange={(e) => setFormData(prev => ({ ...prev, employment_type: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500">
-                        <option value="full_time">Full-Time</option>
-                        <option value="part_time">Part-Time</option>
-                        <option value="probationary">Probationary</option>
-                        <option value="contractual">Contractual</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hire Date</label>
-                      <input type="date" value={formData.hire_date}
-                        onChange={(e) => setFormData(prev => ({ ...prev, hire_date: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hourly Rate</label>
-                      <input type="number" step="0.01" min="0" value={formData.hourly_rate}
-                        onChange={(e) => setFormData(prev => ({ ...prev, hourly_rate: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                        placeholder="0.00" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* POS Access & Security */}
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">3. POS Access & Security</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Role Grade *</label>
-                      <select value={formData.role}
-                        onChange={(e) => setFormData(prev => ({ ...prev, role: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
-                        <option value="waiter">WAITER (L1)</option>
-                        <option value="cashier">CASHIER (L2)</option>
-                        <option value="manager">MANAGER (L3)</option>
-                        <option value="admin">ADMINISTRATOR (ROOT)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">4-Digit POS Login PIN *</label>
-                      <input type="text" required maxLength={4} inputMode="numeric" value={formData.pin || ''}
-                        onChange={(e) => setFormData(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '') }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-mono tracking-[0.4em] focus:outline-none focus:border-cyan-500"
-                        placeholder="0000" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Emergency Contact & Notes */}
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">4. Emergency Contact & Notes</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Contact Name</label>
-                      <input type="text" value={formData.emergency_contact_name}
-                        onChange={(e) => setFormData(prev => ({ ...prev, emergency_contact_name: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="Contact person" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Phone</label>
-                      <input type="tel" value={formData.emergency_contact_phone}
-                        onChange={(e) => setFormData(prev => ({ ...prev, emergency_contact_phone: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="0917 000 0000" />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Address / HR Notes</label>
-                      <input type="text" value={formData.address}
-                        onChange={(e) => setFormData(prev => ({ ...prev, address: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500"
-                        placeholder="Home address or remarks..." />
-                    </div>
-                  </div>
-                </div>
-
-                {formError && (
-                  <div className="flex items-center gap-2 p-2.5 bg-red-50 border border-red-100 rounded-lg">
-                    <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                    <p className="text-red-600 text-xs font-semibold">{formError}</p>
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-                  <button type="button" onClick={() => { setShowModal(false); setFormError(''); }}
-                    className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-                    Cancel
-                  </button>
-                  <button type="submit"
-                    className="px-5 py-2 bg-cyan-600 text-white rounded-lg font-semibold text-xs hover:bg-cyan-700 shadow-xs transition-colors">
-                    Create Account
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {/* Edit Employee Modal */}
-        {showEditModal && (
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[100] flex items-center justify-center p-4 animate-fadeIn">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 relative">
-              <div className="absolute top-0 left-0 w-full h-1.5 bg-amber-500" />
-              <button onClick={() => setShowEditModal(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
-                <X className="w-5 h-5" />
-              </button>
-              <h2 className="text-lg font-bold text-gray-900">Edit Team Member</h2>
-              <p className="text-gray-400 text-xs font-medium mb-4">Update employee profile, payroll details, role, or PIN</p>
-
-              <form onSubmit={handleEditSubmit} className="space-y-4">
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">1. Identity & Contact</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Full Name *</label>
-                      <input type="text" required value={editFormData.name}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, name: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Username (Read only)</label>
-                      <input type="text" disabled value={editFormData.username}
-                        className="w-full px-3 py-2 bg-gray-100 border border-gray-200 rounded-lg text-xs text-gray-400 cursor-not-allowed" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Email Address</label>
-                      <input type="email" value={editFormData.email}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, email: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Phone Number</label>
-                      <input type="tel" value={editFormData.phone}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, phone: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">2. Employment & Payroll</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employee ID / Code</label>
-                      <input type="text" value={editFormData.employee_code}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, employee_code: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Department</label>
-                      <input type="text" value={editFormData.department}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, department: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Employment Type</label>
-                      <select value={editFormData.employment_type}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, employment_type: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500">
-                        <option value="full_time">Full-Time</option>
-                        <option value="part_time">Part-Time</option>
-                        <option value="probationary">Probationary</option>
-                        <option value="contractual">Contractual</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hire Date</label>
-                      <input type="date" value={editFormData.hire_date}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, hire_date: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Hourly Rate</label>
-                      <input type="number" step="0.01" min="0" value={editFormData.hourly_rate}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, hourly_rate: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">3. Access, PIN & Status</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Role Grade</label>
-                      <select value={editFormData.role}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, role: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
-                        <option value="waiter">WAITER (L1)</option>
-                        <option value="cashier">CASHIER (L2)</option>
-                        <option value="manager">MANAGER (L3)</option>
-                        <option value="admin">ADMINISTRATOR (ROOT)</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Status</label>
-                      <select value={editFormData.active ? 'true' : 'false'}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, active: e.target.value === 'true' }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-semibold focus:outline-none focus:border-cyan-500">
-                        <option value="true">Active</option>
-                        <option value="false">Inactive</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">New 4-Digit PIN (Optional)</label>
-                      <input type="password" maxLength={4} value={editFormData.pin}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, pin: e.target.value.replace(/\D/g, '') }))}
-                        placeholder="••••"
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs font-mono tracking-[0.4em] focus:outline-none focus:border-cyan-500" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-gray-50/70 border border-gray-200 rounded-xl p-3.5 space-y-3">
-                  <p className="text-[11px] font-bold text-gray-500 uppercase tracking-wider">4. Emergency Contact & Notes</p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Contact Name</label>
-                      <input type="text" value={editFormData.emergency_contact_name}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, emergency_contact_name: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Emergency Phone</label>
-                      <input type="tel" value={editFormData.emergency_contact_phone}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, emergency_contact_phone: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold text-gray-600 mb-1">Address / HR Notes</label>
-                      <input type="text" value={editFormData.address}
-                        onChange={(e) => setEditFormData(prev => ({ ...prev, address: e.target.value }))}
-                        className="w-full px-3 py-2 bg-white border border-gray-200 rounded-lg text-xs focus:outline-none focus:border-cyan-500" />
-                    </div>
-                  </div>
-                </div>
-
-                {formError && (
-                  <div className="flex items-center gap-2 p-2.5 bg-red-50 border border-red-100 rounded-lg">
-                    <AlertTriangle className="w-4 h-4 text-red-500 shrink-0" />
-                    <p className="text-red-600 text-xs font-semibold">{formError}</p>
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-gray-100">
-                  <button type="button" onClick={() => { setShowEditModal(false); setFormError(''); }}
-                    className="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-                    Cancel
-                  </button>
-                  <button type="submit"
-                    className="px-5 py-2 bg-amber-500 text-white rounded-lg font-semibold text-xs hover:bg-amber-600 shadow-xs transition-colors">
-                    Save Changes
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -17790,6 +17688,36 @@ function SettingsPage({
   const setCfg = (key, val) => setSysConfig(prev => ({ ...prev, [key]: val }));
   const toggle = (key) => setCfg(key, sysConfig[key] === 'true' ? 'false' : 'true');
 
+  // Store Self-Order QR Code
+  const activeCompanyId = employee?.company_id || localStorage.getItem('active_company_id') || '';
+  const qrOrderUrl = `${window.location.origin}/?qr=order${activeCompanyId ? `&cid=${encodeURIComponent(activeCompanyId)}` : ''}`;
+  const [qrDataUrl, setQrDataUrl] = useState('');
+  const [qrCopied, setQrCopied] = useState(false);
+
+  useEffect(() => {
+    QRCode.toDataURL(qrOrderUrl, { width: 280, margin: 2, color: { dark: '#0f172a', light: '#ffffff' } })
+      .then(setQrDataUrl)
+      .catch(() => { });
+  }, [qrOrderUrl]);
+
+  const handlePrintQrPoster = () => {
+    if (!qrDataUrl) return;
+    const storeTitle = cfg('business_name') || cfg('store_name') || employee?.company_name || 'Our Store';
+    const w = window.open('', '_blank', 'width=500,height=680');
+    if (!w) return;
+    w.document.write(`
+      <html><head><title>Self-Order QR - ${storeTitle}</title>
+      <style>body{font-family:system-ui,sans-serif;text-align:center;padding:36px;color:#0f172a}
+      h1{margin:0 0 8px;font-size:26px}p{margin:0 0 20px;color:#475569;font-size:14px}
+      img{width:260px;height:260px;border:1px solid #e2e8f0;border-radius:16px;padding:12px}
+      .url{margin-top:16px;font-size:11px;color:#64748b;word-break:break-all}</style></head>
+      <body><h1>${storeTitle}</h1><p>Scan to Order &amp; Get Live Queue Alerts</p>
+      <img src="${qrDataUrl}" /><div class="url">${qrOrderUrl}</div>
+      <script>window.onload=()=>window.print()</script></body></html>
+    `);
+    w.document.close();
+  };
+
   // Tables state
   const [settingsTables, setSettingsTables] = useState([]);
   const [showAddTable, setShowAddTable] = useState(false);
@@ -17933,6 +17861,71 @@ function SettingsPage({
                   <input type="text" value={cfg('business_address')} onChange={e => setCfg('business_address', e.target.value)}
                     placeholder="Street, City, Province"
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+                </div>
+              </div>
+            </div>
+
+            {/* Store QR Self-Order */}
+            <div className="bg-white rounded-xl shadow-sm p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-semibold text-gray-800 text-base">Store QR Self-Order (Hold / Recall &amp; Customer Ring)</h3>
+                  <p className="text-xs text-gray-500">Customers scan this QR code to place orders directly into POS Hold / Recall and get rung when ready.</p>
+                </div>
+              </div>
+              <div className="flex flex-col sm:flex-row items-center gap-5 bg-gray-50 border border-gray-200 rounded-xl p-4">
+                {qrDataUrl ? (
+                  <img src={qrDataUrl} alt="Store Self-Order QR Code" className="w-36 h-36 rounded-xl border border-gray-200 bg-white p-2 shrink-0" />
+                ) : (
+                  <div className="w-36 h-36 rounded-xl border border-gray-200 bg-white flex items-center justify-center text-xs text-gray-400">Generating...</div>
+                )}
+                <div className="flex-1 min-w-0 space-y-2.5 w-full">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-gray-500 uppercase mb-1">Customer Self-Order Link</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={qrOrderUrl}
+                      className="w-full px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-mono text-gray-700"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(qrOrderUrl);
+                        setQrCopied(true);
+                        setTimeout(() => setQrCopied(false), 2000);
+                      }}
+                      className="px-3 py-1.5 bg-white border border-gray-900 text-gray-900 hover:bg-gray-100 rounded-lg text-xs font-semibold"
+                    >
+                      {qrCopied ? 'Copied!' : 'Copy Link'}
+                    </button>
+                    {qrDataUrl && (
+                      <a
+                        href={qrDataUrl}
+                        download="store-self-order-qr.png"
+                        className="px-3 py-1.5 bg-white border border-gray-300 text-gray-700 hover:bg-gray-100 rounded-lg text-xs font-semibold"
+                      >
+                        Download PNG
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handlePrintQrPoster}
+                      className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg text-xs font-semibold"
+                    >
+                      Print QR Poster
+                    </button>
+                    <a
+                      href={qrOrderUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-semibold"
+                    >
+                      Preview Page
+                    </a>
+                  </div>
                 </div>
               </div>
             </div>

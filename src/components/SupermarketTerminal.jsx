@@ -17,6 +17,7 @@ import {
   PauseCircle,
   Tag,
   Printer,
+  Bell,
 } from 'lucide-react';
 
 export default function SupermarketTerminal({
@@ -52,6 +53,8 @@ export default function SupermarketTerminal({
   onSwitchToStandard,
   isOnline,
   isCheckoutModalOpen = false,
+  apiUrl,
+  fetchWithAuth,
 }) {
   const [scanInput, setScanInput] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -87,6 +90,91 @@ export default function SupermarketTerminal({
       window.removeEventListener('storage', syncHeld);
     };
   }, []);
+
+  // QR Self-Orders (server-held queue)
+  const [qrHeldOrders, setQrHeldOrders] = useState([]);
+  const prevQrHeldCountRef = useRef(0);
+
+  const playQrArrivalChime = () => {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      [784, 1046.5].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        const t = ctx.currentTime + i * 0.14;
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        osc.start(t);
+        osc.stop(t + 0.27);
+      });
+    } catch { /* ignore */ }
+  };
+
+  const fetchQrHeldOrders = async () => {
+    if (!apiUrl || !fetchWithAuth) return;
+    try {
+      const res = await fetchWithAuth(`${apiUrl}/qr-order/held`);
+      const data = await res.json();
+      if (data.success && Array.isArray(data.orders)) {
+        const newHeldCount = data.orders.filter((o) => o.status === 'held').length;
+        if (newHeldCount > prevQrHeldCountRef.current) {
+          playQrArrivalChime();
+          const newest = data.orders.filter((o) => o.status === 'held').slice(-1)[0];
+          if (newest) {
+            showToast(`New QR order ${newest.queue_number} (${newest.customer_name}) — Press F5 to recall.`, 'ok');
+          }
+        }
+        prevQrHeldCountRef.current = newHeldCount;
+        setQrHeldOrders(data.orders);
+      }
+    } catch { /* ignore offline/transient errors */ }
+  };
+
+  useEffect(() => {
+    if (!apiUrl || !fetchWithAuth) return;
+    fetchQrHeldOrders();
+    const timer = setInterval(fetchQrHeldOrders, 5000);
+    return () => clearInterval(timer);
+  }, [apiUrl, fetchWithAuth]);
+
+  const updateQrOrderStatus = async (qrOrderId, status) => {
+    if (!apiUrl || !fetchWithAuth) return;
+    try {
+      const res = await fetchWithAuth(`${apiUrl}/qr-order/${qrOrderId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        fetchQrHeldOrders();
+      }
+    } catch {
+      showToast('Failed to update QR order status.', 'err');
+    }
+  };
+
+  const handleRecallQrOrder = async (qrOrder) => {
+    if (cartItems.length > 0 && !window.confirm('Replace current cart with this QR self-order?')) {
+      return;
+    }
+    const items = Array.isArray(qrOrder.items) ? qrOrder.items : [];
+    if (typeof replaceCart === 'function') {
+      replaceCart(items);
+    } else {
+      clearCart();
+      items.forEach((item) => addToCart(item, item.selectedSize ? { name: item.selectedSize, price: item.price } : null, item.quantity || 1));
+    }
+    await updateQrOrderStatus(qrOrder.id, 'recalled');
+    setShowHoldModal(false);
+    showToast(`Recalled QR order ${qrOrder.queue_number} (${qrOrder.customer_name}).`, 'ok');
+  };
 
   // Modals
   const [showSearchModal, setShowSearchModal] = useState(false);
@@ -619,7 +707,7 @@ export default function SupermarketTerminal({
     { key: 'F2', label: 'Edit Qty', icon: Edit3, onClick: () => { closeAllModals(); openEditQtyForSelected(); }, accent: 'bg-[#162032] text-slate-100 border-slate-700 hover:border-cyan-500 hover:bg-[#1C2940]' },
     { key: 'F3', label: 'Void Line', icon: Trash2, onClick: handleVoidSelected, accent: 'bg-[#162032] text-red-300 border-red-500/40 hover:border-red-400 hover:bg-red-950/50' },
     { key: 'F4', label: 'Discount', icon: Percent, onClick: () => { closeAllModals(); setShowDiscountModal(true); }, accent: 'bg-[#162032] text-amber-300 border-amber-500/40 hover:border-amber-400 hover:bg-amber-950/40' },
-    { key: 'F5', label: heldOrders.length > 0 ? `Hold (${heldOrders.length})` : 'Hold/Recall', icon: PauseCircle, onClick: () => { closeAllModals(); setShowHoldModal(true); }, accent: heldOrders.length > 0 ? 'bg-amber-500/20 text-amber-200 border-amber-400 hover:bg-amber-500/30' : 'bg-[#162032] text-slate-100 border-slate-700 hover:border-cyan-500 hover:bg-[#1C2940]' },
+    { key: 'F5', label: (heldOrders.length + qrHeldOrders.length) > 0 ? `Hold (${heldOrders.length + qrHeldOrders.length})` : 'Hold/Recall', icon: PauseCircle, onClick: () => { closeAllModals(); fetchQrHeldOrders(); setShowHoldModal(true); }, accent: (heldOrders.length + qrHeldOrders.length) > 0 ? 'bg-amber-500/20 text-amber-200 border-amber-400 hover:bg-amber-500/30' : 'bg-[#162032] text-slate-100 border-slate-700 hover:border-cyan-500 hover:bg-[#1C2940]' },
     { key: 'F6', label: 'Drawer', icon: Inbox, onClick: handleOpenDrawer, accent: 'bg-[#162032] text-sky-300 border-sky-500/40 hover:border-sky-400 hover:bg-sky-950/40' },
     { key: 'F7', label: 'Price Check', icon: Tag, onClick: () => { closeAllModals(); setPriceCheckItem(null); setPriceCheckInput(''); setShowPriceCheckModal(true); }, accent: 'bg-[#162032] text-cyan-200 border-slate-700 hover:border-cyan-500 hover:bg-[#1C2940]' },
     { key: 'F8', label: 'Clear All', icon: X, onClick: handleClearOrder, accent: 'bg-[#162032] text-slate-300 border-slate-700 hover:border-red-400 hover:text-red-300' },
@@ -1233,6 +1321,77 @@ export default function SupermarketTerminal({
                 <PauseCircle className="w-4 h-4" />
                 Hold Current Order ({cartItems.length} lines · {formatMoney(total)})
               </button>
+
+              {qrHeldOrders.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold uppercase text-emerald-400 mb-2 flex items-center gap-1.5">
+                    <Bell className="w-3.5 h-3.5" />
+                    QR Self-Orders ({qrHeldOrders.length})
+                  </p>
+                  <div className="space-y-2">
+                    {qrHeldOrders.map((q) => (
+                      <div key={q.id} className="p-3 bg-[#0B1220] border border-emerald-500/40 rounded-lg flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-white flex items-center gap-2 flex-wrap">
+                            <span className="px-1.5 py-0.5 rounded bg-cyan-600 text-white font-mono text-xs">{q.queue_number}</span>
+                            <span>{q.customer_name || 'Guest'}</span>
+                            <span className="font-mono text-cyan-300">{formatMoney(q.total)}</span>
+                            <span className={`px-1.5 py-0.5 text-[10px] font-bold uppercase rounded ${
+                              q.status === 'ready'
+                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/50'
+                                : q.status === 'recalled'
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
+                                : 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                            }`}>
+                              {q.status}
+                            </span>
+                          </p>
+                          <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                            {(q.items || []).map((i) => `${i.displayName || i.name} ×${i.quantity}`).join(', ')}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleRecallQrOrder(q)}
+                            className="px-2.5 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold rounded-lg"
+                          >
+                            Recall
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              updateQrOrderStatus(q.id, 'ready');
+                              showToast(`Ringing ${q.queue_number} (${q.customer_name})!`, 'ok');
+                            }}
+                            className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg flex items-center gap-1"
+                            title="Ring customer phone"
+                          >
+                            <Bell className="w-3.5 h-3.5" />
+                            Ring
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateQrOrderStatus(q.id, 'completed')}
+                            className="px-2 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold rounded-lg"
+                            title="Mark pickup completed"
+                          >
+                            Done
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => updateQrOrderStatus(q.id, 'cancelled')}
+                            className="p-1.5 text-slate-400 hover:text-red-400 rounded-lg hover:bg-red-950/50"
+                            title="Cancel QR order"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <p className="text-xs font-bold uppercase text-cyan-400 mb-2">

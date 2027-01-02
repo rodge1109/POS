@@ -23,6 +23,7 @@ import schedulesRoutes from './routes/schedules.js';
 import accountingRoutes from './routes/accounting.js';
 import agentRoutes from './routes/agent.js';
 import assistantRoutes from './routes/assistant.js';
+import qrOrderRoutes from './routes/qrOrder.js';
 import { verifyToken } from './routes/auth.js'; // Import the protection middleware!
 import { startScheduler } from './services/scheduler.js' 
 import fs from 'fs';
@@ -82,6 +83,7 @@ if (fs.existsSync(uploadsDir)) { app.use('/uploads', express.static(uploadsDir, 
 
 // Public Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/qr-order', qrOrderRoutes);
 app.use('/api/settings', (req, res, next) => {
   if (req.path === '/public' || req.path === '/public/') return next();
   return verifyToken(req, res, next);
